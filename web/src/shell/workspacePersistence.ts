@@ -17,11 +17,17 @@ export function freshPanel(owner: string, title?: string): ShellPanel {
   const kernel = platformRuntime().kernel;
   const type = kernel.launcherPanel(owner);
   if (!type) throw new Error(`Module '${owner}' offers no panel to open`);
-  return { id: `${owner}-${crypto.randomUUID().slice(0, 8)}`, kind: `module:${owner}`, title: title?.trim() || kernel.panelType(type)!.spec.title,
-    state: { panelType: type, state: null } };
+  return panelFromType(type, null, title);
 }
 
-function defaultDockLayout(panels: readonly ShellPanel[]): SerializedDockview {
+export function panelFromType(type: string, state: unknown = null, title?: string, kernel = platformRuntime().kernel): ShellPanel {
+  const declared = kernel.panelType(type);
+  if (!declared) throw new Error(`未声明面板 ${type}`);
+  return { id: `${declared.owner}-${crypto.randomUUID()}`, kind: `module:${declared.owner}`,
+    title: title?.trim() || declared.spec.title, state: boundedModuleState({ panelType: type, state }) };
+}
+
+export function defaultDockLayout(panels: readonly ShellPanel[]): SerializedDockview {
   return {
     grid: {
       root: { type: "branch", data: panels.map((panel, index) => ({ type: "leaf" as const, data: { views: [panel.id], activeView: panel.id, id: `group-${index}` } })) },
@@ -70,6 +76,8 @@ export function restoreWorkspace(loaded: unknown): Pick<WorkspaceState, "panels"
   if (!isRecord(loaded) || loaded.version !== WORKSPACE_VERSION) throw new Error(`Workspace isn't a v${WORKSPACE_VERSION} workspace; save a new one.`);
   if (!Array.isArray(loaded.panels) || !isRecord(loaded.layout) || !isRecord(loaded.layout.grid) || !isRecord(loaded.layout.panels)) throw new Error(t("Workspace is damaged."));
   const layout = loaded.layout as unknown as SerializedDockview;
+  if (layout.grid.root?.type !== "branch" || !Array.isArray(layout.grid.root.data)
+    || !["HORIZONTAL", "VERTICAL"].includes(layout.grid.orientation)) throw new Error(t("Workspace is damaged."));
   const panels: ShellPanel[] = loaded.panels.map((saved: unknown) => {
     if (!isRecord(saved) || typeof saved.id !== "string" || typeof saved.kind !== "string" || !saved.kind.startsWith("module:")) throw new Error(t("Workspace has a damaged panel."));
     const title = isRecord(layout.panels[saved.id]) ? (layout.panels[saved.id] as { title?: unknown }).title : undefined;

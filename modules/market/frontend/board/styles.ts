@@ -13,10 +13,8 @@ export const boardStyles = `
 }
 .mkb-contract nav { justify-content:flex-start; flex-wrap:wrap; margin:16px 0; }
 .mkb-contract label, .mkb-contract dt { color:var(--tx-text-3); }
-.mkb-contract input { background:var(--tx-panel); color:inherit; border:1px solid var(--tx-line); border-radius:4px; padding:5px; }
 .mkb-contract section { margin-top:20px; }
 .mkb-contract section p { color:var(--tx-text-3); }
-.mkb-contract section strong { color:var(--tx-accent); }
 .mkb-contract dl div { border-top:1px solid var(--tx-line); padding:11px 0; }
 .mkb-contract dt { flex-shrink:0; }
 .mkb-contract dd { margin:0; text-align:right; overflow-wrap:anywhere; }

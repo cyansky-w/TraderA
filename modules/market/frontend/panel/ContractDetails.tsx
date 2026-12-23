@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import { ModuleContextProvider, TxButton } from "@talyx/sdk";
+import { ModuleContextProvider, TxButton, TxInput } from "@talyx/sdk";
 import type { Instrument } from "@talyx/vocab";
 import { createClient, type ContractTypes } from "../../public/ts/types";
 import { t } from "../i18n";
@@ -84,7 +84,7 @@ export function ContractPane({ initial, close }: { initial: Instrument; close: (
     <nav>{directory.map(x => <TxButton key={x.instrumentId} size="sm"
       variant={x.instrumentId === inst.instrumentId ? "primary" : "quiet"}
       onClick={() => select(x)}>{x.symbol}</TxButton>)}</nav>
-    <label>{t("Trading date")} <input type="date" value={day || detail?.date || ""}
+    <label>{t("Trading date")} <TxInput type="date" value={day || detail?.date || ""}
       onChange={event => setDay(event.target.value)} /></label>
     {problem ? <p role="alert">{problem} <TxButton size="sm" onClick={() => refresh(n => n + 1)}>{t("Retry")}</TxButton></p>
       : !detail ? <p>{t("Loading…")}</p>

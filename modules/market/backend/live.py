@@ -491,6 +491,14 @@ class SeriesSession:
             page = await self.market.data.page(self.instrument, self.series, start=self.start, limit=self.warmup,
                                                fill="none", environment=self.environment, extra=self._unwritten,
                                                sent=sent, raise_on_problem=False)
+        # A local-only session can end years before the current warmup window.
+        # Read the latest stored rows only for an unbounded, empty history page.
+        if (self.state == "history_only" and self.start is None and not page["columns"]["time"]
+                and not page.get("forming") and page["fill"]["state"] != "filling"):
+            cached = await self.market.data.page(self.instrument, self.series, limit=self.warmup,
+                                                 fill="none", environment=self.environment)
+            if cached["columns"]["time"]:
+                page = cached
         times = page["columns"]["time"]
         if times:
             last = int(times[-1])

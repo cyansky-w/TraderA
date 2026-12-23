@@ -116,3 +116,28 @@ def test_source_is_absent_without_seed(tmp_path):
         finally:
             await market.close()
     asyncio.run(scenario())
+
+
+def test_history_only_sessions_open_old_local_minutes(tmp_path):
+    from tests.fixtures.tradera.seed_p02_normal import add_minutes
+
+    async def scenario():
+        market = Market(None, tmp_path, sources=[])
+        try:
+            await market.start(load_catalogs=False)
+            iid, = market.identity.upsert_contracts("okx", [{
+                "venueId": "okx", "symbol": "BTC/USDT", "displaySymbol": "BTCUSDT",
+                "base": "BTC", "quote": "USDT", "marketType": "spot", "assetClass": "crypto",
+            }])
+            add_minutes(market)
+            rec = market.identity.record(iid)
+            for tf, volume in (("1m", 1), ("5m", 5), ("30m", 30)):
+                series = ohlcv_series(MarketInstrument.from_wire(rec), tf)
+                session = await market.sessions._session({"instrument": rec, "series": series.to_dict()})
+                assert session.state == "history_only"
+                page = await session.build_replace()
+                assert len(page["columns"]["time"]) > 0
+                assert Decimal(page["columns"]["volume"][-1]) == volume
+        finally:
+            await market.close()
+    asyncio.run(scenario())

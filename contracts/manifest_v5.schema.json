@@ -5,7 +5,62 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["manifestVersion", "id", "name", "version", "entries"],
+  "$defs": {
+    "presetLayout": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["panel"],
+          "properties": {
+            "panel": {"type": "string"},
+            "weight": {"type": "number", "exclusiveMinimum": 0}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["orientation", "children"],
+          "properties": {
+            "orientation": {"enum": ["horizontal", "vertical"]},
+            "children": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/presetLayout"}},
+            "weight": {"type": "number", "exclusiveMinimum": 0}
+          }
+        }
+      ]
+    }
+  },
   "properties": {
+    "presets": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "panels", "layout"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"},
+          "title": {"type": "string", "minLength": 1, "maxLength": 80},
+          "description": {"type": "string", "maxLength": 500},
+          "panels": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "type"],
+              "properties": {
+                "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"},
+                "type": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"},
+                "title": {"type": "string", "minLength": 1},
+                "state": {}
+              }
+            }
+          },
+          "layout": {"$ref": "#/$defs/presetLayout"}
+        }
+      }
+    },
     "manifestVersion": {"const": 5},
     "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$", "not": {"const": "platform"}},
     "name": {"type": "string", "minLength": 1, "maxLength": 80},

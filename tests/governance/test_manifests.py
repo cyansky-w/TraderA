@@ -3,11 +3,26 @@
 import json
 from pathlib import Path
 
-from jsonschema import Draft202012Validator
+import pytest
+from jsonschema import Draft202012Validator, ValidationError
 
 ROOT = Path(__file__).resolve().parents[2]
 V5_SCHEMA = json.loads((ROOT / "contracts" / "manifest_v5.schema.json").read_text(encoding="utf-8"))
 SCHEMAS = {5: V5_SCHEMA}
+
+
+def test_manifest_presets_schema_accepts_valid_and_rejects_invalid():
+    schema = Draft202012Validator(V5_SCHEMA)
+    preset = {"id": "desk", "title": "工作台", "panels": [{"id": "a", "type": "demo.main"}],
+              "layout": {"panel": "a", "weight": 1}}
+    base = {"manifestVersion": 5, "id": "demo", "name": "Demo", "version": "1.0.0", "entries": {}}
+    schema.validate({**base, "presets": [preset]})
+    for layout in ({"panel": "a", "weight": 0}, {"orientation": "diagonal", "children": [{"panel": "a"}] * 2},
+                   {"orientation": "vertical", "children": [{"panel": "a"}]}, {"panel": "a", "children": []}):
+        with pytest.raises(ValidationError):
+            schema.validate({**base, "presets": [{**preset, "layout": layout}]})
+    with pytest.raises(ValidationError):
+        schema.validate({**base, "presets": [{k: v for k, v in preset.items() if k != "layout"}]})
 
 _MANIFEST_PATTERNS = (
     "modules/*/talyx.module.json",

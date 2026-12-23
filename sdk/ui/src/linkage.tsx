@@ -109,8 +109,26 @@ export interface ModuleContext {
   setInterval(callback: () => void, milliseconds: number): () => void;
 }
 
+export interface PresetPanelDecl {
+  id: string;
+  type: string;
+  title?: string;
+  state?: Json;
+}
+export interface PresetLayoutLeaf { panel: string; weight?: number }
+export interface PresetLayoutBranch { orientation: "horizontal" | "vertical"; children: PresetLayout[]; weight?: number }
+export type PresetLayout = PresetLayoutLeaf | PresetLayoutBranch;
+export interface WorkspacePresetDecl {
+  id: string;
+  title: string;
+  description?: string;
+  panels: PresetPanelDecl[];
+  layout: PresetLayout;
+}
+
 /** A module's manifest (talyx.module.json, version 5), as modules.definitions gives it. */
 export interface Manifest {
+  presets?: WorkspacePresetDecl[];
   manifestVersion: 5; id: string; name: string; version: string; description?: string;
   author?: string; homepage?: string; repository?: string; minPlatformVersion?: string;
   entries: { backend?: string; frontend?: string };

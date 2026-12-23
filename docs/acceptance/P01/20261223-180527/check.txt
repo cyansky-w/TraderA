@@ -1,0 +1,1 @@
+scripts/contracts/generate.py --check   exit 0

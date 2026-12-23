@@ -1,0 +1,10034 @@
+{
+ "contractVersion": 5,
+ "module": "platform",
+ "actions": {
+  "activity.list": {
+   "description": "What runs for a workspace and would stop if it closed.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/WorkspaceInput"
+   },
+   "output": {
+    "$ref": "#/$defs/ActivityList"
+   },
+   "examples": [
+    {
+     "workspaceId": "research"
+    }
+   ]
+  },
+  "activity.stop": {
+   "description": "Stop some of what runs for a workspace (for example everything AI asked for); each is ended for real.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ActivityStop"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   },
+   "examples": [
+    {
+     "workspaceId": "research",
+     "activities": [
+      {
+       "module": "example",
+       "id": "work-1"
+      }
+     ]
+    }
+   ]
+  },
+  "ai.call": {
+   "description": "(An AI client inside TALYX) call an action as AI, in a workspace. The platform runs it and records the call; whether to ask the\nuser first is the AI client's decision, from the action's effects.",
+   "effects": [
+    "write",
+    "delete",
+    "code",
+    "external",
+    "funds"
+   ],
+   "callers": [
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/AICall"
+   },
+   "output": {
+    "$ref": "#/$defs/AICallResult"
+   }
+  },
+  "ai.calls": {
+   "description": "Recent recorded calls by AI and running code.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/CallsInput"
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/CallRecord"
+    }
+   },
+   "examples": [
+    {
+     "limit": 10
+    }
+   ]
+  },
+  "ai.catalog": {
+   "description": "List modules with their AI guide summaries and authoring docs. Supply a module to read its AI actions, effects,\ninputs and examples.\nWhen nextCursor is present, pass it as cursor with the same module to continue.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/CatalogQuery"
+   },
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/ModulesPage"
+     },
+     {
+      "$ref": "#/$defs/ToolsPage"
+     },
+     {
+      "$ref": "#/$defs/ActionDetail"
+     }
+    ]
+   },
+   "examples": [
+    {},
+    {
+     "module": "platform"
+    }
+   ]
+  },
+  "ai.external_disconnect": {
+   "description": "Terminate an active external MCP session immediately.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ExternalDisconnectInput"
+   },
+   "output": {
+    "$ref": "#/$defs/ExternalDisconnectOutput"
+   }
+  },
+  "ai.external_status": {
+   "description": "External MCP connection addresses, setup snippets, and active sessions.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/ExternalStatus"
+   }
+  },
+  "ai.guide": {
+   "description": "Read a module's Markdown guide, or with topic one of its authoring docs: how to write code the module runs\n(where the files go, the API, how to save and check them). ai.catalog lists each module's docs. Continue with\nnextCursor.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/GuideQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/GuidePage"
+   },
+   "examples": [
+    {
+     "module": "example"
+    },
+    {
+     "module": "example",
+     "topic": "plugins"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "unavailable"
+   ]
+  },
+  "catalog.implementations": {
+   "description": "Implementations of an extension point by enabled modules.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/PointInput"
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/Implementation"
+    }
+   },
+   "examples": [
+    {
+     "point": "platform.settings_section"
+    }
+   ]
+  },
+  "changes.list": {
+   "description": "List objects changed by your recorded calls or a code run in this workspace and conversation.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/ChangeCalls"
+     },
+     {
+      "$ref": "#/$defs/ChangeRun"
+     }
+    ]
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/Change"
+    }
+   },
+   "examples": [
+    {
+     "callIds": [
+      "example-call"
+     ]
+    }
+   ],
+   "errors": [
+    "not_found",
+    "permission_denied",
+    "unavailable"
+   ]
+  },
+  "changes.revert": {
+   "description": "Restore the objects changed by one of your calls to their state before the call (undo) or after it (redo).",
+   "effects": [
+    "write",
+    "delete"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/RevertChange"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   },
+   "examples": [
+    {
+     "callId": "example-call",
+     "direction": "undo"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "permission_denied",
+    "unavailable"
+   ]
+  },
+  "migration.acknowledge_report": {
+   "description": "Mark the latest post-import checklist report as acknowledged so it does not auto-open again.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/MigrationLastReportOutput"
+   }
+  },
+  "migration.apply_import": {
+   "description": "Automatically back up current configuration, atomically replace files from a staged archive, and restart the Host.",
+   "effects": [
+    "write",
+    "delete",
+    "code"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": true,
+   "input": {
+    "$ref": "#/$defs/MigrationApplyImportInput"
+   },
+   "output": {
+    "$ref": "#/$defs/MigrationApplyImportOutput"
+   },
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "conflict",
+    "insufficient_space",
+    "unavailable"
+   ]
+  },
+  "migration.export": {
+   "description": "Export platform and module configuration (excluding secrets and caches) to a ZIP archive.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": true,
+   "input": {
+    "$ref": "#/$defs/MigrationExportInput"
+   },
+   "output": {
+    "$ref": "#/$defs/MigrationExportOutput"
+   }
+  },
+  "migration.import_readiness": {
+   "description": "Refresh live open workspaces and active external AI write operations before applying an import.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/MigrationImportReadinessOutput"
+   }
+  },
+  "migration.inspect_export": {
+   "description": "Inspect mandatory lightweight configuration and optional heavy items with estimated sizes before export.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/MigrationExportInspectOutput"
+   }
+  },
+  "migration.inspect_import": {
+   "description": "Validate a configuration archive (ZIP safety, SHA-256, cross-version checks) and return a staged preview.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/MigrationInspectImportInput"
+   },
+   "output": {
+    "$ref": "#/$defs/MigrationInspectImportOutput"
+   },
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "data_too_new"
+   ]
+  },
+  "migration.last_report": {
+   "description": "Read the latest post-import report (checklist of missing secrets, paused items, unbound paths, or rollback notice).",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/MigrationLastReportOutput"
+   }
+  },
+  "modules.accept_third_party_warning": {
+   "description": "Record the user's explicit acknowledgement of the first-time third-party module security notice.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/ThirdPartyTrustState"
+   }
+  },
+  "modules.check_updates": {
+   "description": "Check GitHub (using ETag) for newer published releases or semantic version tags of external modules.",
+   "effects": [
+    "read",
+    "external"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/CheckUpdatesInput"
+   },
+   "output": {
+    "$ref": "#/$defs/CheckUpdatesOutput"
+   }
+  },
+  "modules.definitions": {
+   "description": "Every installed module's manifest, contract and state, for the window to load module frontends.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/DefinitionsQuery"
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/ModuleDefinition"
+    }
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "modules.disable": {
+   "description": "Stop and disable a module. Refused while another enabled module requires it.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user",
+    "ai"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ModuleId"
+   },
+   "output": {
+    "$ref": "#/$defs/ModuleState"
+   },
+   "examples": [
+    {
+     "id": "example"
+    }
+   ]
+  },
+  "modules.enable": {
+   "description": "Enable a module and start it.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user",
+    "ai"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ModuleId"
+   },
+   "output": {
+    "$ref": "#/$defs/ModuleState"
+   },
+   "examples": [
+    {
+     "id": "example"
+    }
+   ]
+  },
+  "modules.generate_contract": {
+   "description": "Generate and validate public/contract.json for a module folder inside its own Python environment.",
+   "effects": [
+    "write",
+    "code"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/GenerateContractInput"
+   },
+   "output": {
+    "$ref": "#/$defs/GenerateContractOutput"
+   },
+   "examples": [
+    {
+     "path": "C:/Modules/example"
+    }
+   ]
+  },
+  "modules.inspect_source": {
+   "description": "Inspect a local module folder/zip or GitHub release/tag and stage it safely for confirmation.",
+   "effects": [
+    "read",
+    "external"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/InspectSourceInput"
+   },
+   "output": {
+    "$ref": "#/$defs/SourceInspection"
+   }
+  },
+  "modules.install": {
+   "description": "Install a module from a local folder/zip, GitHub release/tag, or inspected stagingToken, prepare its Python\nenvironment and missing contract if needed, and start it.",
+   "effects": [
+    "write",
+    "code",
+    "external"
+   ],
+   "effectBranches": {
+    "path": "sourceKind",
+    "branches": {
+     "local": {
+      "effects": [
+       "write",
+       "code"
+      ]
+     },
+     "remote": {
+      "effects": [
+       "write",
+       "code",
+       "external"
+      ]
+     }
+    }
+   },
+   "callers": [
+    "user",
+    "ai"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/InstallInput"
+   },
+   "output": {
+    "$ref": "#/$defs/ModuleState"
+   },
+   "examples": [
+    {
+     "path": "C:/Modules/example"
+    },
+    {
+     "path": "owner/repo",
+     "sourceKind": "remote"
+    }
+   ]
+  },
+  "modules.list": {
+   "description": "Installed modules, whether each is enabled and running, and why one could not start.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/ModuleState"
+    }
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "modules.logs": {
+   "description": "Read bounded, secret-redacted runtime and startup logs of a module.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "user",
+    "ai"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ModuleLogsInput"
+   },
+   "output": {
+    "$ref": "#/$defs/ModuleLogsOutput"
+   },
+   "examples": [
+    {
+     "id": "example",
+     "tail": 100
+    }
+   ]
+  },
+  "modules.reload": {
+   "description": "Regenerate a module's contract from its code and restart only that module.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user",
+    "ai"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ModuleId"
+   },
+   "output": {
+    "$ref": "#/$defs/ModuleState"
+   },
+   "examples": [
+    {
+     "id": "example"
+    }
+   ]
+  },
+  "modules.sources": {
+   "description": "Recorded source and latest-version metadata for installed external modules.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/ModuleSourceInfo"
+    }
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "modules.trust_state": {
+   "description": "Whether the user has acknowledged the first-time third-party module security warning.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/ThirdPartyTrustState"
+   }
+  },
+  "modules.uninstall": {
+   "description": "Stop and remove an installed module and its environment.",
+   "effects": [
+    "delete"
+   ],
+   "callers": [
+    "user",
+    "ai"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ModuleId"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   },
+   "examples": [
+    {
+     "id": "example"
+    }
+   ]
+  },
+  "modules.upgrade": {
+   "description": "Atomically upgrade an installed external module in place, preparing its new environment and contract before\nstopping the old version and rolling back automatically if startup fails.",
+   "effects": [
+    "write",
+    "code",
+    "external"
+   ],
+   "effectBranches": {
+    "path": "sourceKind",
+    "branches": {
+     "local": {
+      "effects": [
+       "write",
+       "code"
+      ]
+     },
+     "remote": {
+      "effects": [
+       "write",
+       "code",
+       "external"
+      ]
+     }
+    }
+   },
+   "callers": [
+    "user",
+    "ai"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/UpgradeInput"
+   },
+   "output": {
+    "$ref": "#/$defs/ModuleState"
+   },
+   "examples": [
+    {
+     "path": "C:/Modules/example-v2.zip"
+    },
+    {
+     "path": "owner/repo",
+     "sourceKind": "remote"
+    }
+   ]
+  },
+  "network.pac_problem": {
+   "description": "Whether an observed proxy script error still affects a requested destination.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "type": "boolean"
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "network.proxy_configure": {
+   "description": "Save the platform's global outbound proxy settings, store optional password in Credential Manager,\nand immediately apply the new route across the Host and all running modules.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ProxyConfigureInput"
+   },
+   "output": {
+    "$ref": "#/$defs/ProxySettingsView"
+   }
+  },
+  "network.proxy_read": {
+   "description": "Read the platform's global outbound network proxy settings (never returns the stored password).",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/ProxySettingsView"
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "network.test_proxy": {
+   "description": "Test outbound connectivity through the active (or provided) proxy route without falling back to direct.",
+   "effects": [
+    "external"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ProxyTestInput"
+   },
+   "output": {
+    "$ref": "#/$defs/ProxyTestResult"
+   }
+  },
+  "notifications.channels": {
+   "description": "The user's notification channels (Telegram, Feishu, Discord, DingTalk, Custom Webhook); credentials are never returned.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/Channel"
+    }
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "notifications.configure": {
+   "description": "Add, change or delete a notification channel (the user only).",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/ChannelSave"
+     },
+     {
+      "$ref": "#/$defs/ChannelDelete"
+     }
+    ]
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/Channel"
+    }
+   }
+  },
+  "notifications.read_delivery": {
+   "description": "How a notification this module sent was delivered, per channel.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/NotificationId"
+   },
+   "output": {
+    "$ref": "#/$defs/Delivery"
+   },
+   "examples": [
+    {
+     "notificationId": "daily-report"
+    }
+   ]
+  },
+  "notifications.send": {
+   "description": "Send a notification on configured channels. Delivery is durable and retried; read_delivery reports it.",
+   "effects": [
+    "external"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/NotificationSend"
+   },
+   "output": {
+    "$ref": "#/$defs/Delivery"
+   },
+   "examples": [
+    {
+     "notificationId": "daily-report",
+     "channelIds": [
+      "my-channel"
+     ],
+     "title": "Daily report",
+     "body": "Your report is ready."
+    }
+   ]
+  },
+  "notifications.test": {
+   "description": "Send a test message on one channel and wait (up to 25 s) for its receipt.",
+   "effects": [
+    "external"
+   ],
+   "callers": [
+    "user",
+    "ai"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ChannelId"
+   },
+   "output": {
+    "$ref": "#/$defs/Delivery"
+   },
+   "examples": [
+    {
+     "channelId": "my-channel"
+    }
+   ]
+  },
+  "notifications.toast": {
+   "description": "Show a Windows toast and, when enabled, an in-app notification banner.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Toast"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   },
+   "examples": [
+    {
+     "title": "Daily report",
+     "message": "Your report is ready."
+    }
+   ]
+  },
+  "panels.activate": {
+   "description": "Bring a panel of the workspace's window to the front.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/PanelId"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   },
+   "examples": [
+    {
+     "panelId": "panel-1"
+    }
+   ],
+   "errors": [
+    "ui_required",
+    "target_gone",
+    "unavailable"
+   ]
+  },
+  "panels.arrange": {
+   "description": "Rearrange a panel in the workspace dock: move relative to another panel or workspace edge, resize its split\nratio, or maximize/restore its group.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/PanelArrangeInput"
+   },
+   "output": {
+    "$ref": "#/$defs/Panel"
+   },
+   "examples": [
+    {
+     "panelId": "panel-1",
+     "op": "move",
+     "referencePanelId": "panel-2",
+     "direction": "right"
+    },
+    {
+     "panelId": "panel-1",
+     "op": "resize",
+     "ratio": 0.6
+    },
+    {
+     "panelId": "panel-1",
+     "op": "maximize"
+    },
+    {
+     "panelId": "panel-1",
+     "op": "restore"
+    }
+   ],
+   "errors": [
+    "ui_required",
+    "target_gone",
+    "invalid_input",
+    "unavailable"
+   ]
+  },
+  "panels.capture": {
+   "description": "Capture a laid-out panel in its desktop workspace window. Set activate=true to bring the workspace and panel\ntab to the front first. Returns a PNG file reference kept for 24 hours.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/PanelCaptureInput"
+   },
+   "output": {
+    "$ref": "#/$defs/PanelCapture"
+   },
+   "examples": [
+    {
+     "panelId": "panel-1"
+    }
+   ],
+   "errors": [
+    "ui_required",
+    "target_gone",
+    "unavailable"
+   ]
+  },
+  "panels.close": {
+   "description": "Close a panel in the workspace window. A busy panel refuses with conflict; a panel with unsaved changes\nrefuses with conflict unless force is true.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/PanelCloseInput"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   },
+   "examples": [
+    {
+     "panelId": "panel-1"
+    }
+   ],
+   "errors": [
+    "ui_required",
+    "conflict",
+    "target_gone",
+    "unavailable"
+   ]
+  },
+  "panels.list": {
+   "description": "Panels in the workspace's window, with title, dock group/rect, maximized state, and what each reports it shows.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/Panels"
+   },
+   "examples": [
+    {}
+   ],
+   "errors": [
+    "ui_required",
+    "unavailable"
+   ]
+  },
+  "panels.open": {
+   "description": "To open a module, call platform.panels.open with {\"type\": \"module.panel\"} using the exact type listed below.\nOptionally pass position {referencePanelId?, direction} to control dock placement.\nFor a particular object, use platform.panels.open_target with module, panelType (the part after the dot)\nand the object's openTarget objectId.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/PanelOpen"
+   },
+   "output": {
+    "$ref": "#/$defs/PanelId"
+   },
+   "examples": [
+    {
+     "type": "example.main"
+    }
+   ],
+   "errors": [
+    "ui_required",
+    "unknown_capability",
+    "permission_denied",
+    "target_gone",
+    "unavailable"
+   ]
+  },
+  "panels.open_target": {
+   "description": "Open an object in its module's panel (an open target, such as one object of that module). Set reuse=false\nand/or position to open a fresh panel at a specific dock placement.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/PanelOpenTarget"
+   },
+   "output": {
+    "$ref": "#/$defs/PanelId"
+   },
+   "examples": [
+    {
+     "module": "example",
+     "panelType": "main",
+     "objectId": "item-1"
+    }
+   ],
+   "errors": [
+    "ui_required",
+    "invalid_input",
+    "target_gone",
+    "unavailable"
+   ]
+  },
+  "runs.calls": {
+   "description": "The calls one run made (its starter only).",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/RunId"
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/CallRecord"
+    }
+   }
+  },
+  "runs.end": {
+   "description": "The run is over: its token stops working.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/RunId"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   }
+  },
+  "runs.start": {
+   "description": "A token for one run of code this module starts: the run's calls are recorded as code from this module and\nworkspace, and the context reaches the handlers it calls unchanged.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/RunStart"
+   },
+   "output": {
+    "$ref": "#/$defs/RunToken"
+   }
+  },
+  "secrets.configured": {
+   "description": "Whether one of the calling module's secrets is set.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SecretKey"
+   },
+   "output": {
+    "$ref": "#/$defs/Configured"
+   }
+  },
+  "secrets.get": {
+   "description": "One of the calling module's secrets. Backends only: windows and AI learn whether one is configured.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SecretKey"
+   },
+   "output": {
+    "$ref": "#/$defs/SecretValue"
+   }
+  },
+  "secrets.set": {
+   "description": "Store (or with null, delete) one of the calling module's secrets.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SecretWrite"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   }
+  },
+  "settings.read": {
+   "description": "Settings as they apply in a workspace (its own value, else the global one, else the default), or the global\nones with workspaceId \"global\".",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SettingsRead"
+   },
+   "output": {
+    "$ref": "#/$defs/SettingsValues"
+   },
+   "examples": [
+    {
+     "module": "platform",
+     "workspaceId": "global",
+     "keys": [
+      "upColor"
+     ]
+    }
+   ]
+  },
+  "settings.reset": {
+   "description": "Make a workspace follow the global value again for these settings.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SettingsReset"
+   },
+   "output": {
+    "$ref": "#/$defs/SettingsValues"
+   },
+   "examples": [
+    {
+     "module": "platform",
+     "workspaceId": "research",
+     "keys": [
+      "upColor"
+     ]
+    }
+   ]
+  },
+  "settings.write": {
+   "description": "Set settings globally or for one workspace only. Global-only settings cannot be set for a workspace.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SettingsWrite"
+   },
+   "output": {
+    "$ref": "#/$defs/SettingsValues"
+   },
+   "examples": [
+    {
+     "module": "platform",
+     "workspaceId": "global",
+     "values": {
+      "upColor": "green-up"
+     }
+    }
+   ]
+  },
+  "signals.channels": {
+   "description": "List configured external signal channels and their live connection state without exposing secrets.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/SignalChannel"
+    }
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "signals.configure": {
+   "description": "Create, update, rotate credentials for, clear stored records of, or delete an external signal channel (user only).",
+   "effects": [
+    "write",
+    "delete"
+   ],
+   "effectBranches": {
+    "path": "operation",
+    "branches": {
+     "create": {
+      "effects": [
+       "write"
+      ]
+     },
+     "update": {
+      "effects": [
+       "write"
+      ],
+      "target": "channelId"
+     },
+     "rotate_secret": {
+      "effects": [
+       "write"
+      ],
+      "target": "channelId"
+     },
+     "clear_records": {
+      "effects": [
+       "delete"
+      ],
+      "target": "channelId"
+     },
+     "delete": {
+      "effects": [
+       "delete"
+      ],
+      "target": "channelId"
+     }
+    }
+   },
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SignalConfigureInput"
+   },
+   "output": {
+    "$ref": "#/$defs/SignalConfigureResult"
+   }
+  },
+  "signals.log": {
+   "description": "Read redacted external signal ingestion and connection audit logs.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SignalLogInput"
+   },
+   "output": {
+    "$ref": "#/$defs/SignalLogOutput"
+   },
+   "examples": [
+    {
+     "limit": 50
+    }
+   ]
+  },
+  "signals.read": {
+   "description": "Read stored external signals with ascending/descending order, time/sequence filters, and single-record character slicing via seq + payloadOffset for payloads larger than 14,000 characters.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SignalReadInput"
+   },
+   "output": {
+    "$ref": "#/$defs/SignalReadOutput"
+   },
+   "examples": [
+    {
+     "channelId": "sig_12345678",
+     "order": "desc",
+     "limit": 20
+    }
+   ]
+  },
+  "signals.simulate": {
+   "description": "Inject a user-authored simulated signal into a channel, storing it and triggering subscribed charts and active bots (user only).",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SignalSimulateInput"
+   },
+   "output": {
+    "$ref": "#/$defs/SignalSimulateResult"
+   },
+   "examples": [
+    {
+     "channelId": "sig_12345678",
+     "payload": {
+      "event": "ping"
+     },
+     "contentType": "json"
+    }
+   ]
+  },
+  "signals.status": {
+   "description": "Inspect the dedicated loopback webhook listener port and status.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/SignalListenerStatus"
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "signals.test": {
+   "description": "Dry-run probe of an inbound webhook (verifies listener, secret, and auth without storing or broadcasting a signal) or remote handshake probe of an outbound WS/SSE channel.",
+   "effects": [
+    "external"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SignalChannelRef"
+   },
+   "output": {
+    "$ref": "#/$defs/SignalTestResult"
+   },
+   "examples": [
+    {
+     "channelId": "sig_12345678"
+    }
+   ]
+  },
+  "storage.directories": {
+   "description": "The calling module's data directory and user folder.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/Directories"
+   }
+  },
+  "tasks.cancel": {
+   "description": "Cancel a running long task.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/TaskId"
+   },
+   "output": {
+    "$ref": "#/$defs/Task"
+   },
+   "examples": [
+    {
+     "taskId": "task-1"
+    }
+   ]
+  },
+  "tasks.get": {
+   "description": "A long task's state, progress and, once finished, its result or error.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/TaskId"
+   },
+   "output": {
+    "$ref": "#/$defs/Task"
+   },
+   "examples": [
+    {
+     "taskId": "task-1"
+    }
+   ]
+  },
+  "tasks.start": {
+   "description": "(Module SDKs) record a long task of one of the caller's task actions.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/TaskStart"
+   },
+   "output": {
+    "$ref": "#/$defs/TaskId"
+   }
+  },
+  "updates.check": {
+   "description": "Ask GitHub for the latest published version now.",
+   "effects": [
+    "external"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/UpdateState"
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "updates.download": {
+   "description": "Download the newer version's installer and check its SHA-256 against the release's; returns at once, the progress\nfollows on updates.changes. The desktop installs it when the user asks (it quits, installs and opens again).",
+   "effects": [
+    "external",
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/UpdateState"
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "updates.notes_seen": {
+   "description": "This version's notes have been read: they are not shown again.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/UpdateState"
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "updates.open": {
+   "description": "Open the newer version's release page (with its installer) in the default browser.",
+   "effects": [
+    "external"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "updates.read": {
+   "description": "This installation's version and the newer published one, if the last check found one.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/UpdateState"
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "workspace.close": {
+   "description": "Close a workspace: everything running for it (listed by activity.list) is stopped first, for real. A workspace\nnever saved is deleted as workspace.delete deletes one.",
+   "effects": [
+    "write",
+    "delete"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/WorkspaceInput"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   },
+   "examples": [
+    {
+     "workspaceId": "research"
+    }
+   ]
+  },
+  "workspace.copy": {
+   "description": "Copy a saved workspace, open or not: the copy is saved with the same layout under the name given (or\n\"<name> copy\"), and each module copies what it keeps for the workspace. The copy gets its own copy of the folder\nTALYX made for the workspace; a folder the user bound is shared, not copied. The copy is not opened.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/CopyInput"
+   },
+   "output": {
+    "$ref": "#/$defs/Copied"
+   },
+   "examples": [
+    {
+     "workspaceId": "research",
+     "name": "Research copy"
+    }
+   ]
+  },
+  "workspace.delete": {
+   "description": "Delete a saved workspace (with the revision read, so a newer save is not lost).\nWhat the modules keep for it is deleted; the folder TALYX made for it goes to the Recycle Bin, one the user bound\nstays.",
+   "effects": [
+    "delete"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/DeleteInput"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   },
+   "examples": [
+    {
+     "snapshotId": "saved-research"
+    }
+   ]
+  },
+  "workspace.delete_preview": {
+   "description": "List what deleting this workspace would remove: the modules' contents, then the folder TALYX made for it.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/WorkspaceInput"
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "examples": [
+    {
+     "workspaceId": "research"
+    }
+   ]
+  },
+  "workspace.focus": {
+   "description": "Mount and bring an open workspace to the foreground (or open it in a new desktop window) and wait until its\nworkspace frame is ready for panel actions.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/FocusWorkspaceInput"
+   },
+   "output": {
+    "$ref": "#/$defs/FocusedWorkspace"
+   },
+   "examples": [
+    {
+     "workspaceId": "research"
+    }
+   ],
+   "errors": [
+    "ui_required",
+    "target_gone",
+    "unavailable"
+   ]
+  },
+  "workspace.folder": {
+   "description": "The workspace's folder: its files, which modules read directly.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/WorkspaceInput"
+   },
+   "output": {
+    "$ref": "#/$defs/FolderOutput"
+   },
+   "examples": [
+    {
+     "workspaceId": "research"
+    }
+   ]
+  },
+  "workspace.list": {
+   "description": "Saved workspaces, most recently saved first.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/SavedList"
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "workspace.list_open": {
+   "description": "Open workspaces, most recently opened last, with window mount and unsaved status.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/OpenRecord"
+    }
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "workspace.load": {
+   "description": "A saved workspace's state.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SnapshotId"
+   },
+   "output": {
+    "$ref": "#/$defs/SavedWorkspace"
+   },
+   "examples": [
+    {
+     "snapshotId": "saved-research"
+    }
+   ]
+  },
+  "workspace.open": {
+   "description": "Open a workspace: a new one, one by its workspaceId, or a saved one by snapshotId; when a TALYX window is\nrunning and show is true, mounts and focuses it automatically.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/OpenInput"
+   },
+   "output": {
+    "$ref": "#/$defs/OpenRecord"
+   },
+   "examples": [
+    {
+     "name": "Research"
+    }
+   ]
+  },
+  "workspace.register_shell": {
+   "description": "(The shell host window) register this bridge session as a live top-level window that can mount workspaces.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   }
+  },
+  "workspace.rename": {
+   "description": "Rename a saved workspace in place on disk or rename an open unsaved workspace in memory and its tab.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/RenameWorkspaceInput"
+   },
+   "output": {
+    "$ref": "#/$defs/RenamedWorkspace"
+   },
+   "examples": [
+    {
+     "name": "Research v2"
+    },
+    {
+     "snapshotId": "saved-research",
+     "name": "Research v2"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "target_gone",
+    "conflict",
+    "already_exists",
+    "invalid_input",
+    "unavailable"
+   ]
+  },
+  "workspace.reorder": {
+   "description": "Reorder open workspaces in the top bar; unlisted open workspaces keep their relative order at the end.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ReorderWorkspacesInput"
+   },
+   "output": {
+    "type": "array",
+    "items": {
+     "$ref": "#/$defs/OpenRecord"
+    }
+   }
+  },
+  "workspace.rollback_save": {
+   "description": "Restore the prior workspace snapshot after a failed module save, or remove an unfinished first-save snapshot.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/RollbackSaveInput"
+   },
+   "output": {
+    "$ref": "#/$defs/RollbackSaveOutput"
+   },
+   "errors": [
+    "conflict",
+    "not_found"
+   ]
+  },
+  "workspace.save": {
+   "description": "Save the calling workspace's state (the window's layout and panels) under a name; a workspace has one saved\nstate, saved over with snapshotId and the revision read. Saved from no workspace, it is a new workspace's.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SaveInput"
+   },
+   "output": {
+    "$ref": "#/$defs/Saved"
+   },
+   "examples": [
+    {
+     "name": "Research",
+     "workspace": {
+      "version": 6,
+      "panels": [],
+      "activePanelId": "",
+      "layout": {
+       "grid": {
+        "root": {
+         "type": "branch",
+         "data": []
+        },
+        "width": 1000,
+        "height": 1000,
+        "orientation": "HORIZONTAL"
+       },
+       "panels": {}
+      }
+     }
+    }
+   ]
+  },
+  "workspace.save_current": {
+   "description": "Save the calling workspace through its live window (flushing panel state and persisting module data) without\npassing raw Dockview layout JSON.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SaveCurrentInput"
+   },
+   "output": {
+    "$ref": "#/$defs/Saved"
+   },
+   "examples": [
+    {},
+    {
+     "name": "Research"
+    }
+   ],
+   "errors": [
+    "ui_required",
+    "conflict",
+    "already_exists",
+    "invalid_input",
+    "too_large",
+    "unavailable"
+   ]
+  },
+  "workspace.set_folder": {
+   "description": "Bind the workspace to an existing folder (the user's choice), or back to its own.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/SetFolderInput"
+   },
+   "output": {
+    "$ref": "#/$defs/FolderOutput"
+   }
+  },
+  "workspace.shown": {
+   "description": "(The window) which open workspace this window shows and how many panels of each module it holds.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Shown"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   }
+  }
+ },
+ "streams": {
+  "activity.changes": {
+   "description": "Read activity.list on the first item, then again when work starts, ends or changes in a workspace.",
+   "cursor": false,
+   "trigger": false,
+   "params": {
+    "$ref": "#/$defs/Empty"
+   },
+   "item": {
+    "$ref": "#/$defs/Empty"
+   }
+  },
+  "modules.changes": {
+   "description": "Modules being installed, enabled, disabled, started, restarted or failing; read modules.definitions again.",
+   "cursor": false,
+   "trigger": false,
+   "params": {
+    "$ref": "#/$defs/Empty"
+   },
+   "item": {
+    "$ref": "#/$defs/ModulesChanged"
+   }
+  },
+  "notifications.activated": {
+   "description": "The user clicked a toast that leads somewhere.",
+   "cursor": false,
+   "trigger": false,
+   "params": {
+    "$ref": "#/$defs/Empty"
+   },
+   "item": {
+    "$ref": "#/$defs/Activated"
+   }
+  },
+  "notifications.banners": {
+   "description": "In-app notification banners broadcast for enabled workspaces and modules.",
+   "cursor": false,
+   "trigger": false,
+   "params": {
+    "$ref": "#/$defs/Empty"
+   },
+   "item": {
+    "$ref": "#/$defs/InAppBanner"
+   }
+  },
+  "settings.changes": {
+   "description": "Settings that changed (a global change is reported once with workspaceId \"global\").",
+   "cursor": false,
+   "trigger": false,
+   "params": {
+    "$ref": "#/$defs/Empty"
+   },
+   "item": {
+    "$ref": "#/$defs/SettingsChange"
+   }
+  },
+  "signals.changes": {
+   "description": "Channel creation, update, deletion, and outbound connection state changes.",
+   "cursor": false,
+   "trigger": false,
+   "params": {
+    "$ref": "#/$defs/Empty"
+   },
+   "item": {
+    "$ref": "#/$defs/SignalChannelChange"
+   }
+  },
+  "signals.events": {
+   "description": "External signal stream. Without a cursor, emits only new signals arriving from now on; with a cursor, catches up by sequence number.",
+   "cursor": true,
+   "trigger": true,
+   "params": {
+    "$ref": "#/$defs/SignalEventsParams"
+   },
+   "item": {
+    "$ref": "#/$defs/SignalRecord"
+   }
+  },
+  "updates.changes": {
+   "description": "The update state now, then after each check, download step and change.",
+   "cursor": false,
+   "trigger": false,
+   "params": {
+    "$ref": "#/$defs/Empty"
+   },
+   "item": {
+    "$ref": "#/$defs/UpdateState"
+   }
+  },
+  "workspace.changes": {
+   "description": "Workspaces opening, closing and being copied, from now on.",
+   "cursor": false,
+   "trigger": false,
+   "params": {
+    "$ref": "#/$defs/Empty"
+   },
+   "item": {
+    "$ref": "#/$defs/WorkspaceChange"
+   }
+  },
+  "workspace.windows": {
+   "description": "Every open workspace with the window showing it: now, then again whenever that changes.",
+   "cursor": false,
+   "trigger": false,
+   "params": {
+    "$ref": "#/$defs/Empty"
+   },
+   "item": {
+    "$ref": "#/$defs/Windows"
+   }
+  }
+ },
+ "events": {
+  "activity.ended": {
+   "description": "Registered background work ended in its workspace.",
+   "payload": {
+    "$ref": "#/$defs/ActivityEnded"
+   }
+  }
+ },
+ "extensionPoints": {
+  "notification_section": {
+   "description": "A module's section of the notification settings.",
+   "descriptor": {
+    "$ref": "#/$defs/NotificationSection"
+   },
+   "actions": {},
+   "streams": {}
+  },
+  "settings_section": {
+   "description": "A section of the settings window drawn by a module's view.",
+   "descriptor": {
+    "$ref": "#/$defs/SettingsSection"
+   },
+   "actions": {},
+   "streams": {}
+  },
+  "status_item": {
+   "description": "An item in the window's status bar.",
+   "descriptor": {
+    "$ref": "#/$defs/StatusItem"
+   },
+   "actions": {},
+   "streams": {}
+  }
+ },
+ "settings": {
+  "autoSaveWorkspaces": {
+   "title": "Auto-save workspaces",
+   "description": "Automatically save changes in named workspaces after a brief pause.",
+   "globalOnly": true,
+   "group": "General",
+   "schema": {
+    "type": "boolean"
+   },
+   "default": false
+  },
+  "language": {
+   "title": "Language",
+   "description": "The language of TALYX's words. Windows reload to change it; unsaved work is kept.",
+   "globalOnly": true,
+   "group": "Appearance",
+   "schema": {
+    "enum": [
+     "en",
+     "zh-CN"
+    ],
+    "type": "string"
+   },
+   "default": "en",
+   "options": {
+    "en": "English",
+    "zh-CN": "简体中文"
+   }
+  },
+  "themePreset": {
+   "title": "Theme",
+   "description": "Choose between dark and light surfaces across TALYX.",
+   "globalOnly": false,
+   "group": "Appearance",
+   "schema": {
+    "enum": [
+     "dark",
+     "light"
+    ],
+    "type": "string"
+   },
+   "default": "dark",
+   "options": {
+    "dark": "Dark",
+    "light": "Light"
+   }
+  },
+  "themeContrast": {
+   "title": "Contrast",
+   "description": "Adjust surface and text contrast continuously from soft to sharp.",
+   "globalOnly": false,
+   "group": "Appearance",
+   "schema": {
+    "type": "integer",
+    "maximum": 100,
+    "minimum": 0
+   },
+   "default": 50
+  },
+  "themeBackground": {
+   "title": "Custom background",
+   "description": "Override the base background color; polarity and surface levels adapt automatically.",
+   "globalOnly": false,
+   "group": "Appearance",
+   "schema": {
+    "anyOf": [
+     {
+      "type": "string",
+      "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "default": null
+  },
+  "themeAccent": {
+   "title": "Custom accent",
+   "description": "Override the focus and primary action accent color.",
+   "globalOnly": false,
+   "group": "Appearance",
+   "schema": {
+    "anyOf": [
+     {
+      "type": "string",
+      "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "default": null
+  },
+  "layoutScale": {
+   "title": "Layout scale",
+   "description": "Scale the whole window's layout from 80% to 150%. 100% is the standard size.",
+   "globalOnly": true,
+   "group": "Appearance",
+   "schema": {
+    "type": "integer",
+    "maximum": 150,
+    "minimum": 80
+   },
+   "default": 100
+  },
+  "checkForUpdates": {
+   "title": "Tell me when a new version is out",
+   "description": "The desktop app asks GitHub for the latest release when it starts and once a day. Nothing about you is sent.",
+   "globalOnly": true,
+   "group": "Updates",
+   "schema": {
+    "type": "boolean"
+   },
+   "default": true
+  },
+  "upColor": {
+   "title": "Up color",
+   "description": "Which color means up for prices, P&L, buy and sell, everywhere in TALYX.",
+   "globalOnly": false,
+   "group": "Appearance",
+   "schema": {
+    "enum": [
+     "green-up",
+     "red-up"
+    ],
+    "type": "string"
+   },
+   "default": "green-up"
+  },
+  "launchOnLogin": {
+   "title": "Start TALYX when you sign in",
+   "description": "Works in the TALYX desktop app.",
+   "globalOnly": true,
+   "group": "Desktop",
+   "schema": {
+    "type": "boolean"
+   },
+   "default": false
+  },
+  "keepAwakeWhileWatching": {
+   "title": "Keep the computer awake while work is running",
+   "description": "Only while an open workspace has work running. The screen can still turn off. Works in the TALYX desktop app.",
+   "globalOnly": true,
+   "group": "Desktop",
+   "schema": {
+    "type": "boolean"
+   },
+   "default": false
+  },
+  "proxyMode": {
+   "title": "Proxy mode",
+   "description": "Outbound network route for modules, notifications, and updates.",
+   "globalOnly": true,
+   "group": "Network",
+   "schema": {
+    "enum": [
+     "system",
+     "custom",
+     "direct"
+    ],
+    "type": "string"
+   },
+   "default": "system",
+   "options": {
+    "system": "Follow system proxy",
+    "custom": "Local proxy",
+    "direct": "Direct"
+   }
+  },
+  "proxyProtocol": {
+   "title": "Protocol",
+   "description": "Protocol spoken by the local forwarding proxy.",
+   "globalOnly": true,
+   "group": "Network",
+   "schema": {
+    "enum": [
+     "http",
+     "socks5"
+    ],
+    "type": "string"
+   },
+   "default": "http",
+   "options": {
+    "http": "HTTP",
+    "socks5": "SOCKS5"
+   }
+  },
+  "proxyHost": {
+   "title": "Host",
+   "description": "Local proxy host address, such as 127.0.0.1.",
+   "globalOnly": true,
+   "group": "Network",
+   "schema": {
+    "type": "string",
+    "maxLength": 255
+   },
+   "default": "127.0.0.1"
+  },
+  "proxyPort": {
+   "title": "Port",
+   "description": "Local proxy listening port, such as 7890.",
+   "globalOnly": true,
+   "group": "Network",
+   "schema": {
+    "type": "integer",
+    "maximum": 65535,
+    "minimum": 1
+   },
+   "default": 7890
+  },
+  "proxyUsername": {
+   "title": "Username",
+   "description": "Optional proxy authentication username.",
+   "globalOnly": true,
+   "group": "Network",
+   "schema": {
+    "type": "string",
+    "maxLength": 255
+   },
+   "default": ""
+  },
+  "inAppNotifications": {
+   "title": "In-app notification banner",
+   "description": "Show module alerts and notifications as floating banners in the top-right corner of TALYX.",
+   "globalOnly": false,
+   "group": "Notifications",
+   "schema": {
+    "type": "boolean"
+   },
+   "default": false
+  },
+  "inAppModules": {
+   "title": "Per-module in-app banners",
+   "description": "Choose which modules can show in-app notification banners.",
+   "globalOnly": false,
+   "group": "Notifications",
+   "schema": {
+    "type": "object",
+    "additionalProperties": {
+     "type": "boolean"
+    }
+   },
+   "default": {}
+  },
+  "signalWebhookPort": {
+   "title": "Webhook port",
+   "description": "Dedicated local loopback port (127.0.0.1) for inbound external signal webhooks.",
+   "globalOnly": true,
+   "group": "Signals",
+   "schema": {
+    "type": "integer",
+    "maximum": 65535,
+    "minimum": 1024
+   },
+   "default": 8752
+  }
+ },
+ "$defs": {
+  "AICall": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "action": {
+     "title": "Action",
+     "type": "string"
+    },
+    "input": {
+     "title": "Input"
+    },
+    "client": {
+     "description": "Which AI client is calling (a module acting as AI client, or an external client's name)",
+     "title": "Client",
+     "type": "string"
+    },
+    "conversation": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Conversation"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "action",
+    "input",
+    "client"
+   ],
+   "title": "AICall",
+   "type": "object"
+  },
+  "AICallResult": {
+   "additionalProperties": false,
+   "properties": {
+    "callId": {
+     "title": "Callid",
+     "type": "string"
+    },
+    "result": {
+     "title": "Result"
+    }
+   },
+   "required": [
+    "callId",
+    "result"
+   ],
+   "title": "AICallResult",
+   "type": "object"
+  },
+  "ActionDetail": {
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "description": "The capability name, module.action",
+     "title": "Name",
+     "type": "string"
+    },
+    "description": {
+     "title": "Description",
+     "type": "string"
+    },
+    "effects": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Effects",
+     "type": "array"
+    },
+    "task": {
+     "title": "Task",
+     "type": "boolean"
+    },
+    "input": {
+     "additionalProperties": true,
+     "title": "Input",
+     "type": "object"
+    },
+    "examples": {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Examples",
+     "type": "array"
+    },
+    "errors": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Errors",
+     "type": "array"
+    },
+    "effectBranches": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/EffectBranches"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "target": {
+     "anyOf": [
+      {
+       "pattern": "^[A-Za-z_][A-Za-z_0-9]*(\\.[A-Za-z_][A-Za-z_0-9]*)*$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Input field naming the object an action without effect branches acts on.",
+     "title": "Target"
+    },
+    "summaryPaths": {
+     "description": "Output paths to vocabulary Summary values; * selects array elements.",
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "title": "Summarypaths",
+     "type": "array"
+    },
+    "outputFields": {
+     "items": {
+      "$ref": "#/$defs/OutputField"
+     },
+     "title": "Outputfields",
+     "type": "array"
+    }
+   },
+   "required": [
+    "name",
+    "description",
+    "effects",
+    "task",
+    "input",
+    "examples",
+    "errors",
+    "effectBranches",
+    "target",
+    "outputFields"
+   ],
+   "title": "ActionDetail",
+   "type": "object"
+  },
+  "Activated": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "navigation": {
+     "$ref": "#/$defs/Navigation"
+    }
+   },
+   "required": [
+    "id",
+    "navigation"
+   ],
+   "title": "Activated",
+   "type": "object"
+  },
+  "Activity": {
+   "additionalProperties": false,
+   "properties": {
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "title": {
+     "title": "Title",
+     "type": "string"
+    },
+    "origin": {
+     "description": "Who asked for it",
+     "enum": [
+      "user",
+      "ai",
+      "module",
+      "code"
+     ],
+     "title": "Origin",
+     "type": "string"
+    },
+    "callId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Callid"
+    },
+    "openTarget": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/PanelTarget"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "progress": {
+     "default": null,
+     "title": "Progress"
+    }
+   },
+   "required": [
+    "module",
+    "id",
+    "title",
+    "origin"
+   ],
+   "title": "Activity",
+   "type": "object"
+  },
+  "ActivityEnded": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "activityId": {
+     "title": "Activityid",
+     "type": "string"
+    },
+    "callId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Callid"
+    },
+    "openTarget": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/PanelTarget"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "result": {
+     "enum": [
+      "completed",
+      "failed",
+      "stopped"
+     ],
+     "title": "Result",
+     "type": "string"
+    },
+    "summary": {
+     "default": null,
+     "title": "Summary"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "module",
+    "activityId",
+    "callId",
+    "openTarget",
+    "result"
+   ],
+   "title": "ActivityEnded",
+   "type": "object"
+  },
+  "ActivityList": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "activities": {
+     "items": {
+      "$ref": "#/$defs/Activity"
+     },
+     "title": "Activities",
+     "type": "array"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "activities"
+   ],
+   "title": "ActivityList",
+   "type": "object"
+  },
+  "ActivityRef": {
+   "additionalProperties": false,
+   "description": "One activity: its id is the module's own, so the module is part of who it is.",
+   "properties": {
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "id": {
+     "title": "Id",
+     "type": "string"
+    }
+   },
+   "required": [
+    "module",
+    "id"
+   ],
+   "title": "ActivityRef",
+   "type": "object"
+  },
+  "ActivityStop": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "activities": {
+     "description": "Activities of activity.list",
+     "items": {
+      "$ref": "#/$defs/ActivityRef"
+     },
+     "minItems": 1,
+     "title": "Activities",
+     "type": "array"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "activities"
+   ],
+   "title": "ActivityStop",
+   "type": "object"
+  },
+  "CallRecord": {
+   "additionalProperties": false,
+   "properties": {
+    "callId": {
+     "title": "Callid",
+     "type": "string"
+    },
+    "capability": {
+     "title": "Capability",
+     "type": "string"
+    },
+    "caller": {
+     "additionalProperties": true,
+     "title": "Caller",
+     "type": "object"
+    },
+    "startedAt": {
+     "title": "Startedat",
+     "type": "string"
+    },
+    "endedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Endedat"
+    },
+    "ok": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Ok"
+    },
+    "error": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Error"
+    },
+    "summary": {
+     "title": "Summary",
+     "type": "string"
+    }
+   },
+   "required": [
+    "callId",
+    "capability",
+    "caller",
+    "startedAt",
+    "endedAt",
+    "ok",
+    "error",
+    "summary"
+   ],
+   "title": "CallRecord",
+   "type": "object"
+  },
+  "CallsInput": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Workspaceid"
+    },
+    "limit": {
+     "default": 50,
+     "maximum": 200,
+     "minimum": 1,
+     "title": "Limit",
+     "type": "integer"
+    }
+   },
+   "title": "CallsInput",
+   "type": "object"
+  },
+  "CatalogModule": {
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "description": {
+     "title": "Description",
+     "type": "string"
+    },
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "actions": {
+     "title": "Actions",
+     "type": "integer"
+    },
+    "guide": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/GuideInfo"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "docs": {
+     "description": "Authoring docs: how to write code the module runs; read one with ai.guide {module, topic}.",
+     "items": {
+      "$ref": "#/$defs/DocInfo"
+     },
+     "title": "Docs",
+     "type": "array"
+    }
+   },
+   "required": [
+    "name",
+    "description",
+    "module",
+    "actions",
+    "guide",
+    "docs"
+   ],
+   "title": "CatalogModule",
+   "type": "object"
+  },
+  "CatalogQuery": {
+   "additionalProperties": false,
+   "properties": {
+    "action": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Action"
+    },
+    "module": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Module"
+    },
+    "cursor": {
+     "default": 0,
+     "minimum": 0,
+     "title": "Cursor",
+     "type": "integer"
+    }
+   },
+   "title": "CatalogQuery",
+   "type": "object"
+  },
+  "Change": {
+   "additionalProperties": false,
+   "properties": {
+    "callId": {
+     "title": "Callid",
+     "type": "string"
+    },
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    },
+    "label": {
+     "title": "Label",
+     "type": "string"
+    },
+    "openTarget": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/PanelTarget"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "kind": {
+     "enum": [
+      "created",
+      "updated",
+      "deleted"
+     ],
+     "title": "Kind",
+     "type": "string"
+    }
+   },
+   "required": [
+    "callId",
+    "objectId",
+    "label",
+    "openTarget",
+    "kind"
+   ],
+   "title": "Change",
+   "type": "object"
+  },
+  "ChangeCalls": {
+   "additionalProperties": false,
+   "properties": {
+    "callIds": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Callids",
+     "type": "array"
+    }
+   },
+   "required": [
+    "callIds"
+   ],
+   "title": "ChangeCalls",
+   "type": "object"
+  },
+  "ChangeRun": {
+   "additionalProperties": false,
+   "properties": {
+    "runId": {
+     "title": "Runid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "runId"
+   ],
+   "title": "ChangeRun",
+   "type": "object"
+  },
+  "Channel": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "telegram",
+      "feishu",
+      "discord",
+      "dingtalk",
+      "webhook"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "enabled": {
+     "title": "Enabled",
+     "type": "boolean"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "integer"
+    },
+    "configured": {
+     "description": "Whether its credentials are stored (they are never read back).",
+     "title": "Configured",
+     "type": "boolean"
+    },
+    "configuredCredentials": {
+     "description": "Names of stored credential fields for this channel (never their values).",
+     "items": {
+      "type": "string"
+     },
+     "title": "Configuredcredentials",
+     "type": "array"
+    },
+    "settings": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "title": "Settings",
+     "type": "object"
+    },
+    "credentialMask": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Credentialmask"
+    },
+    "lastDelivery": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/LastDelivery"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "name",
+    "enabled",
+    "revision",
+    "configured",
+    "settings",
+    "credentialMask",
+    "lastDelivery"
+   ],
+   "title": "Channel",
+   "type": "object"
+  },
+  "ChannelCredentials": {
+   "additionalProperties": false,
+   "properties": {
+    "token": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Token"
+    },
+    "webhook": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Webhook"
+    },
+    "secret": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Secret"
+    },
+    "headers": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Custom webhook only: optional HTTP request headers stored in Windows Credential Manager.",
+     "title": "Headers"
+    }
+   },
+   "title": "ChannelCredentials",
+   "type": "object"
+  },
+  "ChannelDelete": {
+   "additionalProperties": false,
+   "properties": {
+    "operation": {
+     "const": "delete",
+     "title": "Operation",
+     "type": "string"
+    },
+    "channelId": {
+     "title": "Channelid",
+     "type": "string"
+    },
+    "expectedRevision": {
+     "title": "Expectedrevision",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "operation",
+    "channelId",
+    "expectedRevision"
+   ],
+   "title": "ChannelDelete",
+   "type": "object"
+  },
+  "ChannelDelivery": {
+   "additionalProperties": false,
+   "properties": {
+    "channelId": {
+     "title": "Channelid",
+     "type": "string"
+    },
+    "status": {
+     "enum": [
+      "pending",
+      "sending",
+      "sent",
+      "failed",
+      "unknown",
+      "cancelled"
+     ],
+     "title": "Status",
+     "type": "string"
+    },
+    "attempts": {
+     "title": "Attempts",
+     "type": "integer"
+    },
+    "createdAt": {
+     "title": "Createdat",
+     "type": "string"
+    },
+    "updatedAt": {
+     "title": "Updatedat",
+     "type": "string"
+    },
+    "error": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Error"
+    },
+    "truncated": {
+     "title": "Truncated",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "channelId",
+    "status",
+    "attempts",
+    "createdAt",
+    "updatedAt",
+    "error",
+    "truncated"
+   ],
+   "title": "ChannelDelivery",
+   "type": "object"
+  },
+  "ChannelId": {
+   "additionalProperties": false,
+   "properties": {
+    "channelId": {
+     "minLength": 1,
+     "title": "Channelid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "channelId"
+   ],
+   "title": "ChannelId",
+   "type": "object"
+  },
+  "ChannelSave": {
+   "additionalProperties": false,
+   "properties": {
+    "operation": {
+     "const": "save",
+     "title": "Operation",
+     "type": "string"
+    },
+    "channelId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "None for a new channel.",
+     "title": "Channelid"
+    },
+    "expectedRevision": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Expectedrevision"
+    },
+    "kind": {
+     "enum": [
+      "telegram",
+      "feishu",
+      "discord",
+      "dingtalk",
+      "webhook"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "name": {
+     "minLength": 1,
+     "title": "Name",
+     "type": "string"
+    },
+    "enabled": {
+     "title": "Enabled",
+     "type": "boolean"
+    },
+    "settings": {
+     "$ref": "#/$defs/ChannelSettings"
+    },
+    "credentials": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ChannelCredentials"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Left out to keep stored credentials; when editing the same kind, supplied fields merge onto stored ones."
+    },
+    "clearCredentials": {
+     "anyOf": [
+      {
+       "items": {
+        "enum": [
+         "secret",
+         "headers"
+        ],
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Optional credential fields to remove when editing (secret or headers).",
+     "title": "Clearcredentials"
+    }
+   },
+   "required": [
+    "operation",
+    "channelId",
+    "expectedRevision",
+    "kind",
+    "name",
+    "enabled",
+    "settings"
+   ],
+   "title": "ChannelSave",
+   "type": "object"
+  },
+  "ChannelSettings": {
+   "additionalProperties": false,
+   "properties": {
+    "chatId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Telegram only: the chat the bot writes to.",
+     "title": "Chatid"
+    },
+    "keyword": {
+     "anyOf": [
+      {
+       "maxLength": 200,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "DingTalk only: optional security keyword included in sent messages.",
+     "title": "Keyword"
+    },
+    "template": {
+     "anyOf": [
+      {
+       "maxLength": 16384,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Custom webhook only: optional JSON object template using {{title}}, {{body}}, {{text}}, {{producer}}, {{timestamp}}.",
+     "title": "Template"
+    }
+   },
+   "title": "ChannelSettings",
+   "type": "object"
+  },
+  "CheckUpdatesInput": {
+   "additionalProperties": false,
+   "properties": {
+    "moduleId": {
+     "anyOf": [
+      {
+       "maxLength": 80,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Moduleid"
+    }
+   },
+   "title": "CheckUpdatesInput",
+   "type": "object"
+  },
+  "CheckUpdatesOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "checkedAt": {
+     "title": "Checkedat",
+     "type": "integer"
+    },
+    "updates": {
+     "items": {
+      "$ref": "#/$defs/ModuleUpdateStatus"
+     },
+     "title": "Updates",
+     "type": "array"
+    },
+    "problem": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Problem"
+    }
+   },
+   "required": [
+    "checkedAt",
+    "updates"
+   ],
+   "title": "CheckUpdatesOutput",
+   "type": "object"
+  },
+  "Configured": {
+   "additionalProperties": false,
+   "properties": {
+    "configured": {
+     "title": "Configured",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "configured"
+   ],
+   "title": "Configured",
+   "type": "object"
+  },
+  "Copied": {
+   "additionalProperties": false,
+   "properties": {
+    "snapshotId": {
+     "title": "Snapshotid",
+     "type": "string"
+    },
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "savedAt": {
+     "title": "Savedat",
+     "type": "string"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "string"
+    }
+   },
+   "required": [
+    "snapshotId",
+    "workspaceId",
+    "name",
+    "savedAt",
+    "revision"
+   ],
+   "title": "Copied",
+   "type": "object"
+  },
+  "CopyInput": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    }
+   },
+   "required": [
+    "workspaceId"
+   ],
+   "title": "CopyInput",
+   "type": "object"
+  },
+  "DefinitionsQuery": {
+   "additionalProperties": false,
+   "properties": {
+    "module": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Module"
+    }
+   },
+   "title": "DefinitionsQuery",
+   "type": "object"
+  },
+  "DeleteInput": {
+   "additionalProperties": false,
+   "properties": {
+    "snapshotId": {
+     "title": "Snapshotid",
+     "type": "string"
+    },
+    "expectedRevision": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Expectedrevision"
+    }
+   },
+   "required": [
+    "snapshotId"
+   ],
+   "title": "DeleteInput",
+   "type": "object"
+  },
+  "Delivery": {
+   "additionalProperties": false,
+   "properties": {
+    "producer": {
+     "title": "Producer",
+     "type": "string"
+    },
+    "notificationId": {
+     "title": "Notificationid",
+     "type": "string"
+    },
+    "deliveries": {
+     "items": {
+      "$ref": "#/$defs/ChannelDelivery"
+     },
+     "title": "Deliveries",
+     "type": "array"
+    }
+   },
+   "required": [
+    "producer",
+    "notificationId",
+    "deliveries"
+   ],
+   "title": "Delivery",
+   "type": "object"
+  },
+  "Directories": {
+   "additionalProperties": false,
+   "properties": {
+    "dataDir": {
+     "description": "The module's own data directory",
+     "title": "Datadir",
+     "type": "string"
+    },
+    "userDir": {
+     "description": "The module's folder among the user's files",
+     "title": "Userdir",
+     "type": "string"
+    },
+    "environmentsDir": {
+     "description": "The Python environments every module shares (the SDK's uv tool keeps them there, with who holds each)",
+     "title": "Environmentsdir",
+     "type": "string"
+    },
+    "modulesDir": {
+     "description": "Where the modules the user installs or writes live; a module folder made here is installed where it is",
+     "title": "Modulesdir",
+     "type": "string"
+    }
+   },
+   "required": [
+    "dataDir",
+    "userDir",
+    "environmentsDir",
+    "modulesDir"
+   ],
+   "title": "Directories",
+   "type": "object"
+  },
+  "DocInfo": {
+   "additionalProperties": false,
+   "properties": {
+    "topic": {
+     "title": "Topic",
+     "type": "string"
+    },
+    "title": {
+     "description": "What the document helps the reader write.",
+     "title": "Title",
+     "type": "string"
+    }
+   },
+   "required": [
+    "topic",
+    "title"
+   ],
+   "title": "DocInfo",
+   "type": "object"
+  },
+  "DockLayout": {
+   "additionalProperties": true,
+   "description": "The window's dock arrangement (dockview's serialized layout): its grid, and an entry for each panel by id.",
+   "properties": {
+    "grid": {
+     "additionalProperties": true,
+     "title": "Grid",
+     "type": "object"
+    },
+    "panels": {
+     "additionalProperties": true,
+     "title": "Panels",
+     "type": "object"
+    }
+   },
+   "required": [
+    "grid",
+    "panels"
+   ],
+   "title": "DockLayout",
+   "type": "object"
+  },
+  "EffectBranch": {
+   "additionalProperties": false,
+   "properties": {
+    "effects": {
+     "items": {
+      "enum": [
+       "read",
+       "write",
+       "delete",
+       "code",
+       "external",
+       "funds"
+      ],
+      "type": "string"
+     },
+     "minItems": 1,
+     "title": "Effects",
+     "type": "array"
+    },
+    "target": {
+     "anyOf": [
+      {
+       "pattern": "^[A-Za-z_][A-Za-z_0-9]*(\\.[A-Za-z_][A-Za-z_0-9]*)*$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Target"
+    }
+   },
+   "required": [
+    "effects"
+   ],
+   "title": "EffectBranch",
+   "type": "object"
+  },
+  "EffectBranches": {
+   "additionalProperties": false,
+   "properties": {
+    "path": {
+     "pattern": "^[A-Za-z_][A-Za-z_0-9]*(\\.[A-Za-z_][A-Za-z_0-9]*)*$",
+     "title": "Path",
+     "type": "string"
+    },
+    "branches": {
+     "additionalProperties": {
+      "$ref": "#/$defs/EffectBranch"
+     },
+     "minProperties": 1,
+     "title": "Branches",
+     "type": "object"
+    }
+   },
+   "required": [
+    "path",
+    "branches"
+   ],
+   "title": "EffectBranches",
+   "type": "object"
+  },
+  "Empty": {
+   "additionalProperties": false,
+   "properties": {},
+   "title": "Empty",
+   "type": "object"
+  },
+  "ExternalDisconnectInput": {
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Sessionid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "sessionId"
+   ],
+   "title": "ExternalDisconnectInput",
+   "type": "object"
+  },
+  "ExternalDisconnectOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "title": "Sessionid",
+     "type": "string"
+    },
+    "disconnected": {
+     "title": "Disconnected",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "sessionId",
+    "disconnected"
+   ],
+   "title": "ExternalDisconnectOutput",
+   "type": "object"
+  },
+  "ExternalSession": {
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "title": "Sessionid",
+     "type": "string"
+    },
+    "client": {
+     "title": "Client",
+     "type": "string"
+    },
+    "clientVersion": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Clientversion"
+    },
+    "mode": {
+     "enum": [
+      "unified",
+      "locked"
+     ],
+     "title": "Mode",
+     "type": "string"
+    },
+    "workspaceId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Workspaceid"
+    },
+    "workspaceName": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Workspacename"
+    },
+    "workspaceOpen": {
+     "title": "Workspaceopen",
+     "type": "boolean"
+    },
+    "connectedAt": {
+     "title": "Connectedat",
+     "type": "string"
+    },
+    "lastActiveAt": {
+     "title": "Lastactiveat",
+     "type": "string"
+    }
+   },
+   "required": [
+    "sessionId",
+    "client",
+    "mode",
+    "workspaceOpen",
+    "connectedAt",
+    "lastActiveAt"
+   ],
+   "title": "ExternalSession",
+   "type": "object"
+  },
+  "ExternalStatus": {
+   "additionalProperties": false,
+   "properties": {
+    "port": {
+     "title": "Port",
+     "type": "integer"
+    },
+    "unifiedUrl": {
+     "title": "Unifiedurl",
+     "type": "string"
+    },
+    "jsonConfig": {
+     "title": "Jsonconfig",
+     "type": "string"
+    },
+    "stdioCommand": {
+     "title": "Stdiocommand",
+     "type": "string"
+    },
+    "stdioArgs": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Stdioargs",
+     "type": "array"
+    },
+    "stdioJsonConfig": {
+     "title": "Stdiojsonconfig",
+     "type": "string"
+    },
+    "workspaces": {
+     "items": {
+      "$ref": "#/$defs/ExternalWorkspaceEndpoint"
+     },
+     "title": "Workspaces",
+     "type": "array"
+    },
+    "sessions": {
+     "items": {
+      "$ref": "#/$defs/ExternalSession"
+     },
+     "title": "Sessions",
+     "type": "array"
+    }
+   },
+   "required": [
+    "port",
+    "unifiedUrl",
+    "jsonConfig",
+    "stdioCommand",
+    "stdioArgs",
+    "stdioJsonConfig",
+    "workspaces",
+    "sessions"
+   ],
+   "title": "ExternalStatus",
+   "type": "object"
+  },
+  "ExternalWorkspaceEndpoint": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Name"
+    },
+    "url": {
+     "title": "Url",
+     "type": "string"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "name",
+    "url"
+   ],
+   "title": "ExternalWorkspaceEndpoint",
+   "type": "object"
+  },
+  "FocusWorkspaceInput": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "newWindow": {
+     "default": false,
+     "description": "Open the workspace in a separate desktop window instead of focusing it in the current window.",
+     "title": "Newwindow",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "workspaceId"
+   ],
+   "title": "FocusWorkspaceInput",
+   "type": "object"
+  },
+  "FocusedWorkspace": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "hasWindow": {
+     "title": "Haswindow",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "hasWindow"
+   ],
+   "title": "FocusedWorkspace",
+   "type": "object"
+  },
+  "FolderOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "path": {
+     "title": "Path",
+     "type": "string"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "path"
+   ],
+   "title": "FolderOutput",
+   "type": "object"
+  },
+  "GenerateContractInput": {
+   "additionalProperties": false,
+   "properties": {
+    "path": {
+     "maxLength": 1000,
+     "minLength": 1,
+     "title": "Path",
+     "type": "string"
+    }
+   },
+   "required": [
+    "path"
+   ],
+   "title": "GenerateContractInput",
+   "type": "object"
+  },
+  "GenerateContractOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "moduleId": {
+     "title": "Moduleid",
+     "type": "string"
+    },
+    "contractPath": {
+     "title": "Contractpath",
+     "type": "string"
+    },
+    "actions": {
+     "title": "Actions",
+     "type": "integer"
+    },
+    "streams": {
+     "title": "Streams",
+     "type": "integer"
+    },
+    "events": {
+     "title": "Events",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "moduleId",
+    "contractPath",
+    "actions",
+    "streams",
+    "events"
+   ],
+   "title": "GenerateContractOutput",
+   "type": "object"
+  },
+  "GuideInfo": {
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "description": {
+     "title": "Description",
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "description"
+   ],
+   "title": "GuideInfo",
+   "type": "object"
+  },
+  "GuidePage": {
+   "additionalProperties": false,
+   "properties": {
+    "text": {
+     "title": "Text",
+     "type": "string"
+    },
+    "nextCursor": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Nextcursor"
+    }
+   },
+   "required": [
+    "text",
+    "nextCursor"
+   ],
+   "title": "GuidePage",
+   "type": "object"
+  },
+  "GuideQuery": {
+   "additionalProperties": false,
+   "properties": {
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "topic": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "One of the module's authoring docs (ai.catalog lists them); without it, the module's guide.",
+     "title": "Topic"
+    },
+    "cursor": {
+     "default": 0,
+     "minimum": 0,
+     "title": "Cursor",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "module"
+   ],
+   "title": "GuideQuery",
+   "type": "object"
+  },
+  "Implementation": {
+   "additionalProperties": false,
+   "properties": {
+    "moduleId": {
+     "title": "Moduleid",
+     "type": "string"
+    },
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "descriptor": {
+     "additionalProperties": true,
+     "title": "Descriptor",
+     "type": "object"
+    }
+   },
+   "required": [
+    "moduleId",
+    "id",
+    "descriptor"
+   ],
+   "title": "Implementation",
+   "type": "object"
+  },
+  "InAppBanner": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "moduleName": {
+     "title": "Modulename",
+     "type": "string"
+    },
+    "workspaceId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Workspaceid"
+    },
+    "title": {
+     "title": "Title",
+     "type": "string"
+    },
+    "message": {
+     "title": "Message",
+     "type": "string"
+    },
+    "createdAt": {
+     "title": "Createdat",
+     "type": "string"
+    },
+    "navigation": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Navigation"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "id",
+    "module",
+    "moduleName",
+    "title",
+    "message",
+    "createdAt"
+   ],
+   "title": "InAppBanner",
+   "type": "object"
+  },
+  "InspectSourceInput": {
+   "additionalProperties": false,
+   "properties": {
+    "source": {
+     "description": "Local folder path, local .zip file, GitHub owner/repo, or GitHub release/tag HTTPS URL.",
+     "maxLength": 1000,
+     "minLength": 1,
+     "title": "Source",
+     "type": "string"
+    }
+   },
+   "required": [
+    "source"
+   ],
+   "title": "InspectSourceInput",
+   "type": "object"
+  },
+  "InstallInput": {
+   "additionalProperties": false,
+   "properties": {
+    "path": {
+     "anyOf": [
+      {
+       "maxLength": 1000,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A folder holding talyx.module.json, a zip file of one, or a GitHub owner/repo / URL (with sourceKind='remote').",
+     "title": "Path"
+    },
+    "stagingToken": {
+     "anyOf": [
+      {
+       "maxLength": 120,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Token returned by platform.modules.inspect_source.",
+     "title": "Stagingtoken"
+    },
+    "sourceKind": {
+     "default": "local",
+     "description": "Whether this install reads from local files ('local') or downloads from GitHub ('remote').",
+     "enum": [
+      "local",
+      "remote"
+     ],
+     "title": "Sourcekind",
+     "type": "string"
+    }
+   },
+   "title": "InstallInput",
+   "type": "object"
+  },
+  "LastDelivery": {
+   "additionalProperties": false,
+   "properties": {
+    "producer": {
+     "title": "Producer",
+     "type": "string"
+    },
+    "notificationId": {
+     "title": "Notificationid",
+     "type": "string"
+    },
+    "status": {
+     "title": "Status",
+     "type": "string"
+    },
+    "error": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Error"
+    },
+    "updatedAt": {
+     "title": "Updatedat",
+     "type": "string"
+    }
+   },
+   "required": [
+    "producer",
+    "notificationId",
+    "status",
+    "error",
+    "updatedAt"
+   ],
+   "title": "LastDelivery",
+   "type": "object"
+  },
+  "LayoutSummary": {
+   "additionalProperties": false,
+   "description": "Each panel's module and its place, as shares of the workspace: a saved workspace's thumbnail.",
+   "properties": {
+    "tiles": {
+     "items": {
+      "$ref": "#/$defs/TileSummary"
+     },
+     "maxItems": 64,
+     "title": "Tiles",
+     "type": "array"
+    }
+   },
+   "required": [
+    "tiles"
+   ],
+   "title": "LayoutSummary",
+   "type": "object"
+  },
+  "MigrationApplyImportInput": {
+   "additionalProperties": false,
+   "properties": {
+    "stagingToken": {
+     "maxLength": 120,
+     "minLength": 1,
+     "title": "Stagingtoken",
+     "type": "string"
+    },
+    "acceptThirdPartyWarning": {
+     "default": false,
+     "title": "Acceptthirdpartywarning",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "stagingToken"
+   ],
+   "title": "MigrationApplyImportInput",
+   "type": "object"
+  },
+  "MigrationApplyImportOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "backupPath": {
+     "title": "Backuppath",
+     "type": "string"
+    },
+    "restarted": {
+     "title": "Restarted",
+     "type": "boolean"
+    },
+    "restartMode": {
+     "enum": [
+      "auto",
+      "manual"
+     ],
+     "title": "Restartmode",
+     "type": "string"
+    },
+    "skippedModules": {
+     "items": {
+      "$ref": "#/$defs/MigrationSkippedModule"
+     },
+     "title": "Skippedmodules",
+     "type": "array"
+    }
+   },
+   "required": [
+    "backupPath",
+    "restarted",
+    "restartMode",
+    "skippedModules"
+   ],
+   "title": "MigrationApplyImportOutput",
+   "type": "object"
+  },
+  "MigrationExportInput": {
+   "additionalProperties": false,
+   "properties": {
+    "outputPath": {
+     "maxLength": 1000,
+     "minLength": 1,
+     "title": "Outputpath",
+     "type": "string"
+    },
+    "selectedExtras": {
+     "additionalProperties": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "title": "Selectedextras",
+     "type": "object"
+    }
+   },
+   "required": [
+    "outputPath"
+   ],
+   "title": "MigrationExportInput",
+   "type": "object"
+  },
+  "MigrationExportInspectOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "appVersion": {
+     "title": "Appversion",
+     "type": "string"
+    },
+    "platformFormatVersion": {
+     "title": "Platformformatversion",
+     "type": "integer"
+    },
+    "defaultFileName": {
+     "title": "Defaultfilename",
+     "type": "string"
+    },
+    "defaultOutputPath": {
+     "title": "Defaultoutputpath",
+     "type": "string"
+    },
+    "baseEstimatedBytes": {
+     "title": "Baseestimatedbytes",
+     "type": "integer"
+    },
+    "workspaceCount": {
+     "title": "Workspacecount",
+     "type": "integer"
+    },
+    "notificationChannelCount": {
+     "title": "Notificationchannelcount",
+     "type": "integer"
+    },
+    "signalChannelCount": {
+     "title": "Signalchannelcount",
+     "type": "integer"
+    },
+    "thirdPartyModuleCount": {
+     "title": "Thirdpartymodulecount",
+     "type": "integer"
+    },
+    "modules": {
+     "items": {
+      "$ref": "#/$defs/MigrationModuleExportInfo"
+     },
+     "title": "Modules",
+     "type": "array"
+    },
+    "extras": {
+     "items": {
+      "$ref": "#/$defs/MigrationExtraInfo"
+     },
+     "title": "Extras",
+     "type": "array"
+    }
+   },
+   "required": [
+    "appVersion",
+    "platformFormatVersion",
+    "defaultFileName",
+    "defaultOutputPath",
+    "baseEstimatedBytes",
+    "workspaceCount",
+    "notificationChannelCount",
+    "signalChannelCount",
+    "thirdPartyModuleCount",
+    "modules",
+    "extras"
+   ],
+   "title": "MigrationExportInspectOutput",
+   "type": "object"
+  },
+  "MigrationExportOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "outputPath": {
+     "title": "Outputpath",
+     "type": "string"
+    },
+    "bytes": {
+     "title": "Bytes",
+     "type": "integer"
+    },
+    "fileCount": {
+     "title": "Filecount",
+     "type": "integer"
+    },
+    "moduleCount": {
+     "title": "Modulecount",
+     "type": "integer"
+    },
+    "exportedAt": {
+     "title": "Exportedat",
+     "type": "string"
+    }
+   },
+   "required": [
+    "outputPath",
+    "bytes",
+    "fileCount",
+    "moduleCount",
+    "exportedAt"
+   ],
+   "title": "MigrationExportOutput",
+   "type": "object"
+  },
+  "MigrationExtraInfo": {
+   "additionalProperties": false,
+   "properties": {
+    "owner": {
+     "title": "Owner",
+     "type": "string"
+    },
+    "ownerName": {
+     "title": "Ownername",
+     "type": "string"
+    },
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "title": {
+     "title": "Title",
+     "type": "string"
+    },
+    "description": {
+     "title": "Description",
+     "type": "string"
+    },
+    "estimatedBytes": {
+     "title": "Estimatedbytes",
+     "type": "integer"
+    },
+    "defaultSelected": {
+     "title": "Defaultselected",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "owner",
+    "ownerName",
+    "id",
+    "title",
+    "description",
+    "estimatedBytes",
+    "defaultSelected"
+   ],
+   "title": "MigrationExtraInfo",
+   "type": "object"
+  },
+  "MigrationImportReadinessOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "openWorkspaces": {
+     "items": {
+      "$ref": "#/$defs/MigrationOpenWorkspace"
+     },
+     "title": "Openworkspaces",
+     "type": "array"
+    },
+    "activeMcpSessionCount": {
+     "title": "Activemcpsessioncount",
+     "type": "integer"
+    },
+    "activeMcpWriteCalls": {
+     "title": "Activemcpwritecalls",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "openWorkspaces",
+    "activeMcpSessionCount",
+    "activeMcpWriteCalls"
+   ],
+   "title": "MigrationImportReadinessOutput",
+   "type": "object"
+  },
+  "MigrationInspectImportInput": {
+   "additionalProperties": false,
+   "properties": {
+    "path": {
+     "maxLength": 1000,
+     "minLength": 1,
+     "title": "Path",
+     "type": "string"
+    }
+   },
+   "required": [
+    "path"
+   ],
+   "title": "MigrationInspectImportInput",
+   "type": "object"
+  },
+  "MigrationInspectImportOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "stagingToken": {
+     "title": "Stagingtoken",
+     "type": "string"
+    },
+    "schemaVersion": {
+     "title": "Schemaversion",
+     "type": "integer"
+    },
+    "appVersion": {
+     "title": "Appversion",
+     "type": "string"
+    },
+    "exportedAt": {
+     "title": "Exportedat",
+     "type": "string"
+    },
+    "platformFormatVersion": {
+     "title": "Platformformatversion",
+     "type": "integer"
+    },
+    "currentPlatformFormatVersion": {
+     "title": "Currentplatformformatversion",
+     "type": "integer"
+    },
+    "willUpgradePlatform": {
+     "title": "Willupgradeplatform",
+     "type": "boolean"
+    },
+    "compatible": {
+     "title": "Compatible",
+     "type": "boolean"
+    },
+    "includedPlatformExtras": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Includedplatformextras",
+     "type": "array"
+    },
+    "modules": {
+     "items": {
+      "$ref": "#/$defs/MigrationModuleImportPreview"
+     },
+     "title": "Modules",
+     "type": "array"
+    },
+    "skippedModules": {
+     "items": {
+      "$ref": "#/$defs/MigrationSkippedModule"
+     },
+     "title": "Skippedmodules",
+     "type": "array"
+    },
+    "containsThirdPartySource": {
+     "title": "Containsthirdpartysource",
+     "type": "boolean"
+    },
+    "thirdPartyModules": {
+     "items": {
+      "$ref": "#/$defs/MigrationThirdPartySummary"
+     },
+     "title": "Thirdpartymodules",
+     "type": "array"
+    },
+    "openWorkspaces": {
+     "items": {
+      "$ref": "#/$defs/MigrationOpenWorkspace"
+     },
+     "title": "Openworkspaces",
+     "type": "array"
+    },
+    "currentWorkspaceCount": {
+     "title": "Currentworkspacecount",
+     "type": "integer"
+    },
+    "activeMcpSessionCount": {
+     "title": "Activemcpsessioncount",
+     "type": "integer"
+    },
+    "activeMcpWriteCalls": {
+     "title": "Activemcpwritecalls",
+     "type": "integer"
+    },
+    "estimatedBackupBytes": {
+     "title": "Estimatedbackupbytes",
+     "type": "integer"
+    },
+    "estimatedUnpackedBytes": {
+     "title": "Estimatedunpackedbytes",
+     "type": "integer"
+    },
+    "freeDiskBytes": {
+     "title": "Freediskbytes",
+     "type": "integer"
+    },
+    "sufficientSpace": {
+     "title": "Sufficientspace",
+     "type": "boolean"
+    },
+    "warnings": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Warnings",
+     "type": "array"
+    }
+   },
+   "required": [
+    "stagingToken",
+    "schemaVersion",
+    "appVersion",
+    "exportedAt",
+    "platformFormatVersion",
+    "currentPlatformFormatVersion",
+    "willUpgradePlatform",
+    "compatible",
+    "includedPlatformExtras",
+    "modules",
+    "skippedModules",
+    "containsThirdPartySource",
+    "thirdPartyModules",
+    "openWorkspaces",
+    "currentWorkspaceCount",
+    "activeMcpSessionCount",
+    "activeMcpWriteCalls",
+    "estimatedBackupBytes",
+    "estimatedUnpackedBytes",
+    "freeDiskBytes",
+    "sufficientSpace",
+    "warnings"
+   ],
+   "title": "MigrationInspectImportOutput",
+   "type": "object"
+  },
+  "MigrationLastReportOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "report": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/MigrationReport"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "title": "MigrationLastReportOutput",
+   "type": "object"
+  },
+  "MigrationMissingSecret": {
+   "additionalProperties": false,
+   "properties": {
+    "owner": {
+     "title": "Owner",
+     "type": "string"
+    },
+    "title": {
+     "title": "Title",
+     "type": "string"
+    },
+    "detail": {
+     "title": "Detail",
+     "type": "string"
+    },
+    "settingsTarget": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Settingstarget"
+    }
+   },
+   "required": [
+    "owner",
+    "title",
+    "detail"
+   ],
+   "title": "MigrationMissingSecret",
+   "type": "object"
+  },
+  "MigrationModuleExportInfo": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "version": {
+     "title": "Version",
+     "type": "string"
+    },
+    "source": {
+     "enum": [
+      "official",
+      "installed"
+     ],
+     "title": "Source",
+     "type": "string"
+    },
+    "formatVersion": {
+     "title": "Formatversion",
+     "type": "integer"
+    },
+    "summary": {
+     "title": "Summary",
+     "type": "string"
+    },
+    "estimatedBytes": {
+     "title": "Estimatedbytes",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "version",
+    "source",
+    "formatVersion",
+    "summary",
+    "estimatedBytes"
+   ],
+   "title": "MigrationModuleExportInfo",
+   "type": "object"
+  },
+  "MigrationModuleImportPreview": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "status": {
+     "enum": [
+      "ready",
+      "upgrade",
+      "bundled",
+      "skipped"
+     ],
+     "title": "Status",
+     "type": "string"
+    },
+    "formatVersion": {
+     "title": "Formatversion",
+     "type": "integer"
+    },
+    "currentFormatVersion": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Currentformatversion"
+    },
+    "willUpgrade": {
+     "title": "Willupgrade",
+     "type": "boolean"
+    },
+    "includedExtras": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Includedextras",
+     "type": "array"
+    },
+    "summary": {
+     "title": "Summary",
+     "type": "string"
+    },
+    "warnings": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Warnings",
+     "type": "array"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "status",
+    "formatVersion",
+    "willUpgrade",
+    "includedExtras",
+    "summary",
+    "warnings"
+   ],
+   "title": "MigrationModuleImportPreview",
+   "type": "object"
+  },
+  "MigrationOpenWorkspace": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "unsaved": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Unsaved"
+    }
+   },
+   "required": [
+    "workspaceId"
+   ],
+   "title": "MigrationOpenWorkspace",
+   "type": "object"
+  },
+  "MigrationPausedItem": {
+   "additionalProperties": false,
+   "properties": {
+    "owner": {
+     "title": "Owner",
+     "type": "string"
+    },
+    "count": {
+     "title": "Count",
+     "type": "integer"
+    },
+    "label": {
+     "title": "Label",
+     "type": "string"
+    }
+   },
+   "required": [
+    "owner",
+    "count",
+    "label"
+   ],
+   "title": "MigrationPausedItem",
+   "type": "object"
+  },
+  "MigrationReinstallModule": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "version": {
+     "title": "Version",
+     "type": "string"
+    },
+    "repo": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Repo"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "version"
+   ],
+   "title": "MigrationReinstallModule",
+   "type": "object"
+  },
+  "MigrationReport": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "status": {
+     "enum": [
+      "completed",
+      "rolled_back"
+     ],
+     "title": "Status",
+     "type": "string"
+    },
+    "acknowledged": {
+     "title": "Acknowledged",
+     "type": "boolean"
+    },
+    "completedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Completedat"
+    },
+    "backupPath": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Backuppath"
+    },
+    "error": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Error"
+    },
+    "missingSecrets": {
+     "items": {
+      "$ref": "#/$defs/MigrationMissingSecret"
+     },
+     "title": "Missingsecrets",
+     "type": "array"
+    },
+    "reinstallModules": {
+     "items": {
+      "$ref": "#/$defs/MigrationReinstallModule"
+     },
+     "title": "Reinstallmodules",
+     "type": "array"
+    },
+    "unboundPaths": {
+     "items": {
+      "$ref": "#/$defs/MigrationUnboundPath"
+     },
+     "title": "Unboundpaths",
+     "type": "array"
+    },
+    "pausedItems": {
+     "items": {
+      "$ref": "#/$defs/MigrationPausedItem"
+     },
+     "title": "Pauseditems",
+     "type": "array"
+    },
+    "skippedModules": {
+     "items": {
+      "$ref": "#/$defs/MigrationSkippedModule"
+     },
+     "title": "Skippedmodules",
+     "type": "array"
+    },
+    "warnings": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Warnings",
+     "type": "array"
+    }
+   },
+   "required": [
+    "id",
+    "status",
+    "acknowledged",
+    "missingSecrets",
+    "reinstallModules",
+    "unboundPaths",
+    "pausedItems",
+    "skippedModules",
+    "warnings"
+   ],
+   "title": "MigrationReport",
+   "type": "object"
+  },
+  "MigrationSkippedModule": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "reason": {
+     "title": "Reason",
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "reason"
+   ],
+   "title": "MigrationSkippedModule",
+   "type": "object"
+  },
+  "MigrationThirdPartySummary": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "version": {
+     "title": "Version",
+     "type": "string"
+    },
+    "repo": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Repo"
+    },
+    "sourceType": {
+     "default": "local",
+     "title": "Sourcetype",
+     "type": "string"
+    },
+    "sourceKind": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sourcekind"
+    },
+    "installedRef": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Installedref"
+    },
+    "includedSource": {
+     "default": false,
+     "title": "Includedsource",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "version"
+   ],
+   "title": "MigrationThirdPartySummary",
+   "type": "object"
+  },
+  "MigrationUnboundPath": {
+   "additionalProperties": false,
+   "properties": {
+    "owner": {
+     "title": "Owner",
+     "type": "string"
+    },
+    "label": {
+     "title": "Label",
+     "type": "string"
+    },
+    "oldPath": {
+     "title": "Oldpath",
+     "type": "string"
+    }
+   },
+   "required": [
+    "owner",
+    "label",
+    "oldPath"
+   ],
+   "title": "MigrationUnboundPath",
+   "type": "object"
+  },
+  "ModuleDefinition": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "version": {
+     "title": "Version",
+     "type": "string"
+    },
+    "description": {
+     "title": "Description",
+     "type": "string"
+    },
+    "source": {
+     "enum": [
+      "official",
+      "installed"
+     ],
+     "title": "Source",
+     "type": "string"
+    },
+    "enabled": {
+     "title": "Enabled",
+     "type": "boolean"
+    },
+    "state": {
+     "enum": [
+      "starting",
+      "ready",
+      "failed",
+      "stopped"
+     ],
+     "title": "State",
+     "type": "string"
+    },
+    "problem": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Problem"
+    },
+    "pid": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Process ID of the connected module interpreter, or null when disconnected.",
+     "title": "Pid"
+    },
+    "manifest": {
+     "additionalProperties": true,
+     "description": "talyx.module.json (version 5)",
+     "title": "Manifest",
+     "type": "object"
+    },
+    "contract": {
+     "additionalProperties": true,
+     "description": "public/contract.json, generated from the module's code",
+     "title": "Contract",
+     "type": "object"
+    },
+    "digest": {
+     "title": "Digest",
+     "type": "string"
+    },
+    "assetBase": {
+     "description": "Where the module's files are read (its frontend entry is under it); it changes with the digest",
+     "title": "Assetbase",
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "version",
+    "description",
+    "source",
+    "enabled",
+    "state",
+    "problem",
+    "pid",
+    "manifest",
+    "contract",
+    "digest",
+    "assetBase"
+   ],
+   "title": "ModuleDefinition",
+   "type": "object"
+  },
+  "ModuleId": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "title": "ModuleId",
+   "type": "object"
+  },
+  "ModuleLogEntry": {
+   "additionalProperties": false,
+   "properties": {
+    "seq": {
+     "title": "Seq",
+     "type": "integer"
+    },
+    "ts": {
+     "title": "Ts",
+     "type": "string"
+    },
+    "text": {
+     "title": "Text",
+     "type": "string"
+    }
+   },
+   "required": [
+    "seq",
+    "ts",
+    "text"
+   ],
+   "title": "ModuleLogEntry",
+   "type": "object"
+  },
+  "ModuleLogsInput": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "maxLength": 120,
+     "minLength": 1,
+     "title": "Id",
+     "type": "string"
+    },
+    "tail": {
+     "default": 200,
+     "maximum": 500,
+     "minimum": 1,
+     "title": "Tail",
+     "type": "integer"
+    },
+    "maxChars": {
+     "default": 12000,
+     "maximum": 16000,
+     "minimum": 500,
+     "title": "Maxchars",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "title": "ModuleLogsInput",
+   "type": "object"
+  },
+  "ModuleLogsOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "moduleId": {
+     "title": "Moduleid",
+     "type": "string"
+    },
+    "state": {
+     "title": "State",
+     "type": "string"
+    },
+    "totalLines": {
+     "title": "Totallines",
+     "type": "integer"
+    },
+    "truncatedLines": {
+     "title": "Truncatedlines",
+     "type": "integer"
+    },
+    "truncatedChars": {
+     "title": "Truncatedchars",
+     "type": "boolean"
+    },
+    "lines": {
+     "items": {
+      "$ref": "#/$defs/ModuleLogEntry"
+     },
+     "title": "Lines",
+     "type": "array"
+    }
+   },
+   "required": [
+    "moduleId",
+    "state",
+    "totalLines",
+    "truncatedLines",
+    "truncatedChars",
+    "lines"
+   ],
+   "title": "ModuleLogsOutput",
+   "type": "object"
+  },
+  "ModuleSourceInfo": {
+   "additionalProperties": false,
+   "properties": {
+    "moduleId": {
+     "title": "Moduleid",
+     "type": "string"
+    },
+    "sourceType": {
+     "enum": [
+      "local",
+      "github"
+     ],
+     "title": "Sourcetype",
+     "type": "string"
+    },
+    "repo": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Repo"
+    },
+    "sourceKind": {
+     "anyOf": [
+      {
+       "enum": [
+        "release",
+        "tag"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sourcekind"
+    },
+    "installedRef": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Installedref"
+    },
+    "installedAsset": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Installedasset"
+    },
+    "latestVersion": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Latestversion"
+    },
+    "latestTag": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Latesttag"
+    },
+    "latestCheckedAt": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Latestcheckedat"
+    },
+    "latestUrl": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Latesturl"
+    },
+    "latestSourceKind": {
+     "anyOf": [
+      {
+       "enum": [
+        "release",
+        "tag"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Latestsourcekind"
+    },
+    "hasUpdate": {
+     "default": false,
+     "title": "Hasupdate",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "moduleId",
+    "sourceType"
+   ],
+   "title": "ModuleSourceInfo",
+   "type": "object"
+  },
+  "ModuleState": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "version": {
+     "title": "Version",
+     "type": "string"
+    },
+    "description": {
+     "title": "Description",
+     "type": "string"
+    },
+    "source": {
+     "enum": [
+      "official",
+      "installed"
+     ],
+     "title": "Source",
+     "type": "string"
+    },
+    "enabled": {
+     "title": "Enabled",
+     "type": "boolean"
+    },
+    "state": {
+     "enum": [
+      "starting",
+      "ready",
+      "failed",
+      "stopped"
+     ],
+     "title": "State",
+     "type": "string"
+    },
+    "problem": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Problem"
+    },
+    "pid": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Process ID of the connected module interpreter, or null when disconnected.",
+     "title": "Pid"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "version",
+    "description",
+    "source",
+    "enabled",
+    "state",
+    "problem",
+    "pid"
+   ],
+   "title": "ModuleState",
+   "type": "object"
+  },
+  "ModuleUpdateStatus": {
+   "additionalProperties": false,
+   "properties": {
+    "moduleId": {
+     "title": "Moduleid",
+     "type": "string"
+    },
+    "repo": {
+     "title": "Repo",
+     "type": "string"
+    },
+    "currentVersion": {
+     "title": "Currentversion",
+     "type": "string"
+    },
+    "latestVersion": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Latestversion"
+    },
+    "latestTag": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Latesttag"
+    },
+    "latestUrl": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Latesturl"
+    },
+    "sourceKind": {
+     "anyOf": [
+      {
+       "enum": [
+        "release",
+        "tag"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sourcekind"
+    },
+    "hasUpdate": {
+     "title": "Hasupdate",
+     "type": "boolean"
+    },
+    "notModified": {
+     "title": "Notmodified",
+     "type": "boolean"
+    },
+    "problem": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Problem"
+    }
+   },
+   "required": [
+    "moduleId",
+    "repo",
+    "currentVersion",
+    "hasUpdate",
+    "notModified"
+   ],
+   "title": "ModuleUpdateStatus",
+   "type": "object"
+  },
+  "ModulesChanged": {
+   "additionalProperties": false,
+   "properties": {
+    "version": {
+     "title": "Version",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "version"
+   ],
+   "title": "ModulesChanged",
+   "type": "object"
+  },
+  "ModulesPage": {
+   "additionalProperties": false,
+   "properties": {
+    "modules": {
+     "items": {
+      "$ref": "#/$defs/CatalogModule"
+     },
+     "title": "Modules",
+     "type": "array"
+    },
+    "version": {
+     "title": "Version",
+     "type": "integer"
+    },
+    "nextCursor": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Nextcursor"
+    }
+   },
+   "required": [
+    "modules",
+    "version",
+    "nextCursor"
+   ],
+   "title": "ModulesPage",
+   "type": "object"
+  },
+  "Navigation": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "minLength": 1,
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "panel": {
+     "description": "A panel type of the sender (``module.panel``).",
+     "minLength": 1,
+     "title": "Panel",
+     "type": "string"
+    },
+    "state": {
+     "additionalProperties": true,
+     "title": "State",
+     "type": "object"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "panel",
+    "state"
+   ],
+   "title": "Navigation",
+   "type": "object"
+  },
+  "NotificationId": {
+   "additionalProperties": false,
+   "properties": {
+    "notificationId": {
+     "minLength": 1,
+     "title": "Notificationid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "notificationId"
+   ],
+   "title": "NotificationId",
+   "type": "object"
+  },
+  "NotificationSection": {
+   "additionalProperties": false,
+   "properties": {
+    "title": {
+     "minLength": 1,
+     "title": "Title",
+     "type": "string"
+    },
+    "view": {
+     "description": "The module's own view (its name in the manifest's views).",
+     "minLength": 1,
+     "title": "View",
+     "type": "string"
+    }
+   },
+   "required": [
+    "title",
+    "view"
+   ],
+   "title": "NotificationSection",
+   "type": "object"
+  },
+  "NotificationSend": {
+   "additionalProperties": false,
+   "properties": {
+    "notificationId": {
+     "description": "Chosen by the sender; sending the same id and content again is answered with the first delivery.",
+     "minLength": 1,
+     "title": "Notificationid",
+     "type": "string"
+    },
+    "channelIds": {
+     "items": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "minItems": 1,
+     "title": "Channelids",
+     "type": "array"
+    },
+    "title": {
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Title",
+     "type": "string"
+    },
+    "body": {
+     "maxLength": 20000,
+     "title": "Body",
+     "type": "string"
+    },
+    "navigation": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Navigation"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "notificationId",
+    "channelIds",
+    "title",
+    "body"
+   ],
+   "title": "NotificationSend",
+   "type": "object"
+  },
+  "OpenInput": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "anyOf": [
+      {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "An open workspace to show again, or a closed one to open again under its id.",
+     "title": "Workspaceid"
+    },
+    "snapshotId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A saved workspace: the workspace it is a saved state of opens again.",
+     "title": "Snapshotid"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "presentation": {
+     "default": null,
+     "description": "What the window keeps for the workspace while it is open (its unsaved layout).",
+     "title": "Presentation"
+    },
+    "show": {
+     "default": true,
+     "description": "When a TALYX window is running, mount and bring this workspace to the front (skipped silently in headless runs).",
+     "title": "Show",
+     "type": "boolean"
+    }
+   },
+   "title": "OpenInput",
+   "type": "object"
+  },
+  "OpenRecord": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Name"
+    },
+    "snapshotId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Snapshotid"
+    },
+    "presentation": {
+     "default": null,
+     "title": "Presentation"
+    },
+    "hasWindow": {
+     "default": false,
+     "title": "Haswindow",
+     "type": "boolean"
+    },
+    "unsaved": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Unsaved"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "name",
+    "snapshotId"
+   ],
+   "title": "OpenRecord",
+   "type": "object"
+  },
+  "OutputField": {
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "type": {
+     "title": "Type",
+     "type": "string"
+    },
+    "unit": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Unit"
+    }
+   },
+   "required": [
+    "name",
+    "type"
+   ],
+   "title": "OutputField",
+   "type": "object"
+  },
+  "Panel": {
+   "additionalProperties": false,
+   "properties": {
+    "panelId": {
+     "title": "Panelid",
+     "type": "string"
+    },
+    "type": {
+     "description": "module.panel",
+     "title": "Type",
+     "type": "string"
+    },
+    "title": {
+     "title": "Title",
+     "type": "string"
+    },
+    "active": {
+     "title": "Active",
+     "type": "boolean"
+    },
+    "visible": {
+     "title": "Visible",
+     "type": "boolean"
+    },
+    "groupId": {
+     "title": "Groupid",
+     "type": "string"
+    },
+    "rect": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/PanelRect"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Normalized 0-1 bounding box of the panel's group inside the workspace dock."
+    },
+    "maximized": {
+     "title": "Maximized",
+     "type": "boolean"
+    },
+    "view": {
+     "default": null,
+     "description": "What the panel reports it shows (its module's own words), if it reports anything.",
+     "title": "View"
+    }
+   },
+   "required": [
+    "panelId",
+    "type",
+    "title",
+    "active",
+    "visible",
+    "groupId",
+    "maximized"
+   ],
+   "title": "Panel",
+   "type": "object"
+  },
+  "PanelArrangeInput": {
+   "additionalProperties": false,
+   "properties": {
+    "panelId": {
+     "minLength": 1,
+     "title": "Panelid",
+     "type": "string"
+    },
+    "op": {
+     "enum": [
+      "move",
+      "resize",
+      "maximize",
+      "restore"
+     ],
+     "title": "Op",
+     "type": "string"
+    },
+    "referencePanelId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "For op='move': target panel to dock relative to; omit with a side direction to dock along the outer edge.",
+     "title": "Referencepanelid"
+    },
+    "direction": {
+     "anyOf": [
+      {
+       "enum": [
+        "left",
+        "right",
+        "top",
+        "bottom",
+        "within"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "For op='move': 'left'|'right'|'top'|'bottom'|'within'. For op='resize': optional split axis hint.",
+     "title": "Direction"
+    },
+    "ratio": {
+     "anyOf": [
+      {
+       "exclusiveMaximum": 0.95,
+       "exclusiveMinimum": 0.05,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "For op='resize': target share (0.05-0.95) of the parent split along its axis.",
+     "title": "Ratio"
+    }
+   },
+   "required": [
+    "panelId",
+    "op"
+   ],
+   "title": "PanelArrangeInput",
+   "type": "object"
+  },
+  "PanelCapture": {
+   "additionalProperties": false,
+   "properties": {
+    "path": {
+     "title": "Path",
+     "type": "string"
+    },
+    "bytes": {
+     "title": "Bytes",
+     "type": "integer"
+    },
+    "sha256": {
+     "title": "Sha256",
+     "type": "string"
+    }
+   },
+   "required": [
+    "path",
+    "bytes",
+    "sha256"
+   ],
+   "title": "PanelCapture",
+   "type": "object"
+  },
+  "PanelCaptureInput": {
+   "additionalProperties": false,
+   "properties": {
+    "panelId": {
+     "minLength": 1,
+     "title": "Panelid",
+     "type": "string"
+    },
+    "activate": {
+     "default": false,
+     "description": "Bring the workspace window to the foreground and activate the panel tab before capturing.",
+     "title": "Activate",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "panelId"
+   ],
+   "title": "PanelCaptureInput",
+   "type": "object"
+  },
+  "PanelCloseInput": {
+   "additionalProperties": false,
+   "properties": {
+    "panelId": {
+     "minLength": 1,
+     "title": "Panelid",
+     "type": "string"
+    },
+    "force": {
+     "default": false,
+     "description": "Close even if the panel reports unsaved changes (hard busy guards still refuse with conflict).",
+     "title": "Force",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "panelId"
+   ],
+   "title": "PanelCloseInput",
+   "type": "object"
+  },
+  "PanelId": {
+   "additionalProperties": false,
+   "properties": {
+    "panelId": {
+     "minLength": 1,
+     "title": "Panelid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "panelId"
+   ],
+   "title": "PanelId",
+   "type": "object"
+  },
+  "PanelOpen": {
+   "additionalProperties": false,
+   "properties": {
+    "type": {
+     "description": "module.panel",
+     "title": "Type",
+     "type": "string"
+    },
+    "state": {
+     "default": null,
+     "title": "State"
+    },
+    "position": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/PanelPosition"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "type"
+   ],
+   "title": "PanelOpen",
+   "type": "object"
+  },
+  "PanelOpenTarget": {
+   "additionalProperties": false,
+   "properties": {
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "panelType": {
+     "title": "Paneltype",
+     "type": "string"
+    },
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    },
+    "position": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/PanelPosition"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "reuse": {
+     "default": true,
+     "description": "When true (default), reuse an existing panel showing this target; set false to open a new panel.",
+     "title": "Reuse",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "module",
+    "panelType",
+    "objectId"
+   ],
+   "title": "PanelOpenTarget",
+   "type": "object"
+  },
+  "PanelPosition": {
+   "additionalProperties": false,
+   "properties": {
+    "referencePanelId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Optional panel id to position relative to; omit with a side direction to dock along the outer workspace edge.",
+     "title": "Referencepanelid"
+    },
+    "direction": {
+     "enum": [
+      "left",
+      "right",
+      "top",
+      "bottom",
+      "within"
+     ],
+     "title": "Direction",
+     "type": "string"
+    }
+   },
+   "required": [
+    "direction"
+   ],
+   "title": "PanelPosition",
+   "type": "object"
+  },
+  "PanelRect": {
+   "additionalProperties": false,
+   "properties": {
+    "x": {
+     "maximum": 1,
+     "minimum": 0,
+     "title": "X",
+     "type": "number"
+    },
+    "y": {
+     "maximum": 1,
+     "minimum": 0,
+     "title": "Y",
+     "type": "number"
+    },
+    "w": {
+     "maximum": 1,
+     "minimum": 0,
+     "title": "W",
+     "type": "number"
+    },
+    "h": {
+     "maximum": 1,
+     "minimum": 0,
+     "title": "H",
+     "type": "number"
+    }
+   },
+   "required": [
+    "x",
+    "y",
+    "w",
+    "h"
+   ],
+   "title": "PanelRect",
+   "type": "object"
+  },
+  "PanelTarget": {
+   "additionalProperties": false,
+   "properties": {
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "panelType": {
+     "title": "Paneltype",
+     "type": "string"
+    },
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "module",
+    "panelType",
+    "objectId"
+   ],
+   "title": "PanelTarget",
+   "type": "object"
+  },
+  "Panels": {
+   "additionalProperties": false,
+   "properties": {
+    "panels": {
+     "items": {
+      "$ref": "#/$defs/Panel"
+     },
+     "title": "Panels",
+     "type": "array"
+    }
+   },
+   "required": [
+    "panels"
+   ],
+   "title": "Panels",
+   "type": "object"
+  },
+  "PointInput": {
+   "additionalProperties": false,
+   "properties": {
+    "point": {
+     "description": "owner.name of an extension point",
+     "title": "Point",
+     "type": "string"
+    }
+   },
+   "required": [
+    "point"
+   ],
+   "title": "PointInput",
+   "type": "object"
+  },
+  "ProxyConfigureInput": {
+   "additionalProperties": false,
+   "properties": {
+    "mode": {
+     "enum": [
+      "system",
+      "custom",
+      "direct"
+     ],
+     "title": "Mode",
+     "type": "string"
+    },
+    "protocol": {
+     "anyOf": [
+      {
+       "enum": [
+        "http",
+        "socks5"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Protocol"
+    },
+    "host": {
+     "anyOf": [
+      {
+       "maxLength": 255,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Host"
+    },
+    "port": {
+     "anyOf": [
+      {
+       "maximum": 65535,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Port"
+    },
+    "username": {
+     "anyOf": [
+      {
+       "maxLength": 255,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Username"
+    },
+    "password": {
+     "anyOf": [
+      {
+       "maxLength": 2500,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Password"
+    },
+    "clearPassword": {
+     "default": false,
+     "title": "Clearpassword",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "mode"
+   ],
+   "title": "ProxyConfigureInput",
+   "type": "object"
+  },
+  "ProxySettingsView": {
+   "additionalProperties": false,
+   "properties": {
+    "mode": {
+     "enum": [
+      "system",
+      "custom",
+      "direct"
+     ],
+     "title": "Mode",
+     "type": "string"
+    },
+    "protocol": {
+     "enum": [
+      "http",
+      "socks5"
+     ],
+     "title": "Protocol",
+     "type": "string"
+    },
+    "host": {
+     "title": "Host",
+     "type": "string"
+    },
+    "port": {
+     "title": "Port",
+     "type": "integer"
+    },
+    "username": {
+     "title": "Username",
+     "type": "string"
+    },
+    "passwordConfigured": {
+     "title": "Passwordconfigured",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "mode",
+    "protocol",
+    "host",
+    "port",
+    "username",
+    "passwordConfigured"
+   ],
+   "title": "ProxySettingsView",
+   "type": "object"
+  },
+  "ProxyTestInput": {
+   "additionalProperties": false,
+   "properties": {
+    "url": {
+     "anyOf": [
+      {
+       "maxLength": 500,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Url"
+    },
+    "mode": {
+     "anyOf": [
+      {
+       "enum": [
+        "system",
+        "custom",
+        "direct"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Mode"
+    },
+    "protocol": {
+     "anyOf": [
+      {
+       "enum": [
+        "http",
+        "socks5"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Protocol"
+    },
+    "host": {
+     "anyOf": [
+      {
+       "maxLength": 255,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Host"
+    },
+    "port": {
+     "anyOf": [
+      {
+       "maximum": 65535,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Port"
+    },
+    "username": {
+     "anyOf": [
+      {
+       "maxLength": 255,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Username"
+    },
+    "password": {
+     "anyOf": [
+      {
+       "maxLength": 2500,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Password"
+    },
+    "clearPassword": {
+     "default": false,
+     "title": "Clearpassword",
+     "type": "boolean"
+    }
+   },
+   "title": "ProxyTestInput",
+   "type": "object"
+  },
+  "ProxyTestResult": {
+   "additionalProperties": false,
+   "properties": {
+    "ok": {
+     "title": "Ok",
+     "type": "boolean"
+    },
+    "mode": {
+     "enum": [
+      "system",
+      "custom",
+      "direct"
+     ],
+     "title": "Mode",
+     "type": "string"
+    },
+    "route": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Route"
+    },
+    "latencyMs": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Latencyms"
+    },
+    "status": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Status"
+    },
+    "errorCode": {
+     "anyOf": [
+      {
+       "enum": [
+        "proxy_unreachable",
+        "proxy_auth_failed",
+        "timeout",
+        "config_error",
+        "network_error"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Errorcode"
+    },
+    "message": {
+     "title": "Message",
+     "type": "string"
+    }
+   },
+   "required": [
+    "ok",
+    "mode",
+    "message"
+   ],
+   "title": "ProxyTestResult",
+   "type": "object"
+  },
+  "Release": {
+   "additionalProperties": false,
+   "properties": {
+    "version": {
+     "title": "Version",
+     "type": "string"
+    },
+    "url": {
+     "description": "The release page, with the installer",
+     "title": "Url",
+     "type": "string"
+    },
+    "notes": {
+     "description": "What changed, as the release says (Markdown)",
+     "title": "Notes",
+     "type": "string"
+    },
+    "publishedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Publishedat"
+    },
+    "installer": {
+     "description": "Whether the release has a Windows installer with a published SHA-256, so TALYX can download and install it itself",
+     "title": "Installer",
+     "type": "boolean"
+    },
+    "size": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "How many bytes updating downloads: the update package (the program alone) when the dependencies installed here are the ones it was built for, else the full installer; null without one",
+     "title": "Size"
+    }
+   },
+   "required": [
+    "version",
+    "url",
+    "notes",
+    "publishedAt",
+    "installer",
+    "size"
+   ],
+   "title": "Release",
+   "type": "object"
+  },
+  "ReleaseNotes": {
+   "additionalProperties": false,
+   "properties": {
+    "version": {
+     "description": "This installation's version",
+     "title": "Version",
+     "type": "string"
+    },
+    "notes": {
+     "description": "What changed in it, as its release says (Markdown)",
+     "title": "Notes",
+     "type": "string"
+    }
+   },
+   "required": [
+    "version",
+    "notes"
+   ],
+   "title": "ReleaseNotes",
+   "type": "object"
+  },
+  "RenameWorkspaceInput": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "anyOf": [
+      {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "An open or saved workspace's id; defaults to the calling workspace when snapshotId is also omitted.",
+     "title": "Workspaceid"
+    },
+    "snapshotId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A saved workspace's snapshotId to rename in place.",
+     "title": "Snapshotid"
+    },
+    "name": {
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Name",
+     "type": "string"
+    },
+    "expectedRevision": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Optional saved revision to guard against concurrent edits.",
+     "title": "Expectedrevision"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "title": "RenameWorkspaceInput",
+   "type": "object"
+  },
+  "RenamedWorkspace": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "snapshotId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Snapshotid"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "revision": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Revision"
+    },
+    "savedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Savedat"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "snapshotId",
+    "name",
+    "revision",
+    "savedAt"
+   ],
+   "title": "RenamedWorkspace",
+   "type": "object"
+  },
+  "ReorderWorkspacesInput": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceIds": {
+     "description": "Open workspace IDs in their desired display order.",
+     "items": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "title": "Workspaceids",
+     "type": "array"
+    }
+   },
+   "required": [
+    "workspaceIds"
+   ],
+   "title": "ReorderWorkspacesInput",
+   "type": "object"
+  },
+  "RevertChange": {
+   "additionalProperties": false,
+   "properties": {
+    "callId": {
+     "title": "Callid",
+     "type": "string"
+    },
+    "direction": {
+     "enum": [
+      "undo",
+      "redo"
+     ],
+     "title": "Direction",
+     "type": "string"
+    }
+   },
+   "required": [
+    "callId",
+    "direction"
+   ],
+   "title": "RevertChange",
+   "type": "object"
+  },
+  "RollbackSaveInput": {
+   "additionalProperties": false,
+   "properties": {
+    "snapshotId": {
+     "title": "Snapshotid",
+     "type": "string"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "string"
+    }
+   },
+   "required": [
+    "snapshotId",
+    "revision"
+   ],
+   "title": "RollbackSaveInput",
+   "type": "object"
+  },
+  "RollbackSaveOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "snapshotId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Snapshotid"
+    },
+    "revision": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Revision"
+    },
+    "savedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Savedat"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Name"
+    }
+   },
+   "required": [
+    "snapshotId",
+    "revision",
+    "savedAt",
+    "name"
+   ],
+   "title": "RollbackSaveOutput",
+   "type": "object"
+  },
+  "RunId": {
+   "additionalProperties": false,
+   "properties": {
+    "runId": {
+     "title": "Runid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "runId"
+   ],
+   "title": "RunId",
+   "type": "object"
+  },
+  "RunStart": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Workspaceid"
+    },
+    "context": {
+     "default": null,
+     "title": "Context"
+    },
+    "conversation": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The AI conversation this code acts for: its changes can be listed and undone from that conversation",
+     "title": "Conversation"
+    }
+   },
+   "required": [
+    "workspaceId"
+   ],
+   "title": "RunStart",
+   "type": "object"
+  },
+  "RunToken": {
+   "additionalProperties": false,
+   "properties": {
+    "runId": {
+     "title": "Runid",
+     "type": "string"
+    },
+    "token": {
+     "title": "Token",
+     "type": "string"
+    },
+    "url": {
+     "description": "Where the process sends its calls (TALYX_CALL_URL)",
+     "title": "Url",
+     "type": "string"
+    }
+   },
+   "required": [
+    "runId",
+    "token",
+    "url"
+   ],
+   "title": "RunToken",
+   "type": "object"
+  },
+  "SaveCurrentInput": {
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "anyOf": [
+      {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Optional name to save under; omit to keep the current workspace's name.",
+     "title": "Name"
+    }
+   },
+   "title": "SaveCurrentInput",
+   "type": "object"
+  },
+  "SaveInput": {
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Name",
+     "type": "string"
+    },
+    "workspace": {
+     "$ref": "#/$defs/WorkspaceState",
+     "description": "The window's layout and panel states (at most 4 MB)."
+    },
+    "summary": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/LayoutSummary"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "snapshotId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Save over this saved workspace (with the revision read); left out for the first save.",
+     "title": "Snapshotid"
+    },
+    "expectedRevision": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Expectedrevision"
+    }
+   },
+   "required": [
+    "name",
+    "workspace"
+   ],
+   "title": "SaveInput",
+   "type": "object"
+  },
+  "Saved": {
+   "additionalProperties": false,
+   "properties": {
+    "snapshotId": {
+     "title": "Snapshotid",
+     "type": "string"
+    },
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "savedAt": {
+     "title": "Savedat",
+     "type": "string"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "string"
+    }
+   },
+   "required": [
+    "snapshotId",
+    "workspaceId",
+    "name",
+    "savedAt",
+    "revision"
+   ],
+   "title": "Saved",
+   "type": "object"
+  },
+  "SavedInfo": {
+   "additionalProperties": false,
+   "properties": {
+    "snapshotId": {
+     "title": "Snapshotid",
+     "type": "string"
+    },
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "savedAt": {
+     "title": "Savedat",
+     "type": "string"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "string"
+    },
+    "summary": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/LayoutSummary"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "snapshotId",
+    "workspaceId",
+    "name",
+    "savedAt",
+    "revision",
+    "summary"
+   ],
+   "title": "SavedInfo",
+   "type": "object"
+  },
+  "SavedList": {
+   "additionalProperties": false,
+   "properties": {
+    "saved": {
+     "items": {
+      "$ref": "#/$defs/SavedInfo"
+     },
+     "title": "Saved",
+     "type": "array"
+    },
+    "unreadable": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Unreadable",
+     "type": "array"
+    }
+   },
+   "required": [
+    "saved",
+    "unreadable"
+   ],
+   "title": "SavedList",
+   "type": "object"
+  },
+  "SavedPanel": {
+   "additionalProperties": true,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "kind": {
+     "description": "module:<module id>",
+     "pattern": "^module:",
+     "title": "Kind",
+     "type": "string"
+    },
+    "state": {
+     "default": null,
+     "description": "The module's own state for the panel (at most 512 KB as JSON)",
+     "title": "State"
+    }
+   },
+   "required": [
+    "id",
+    "kind"
+   ],
+   "title": "SavedPanel",
+   "type": "object"
+  },
+  "SavedWorkspace": {
+   "additionalProperties": false,
+   "properties": {
+    "snapshotId": {
+     "title": "Snapshotid",
+     "type": "string"
+    },
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "savedAt": {
+     "title": "Savedat",
+     "type": "string"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "string"
+    },
+    "summary": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/LayoutSummary"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "workspace": {
+     "additionalProperties": true,
+     "title": "Workspace",
+     "type": "object"
+    }
+   },
+   "required": [
+    "snapshotId",
+    "workspaceId",
+    "name",
+    "savedAt",
+    "revision",
+    "summary",
+    "workspace"
+   ],
+   "title": "SavedWorkspace",
+   "type": "object"
+  },
+  "SecretKey": {
+   "additionalProperties": false,
+   "properties": {
+    "key": {
+     "pattern": "^[A-Za-z0-9._:-]{1,120}$",
+     "title": "Key",
+     "type": "string"
+    }
+   },
+   "required": [
+    "key"
+   ],
+   "title": "SecretKey",
+   "type": "object"
+  },
+  "SecretValue": {
+   "additionalProperties": false,
+   "properties": {
+    "value": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Value"
+    }
+   },
+   "required": [
+    "value"
+   ],
+   "title": "SecretValue",
+   "type": "object"
+  },
+  "SecretWrite": {
+   "additionalProperties": false,
+   "properties": {
+    "key": {
+     "pattern": "^[A-Za-z0-9._:-]{1,120}$",
+     "title": "Key",
+     "type": "string"
+    },
+    "value": {
+     "anyOf": [
+      {
+       "maxLength": 2500,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Value"
+    }
+   },
+   "required": [
+    "key",
+    "value"
+   ],
+   "title": "SecretWrite",
+   "type": "object"
+  },
+  "SetFolderInput": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "path": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Path"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "path"
+   ],
+   "title": "SetFolderInput",
+   "type": "object"
+  },
+  "SettingValue": {
+   "additionalProperties": false,
+   "properties": {
+    "value": {
+     "title": "Value"
+    },
+    "source": {
+     "enum": [
+      "default",
+      "global",
+      "workspace"
+     ],
+     "title": "Source",
+     "type": "string"
+    },
+    "globalOnly": {
+     "title": "Globalonly",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "value",
+    "source",
+    "globalOnly"
+   ],
+   "title": "SettingValue",
+   "type": "object"
+  },
+  "SettingsChange": {
+   "additionalProperties": false,
+   "properties": {
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "keys": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Keys",
+     "type": "array"
+    }
+   },
+   "required": [
+    "module",
+    "workspaceId",
+    "keys"
+   ],
+   "title": "SettingsChange",
+   "type": "object"
+  },
+  "SettingsRead": {
+   "additionalProperties": false,
+   "properties": {
+    "module": {
+     "description": "The module whose settings these are (\"platform\" for General)",
+     "title": "Module",
+     "type": "string"
+    },
+    "keys": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Keys"
+    },
+    "workspaceId": {
+     "description": "An open workspace's id, or \"global\"",
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Workspaceid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "module",
+    "workspaceId"
+   ],
+   "title": "SettingsRead",
+   "type": "object"
+  },
+  "SettingsReset": {
+   "additionalProperties": false,
+   "properties": {
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "workspaceId": {
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "keys": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Keys",
+     "type": "array"
+    }
+   },
+   "required": [
+    "module",
+    "workspaceId",
+    "keys"
+   ],
+   "title": "SettingsReset",
+   "type": "object"
+  },
+  "SettingsSection": {
+   "additionalProperties": false,
+   "properties": {
+    "title": {
+     "minLength": 1,
+     "title": "Title",
+     "type": "string"
+    },
+    "view": {
+     "description": "The module's own view (its name in the manifest's views) drawn as the section.",
+     "minLength": 1,
+     "title": "View",
+     "type": "string"
+    },
+    "workspace": {
+     "default": false,
+     "description": "Also show this section in This workspace and pass the selected scope to the view.",
+     "title": "Workspace",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "title",
+    "view"
+   ],
+   "title": "SettingsSection",
+   "type": "object"
+  },
+  "SettingsValues": {
+   "additionalProperties": false,
+   "properties": {
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "values": {
+     "additionalProperties": {
+      "$ref": "#/$defs/SettingValue"
+     },
+     "title": "Values",
+     "type": "object"
+    }
+   },
+   "required": [
+    "module",
+    "workspaceId",
+    "values"
+   ],
+   "title": "SettingsValues",
+   "type": "object"
+  },
+  "SettingsWrite": {
+   "additionalProperties": false,
+   "properties": {
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "workspaceId": {
+     "description": "An open workspace's id, or \"global\"",
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "values": {
+     "additionalProperties": true,
+     "title": "Values",
+     "type": "object"
+    }
+   },
+   "required": [
+    "module",
+    "workspaceId",
+    "values"
+   ],
+   "title": "SettingsWrite",
+   "type": "object"
+  },
+  "Shown": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "moduleInstances": {
+     "additionalProperties": {
+      "type": "integer"
+     },
+     "description": "How many panels of each module the window holds.",
+     "title": "Moduleinstances",
+     "type": "object"
+    },
+    "unsaved": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Whether the workspace currently has unsaved layout or panel changes.",
+     "title": "Unsaved"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "moduleInstances"
+   ],
+   "title": "Shown",
+   "type": "object"
+  },
+  "SignalAuditEntry": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "integer"
+    },
+    "timestamp": {
+     "title": "Timestamp",
+     "type": "integer"
+    },
+    "channelId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Channelid"
+    },
+    "channelName": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Channelname"
+    },
+    "direction": {
+     "enum": [
+      "inbound",
+      "outbound",
+      "system"
+     ],
+     "title": "Direction",
+     "type": "string"
+    },
+    "outcome": {
+     "enum": [
+      "accepted",
+      "duplicate",
+      "rejected",
+      "connected",
+      "disconnected",
+      "reconnecting",
+      "error",
+      "info"
+     ],
+     "title": "Outcome",
+     "type": "string"
+    },
+    "code": {
+     "title": "Code",
+     "type": "string"
+    },
+    "detail": {
+     "title": "Detail",
+     "type": "string"
+    },
+    "statusCode": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Statuscode"
+    }
+   },
+   "required": [
+    "id",
+    "timestamp",
+    "channelId",
+    "channelName",
+    "direction",
+    "outcome",
+    "code",
+    "detail"
+   ],
+   "title": "SignalAuditEntry",
+   "type": "object"
+  },
+  "SignalChannel": {
+   "additionalProperties": false,
+   "properties": {
+    "channelId": {
+     "title": "Channelid",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "webhook",
+      "websocket",
+      "sse"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "enabled": {
+     "title": "Enabled",
+     "type": "boolean"
+    },
+    "state": {
+     "enum": [
+      "listening",
+      "connecting",
+      "connected",
+      "reconnecting",
+      "disabled",
+      "error"
+     ],
+     "title": "State",
+     "type": "string"
+    },
+    "problem": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Problem"
+    },
+    "lastReceivedAt": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Lastreceivedat"
+    },
+    "configured": {
+     "title": "Configured",
+     "type": "boolean"
+    },
+    "hasSecret": {
+     "default": false,
+     "title": "Hassecret",
+     "type": "boolean"
+    },
+    "webhookUrl": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Webhookurl"
+    },
+    "authMode": {
+     "enum": [
+      "none",
+      "bearer",
+      "header",
+      "hmac_sha256",
+      "body_secret",
+      "query_token"
+     ],
+     "title": "Authmode",
+     "type": "string"
+    },
+    "headerName": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Headername"
+    },
+    "secretField": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Secretfield"
+    },
+    "dedupMode": {
+     "default": "header_only",
+     "enum": [
+      "header_only",
+      "payload_id"
+     ],
+     "title": "Dedupmode",
+     "type": "string"
+    },
+    "rateLimitPerMin": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Ratelimitpermin"
+    },
+    "url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Url"
+    },
+    "headers": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "title": "Headers",
+     "type": "object"
+    },
+    "subscribeMessage": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Subscribemessage"
+    },
+    "lastEventId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Lasteventid"
+    },
+    "createdAt": {
+     "title": "Createdat",
+     "type": "string"
+    },
+    "updatedAt": {
+     "title": "Updatedat",
+     "type": "string"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "channelId",
+    "name",
+    "kind",
+    "enabled",
+    "state",
+    "configured",
+    "authMode",
+    "createdAt",
+    "updatedAt",
+    "revision"
+   ],
+   "title": "SignalChannel",
+   "type": "object"
+  },
+  "SignalChannelChange": {
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "enum": [
+      "created",
+      "updated",
+      "deleted",
+      "state"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "channelId": {
+     "title": "Channelid",
+     "type": "string"
+    },
+    "channel": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/SignalChannel"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "kind",
+    "channelId"
+   ],
+   "title": "SignalChannelChange",
+   "type": "object"
+  },
+  "SignalChannelRef": {
+   "additionalProperties": false,
+   "properties": {
+    "channelId": {
+     "maxLength": 80,
+     "minLength": 1,
+     "title": "Channelid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "channelId"
+   ],
+   "title": "SignalChannelRef",
+   "type": "object"
+  },
+  "SignalConfigureInput": {
+   "additionalProperties": false,
+   "properties": {
+    "operation": {
+     "enum": [
+      "create",
+      "update",
+      "delete",
+      "rotate_secret",
+      "clear_records"
+     ],
+     "title": "Operation",
+     "type": "string"
+    },
+    "channelId": {
+     "anyOf": [
+      {
+       "maxLength": 80,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Channelid"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "maxLength": 80,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "enum": [
+        "webhook",
+        "websocket",
+        "sse"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Kind"
+    },
+    "enabled": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Enabled"
+    },
+    "authMode": {
+     "anyOf": [
+      {
+       "enum": [
+        "none",
+        "bearer",
+        "header",
+        "hmac_sha256",
+        "body_secret",
+        "query_token"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Authmode"
+    },
+    "headerName": {
+     "anyOf": [
+      {
+       "maxLength": 100,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Headername"
+    },
+    "secretField": {
+     "anyOf": [
+      {
+       "maxLength": 64,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Secretfield"
+    },
+    "dedupMode": {
+     "anyOf": [
+      {
+       "enum": [
+        "header_only",
+        "payload_id"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Dedupmode"
+    },
+    "rateLimitPerMin": {
+     "anyOf": [
+      {
+       "maximum": 600,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Ratelimitpermin"
+    },
+    "url": {
+     "anyOf": [
+      {
+       "maxLength": 2000,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Url"
+    },
+    "headers": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Headers"
+    },
+    "subscribeMessage": {
+     "anyOf": [
+      {
+       "maxLength": 8192,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Subscribemessage"
+    },
+    "secret": {
+     "anyOf": [
+      {
+       "maxLength": 2500,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Secret"
+    },
+    "clearSecret": {
+     "default": false,
+     "title": "Clearsecret",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "operation"
+   ],
+   "title": "SignalConfigureInput",
+   "type": "object"
+  },
+  "SignalConfigureResult": {
+   "additionalProperties": false,
+   "properties": {
+    "channel": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/SignalChannel"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "channels": {
+     "items": {
+      "$ref": "#/$defs/SignalChannel"
+     },
+     "title": "Channels",
+     "type": "array"
+    },
+    "secret": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Returned once on inbound webhook create or rotate_secret; null in all other responses.",
+     "title": "Secret"
+    },
+    "clearedCount": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Clearedcount"
+    }
+   },
+   "required": [
+    "channels"
+   ],
+   "title": "SignalConfigureResult",
+   "type": "object"
+  },
+  "SignalEventsParams": {
+   "additionalProperties": false,
+   "properties": {
+    "channelId": {
+     "anyOf": [
+      {
+       "maxLength": 80,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Optional signal channel ID to subscribe to; omit to receive signals from all enabled channels.",
+     "title": "Channelid"
+    }
+   },
+   "title": "SignalEventsParams",
+   "type": "object"
+  },
+  "SignalListenerStatus": {
+   "additionalProperties": false,
+   "properties": {
+    "configuredPort": {
+     "title": "Configuredport",
+     "type": "integer"
+    },
+    "boundPort": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Boundport"
+    },
+    "state": {
+     "enum": [
+      "listening",
+      "port_conflict",
+      "stopped"
+     ],
+     "title": "State",
+     "type": "string"
+    },
+    "problem": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Problem"
+    },
+    "hasEnabledWebhooks": {
+     "default": false,
+     "title": "Hasenabledwebhooks",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "configuredPort",
+    "state"
+   ],
+   "title": "SignalListenerStatus",
+   "type": "object"
+  },
+  "SignalLogInput": {
+   "additionalProperties": false,
+   "properties": {
+    "channelId": {
+     "anyOf": [
+      {
+       "maxLength": 80,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Channelid"
+    },
+    "outcome": {
+     "anyOf": [
+      {
+       "enum": [
+        "accepted",
+        "duplicate",
+        "rejected",
+        "connected",
+        "disconnected",
+        "reconnecting",
+        "error",
+        "info"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Outcome"
+    },
+    "beforeId": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Beforeid"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "maxLength": 40,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cursor"
+    },
+    "limit": {
+     "default": 50,
+     "maximum": 200,
+     "minimum": 1,
+     "title": "Limit",
+     "type": "integer"
+    }
+   },
+   "title": "SignalLogInput",
+   "type": "object"
+  },
+  "SignalLogOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "entries": {
+     "items": {
+      "$ref": "#/$defs/SignalAuditEntry"
+     },
+     "title": "Entries",
+     "type": "array"
+    },
+    "nextCursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nextcursor"
+    }
+   },
+   "required": [
+    "entries"
+   ],
+   "title": "SignalLogOutput",
+   "type": "object"
+  },
+  "SignalReadInput": {
+   "additionalProperties": false,
+   "properties": {
+    "channelId": {
+     "anyOf": [
+      {
+       "maxLength": 80,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Optional signal channel ID filter; omit to read across all channels.",
+     "title": "Channelid"
+    },
+    "since": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Inclusive start eventTime in UTC milliseconds.",
+     "title": "Since"
+    },
+    "until": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Inclusive end eventTime in UTC milliseconds.",
+     "title": "Until"
+    },
+    "afterSeq": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Return records strictly after this sequence number (for ascending pagination).",
+     "title": "Afterseq"
+    },
+    "beforeSeq": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Return records strictly before this sequence number (for descending pagination with order='desc').",
+     "title": "Beforeseq"
+    },
+    "seq": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Fetch a single signal record by exact sequence number. Combine with payloadOffset to read payloads larger than 14,000 characters in lossless slices.",
+     "title": "Seq"
+    },
+    "order": {
+     "default": "asc",
+     "description": "Sort order by sequence number: 'asc' (oldest first) or 'desc' (newest first).",
+     "enum": [
+      "asc",
+      "desc"
+     ],
+     "title": "Order",
+     "type": "string"
+    },
+    "payloadOffset": {
+     "default": 0,
+     "description": "Character offset when reading a single large payload with seq (returns up to 14,000 characters plus totalPayloadChars and nextPayloadOffset).",
+     "minimum": 0,
+     "title": "Payloadoffset",
+     "type": "integer"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "maxLength": 40,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Continuation cursor from a previous response's nextCursor.",
+     "title": "Cursor"
+    },
+    "limit": {
+     "default": 100,
+     "description": "Maximum number of records to return per page (1-500).",
+     "maximum": 500,
+     "minimum": 1,
+     "title": "Limit",
+     "type": "integer"
+    }
+   },
+   "title": "SignalReadInput",
+   "type": "object"
+  },
+  "SignalReadOutput": {
+   "additionalProperties": false,
+   "properties": {
+    "items": {
+     "items": {
+      "$ref": "#/$defs/SignalRecord"
+     },
+     "title": "Items",
+     "type": "array"
+    },
+    "nextCursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nextcursor"
+    },
+    "truncated": {
+     "default": false,
+     "title": "Truncated",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "items"
+   ],
+   "title": "SignalReadOutput",
+   "type": "object"
+  },
+  "SignalRecord": {
+   "additionalProperties": false,
+   "properties": {
+    "seq": {
+     "title": "Seq",
+     "type": "integer"
+    },
+    "signalId": {
+     "title": "Signalid",
+     "type": "string"
+    },
+    "channelId": {
+     "title": "Channelid",
+     "type": "string"
+    },
+    "channelName": {
+     "title": "Channelname",
+     "type": "string"
+    },
+    "dedupKey": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Dedupkey"
+    },
+    "receivedAt": {
+     "title": "Receivedat",
+     "type": "integer"
+    },
+    "eventTime": {
+     "title": "Eventtime",
+     "type": "integer"
+    },
+    "expiresAt": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Expiresat"
+    },
+    "contentType": {
+     "enum": [
+      "json",
+      "text"
+     ],
+     "title": "Contenttype",
+     "type": "string"
+    },
+    "payload": {
+     "title": "Payload"
+    },
+    "payloadTruncated": {
+     "default": false,
+     "title": "Payloadtruncated",
+     "type": "boolean"
+    },
+    "payloadOffset": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Payloadoffset"
+    },
+    "totalPayloadChars": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Totalpayloadchars"
+    },
+    "nextPayloadOffset": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nextpayloadoffset"
+    }
+   },
+   "required": [
+    "seq",
+    "signalId",
+    "channelId",
+    "channelName",
+    "receivedAt",
+    "eventTime",
+    "contentType",
+    "payload"
+   ],
+   "title": "SignalRecord",
+   "type": "object"
+  },
+  "SignalSimulateInput": {
+   "additionalProperties": false,
+   "properties": {
+    "channelId": {
+     "maxLength": 80,
+     "minLength": 1,
+     "title": "Channelid",
+     "type": "string"
+    },
+    "payload": {
+     "title": "Payload"
+    },
+    "contentType": {
+     "default": "json",
+     "enum": [
+      "json",
+      "text"
+     ],
+     "title": "Contenttype",
+     "type": "string"
+    }
+   },
+   "required": [
+    "channelId",
+    "payload"
+   ],
+   "title": "SignalSimulateInput",
+   "type": "object"
+  },
+  "SignalSimulateResult": {
+   "additionalProperties": false,
+   "properties": {
+    "ok": {
+     "title": "Ok",
+     "type": "boolean"
+    },
+    "channelId": {
+     "title": "Channelid",
+     "type": "string"
+    },
+    "accepted": {
+     "title": "Accepted",
+     "type": "integer"
+    },
+    "duplicates": {
+     "title": "Duplicates",
+     "type": "integer"
+    },
+    "ids": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Ids",
+     "type": "array"
+    },
+    "seqs": {
+     "items": {
+      "type": "integer"
+     },
+     "title": "Seqs",
+     "type": "array"
+    },
+    "message": {
+     "title": "Message",
+     "type": "string"
+    }
+   },
+   "required": [
+    "ok",
+    "channelId",
+    "accepted",
+    "duplicates",
+    "ids",
+    "seqs",
+    "message"
+   ],
+   "title": "SignalSimulateResult",
+   "type": "object"
+  },
+  "SignalTestResult": {
+   "additionalProperties": false,
+   "properties": {
+    "ok": {
+     "title": "Ok",
+     "type": "boolean"
+    },
+    "channelId": {
+     "title": "Channelid",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "webhook",
+      "websocket",
+      "sse"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "latencyMs": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Latencyms"
+    },
+    "status": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Status"
+    },
+    "signalId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Signalid"
+    },
+    "seq": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Seq"
+    },
+    "message": {
+     "title": "Message",
+     "type": "string"
+    }
+   },
+   "required": [
+    "ok",
+    "channelId",
+    "kind",
+    "message"
+   ],
+   "title": "SignalTestResult",
+   "type": "object"
+  },
+  "SnapshotId": {
+   "additionalProperties": false,
+   "properties": {
+    "snapshotId": {
+     "title": "Snapshotid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "snapshotId"
+   ],
+   "title": "SnapshotId",
+   "type": "object"
+  },
+  "SourceInspection": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "version": {
+     "title": "Version",
+     "type": "string"
+    },
+    "description": {
+     "title": "Description",
+     "type": "string"
+    },
+    "author": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Author"
+    },
+    "homepage": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Homepage"
+    },
+    "repository": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Repository"
+    },
+    "minPlatformVersion": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Minplatformversion"
+    },
+    "pythonRequirements": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Pythonrequirements",
+     "type": "array"
+    },
+    "hasContract": {
+     "title": "Hascontract",
+     "type": "boolean"
+    },
+    "existingVersion": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Existingversion"
+    },
+    "existingEnabled": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Existingenabled"
+    },
+    "action": {
+     "enum": [
+      "install",
+      "upgrade",
+      "downgrade",
+      "same"
+     ],
+     "title": "Action",
+     "type": "string"
+    },
+    "sourceType": {
+     "enum": [
+      "local",
+      "github"
+     ],
+     "title": "Sourcetype",
+     "type": "string"
+    },
+    "sourceKind": {
+     "anyOf": [
+      {
+       "enum": [
+        "release",
+        "tag"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sourcekind"
+    },
+    "sourceDisplay": {
+     "title": "Sourcedisplay",
+     "type": "string"
+    },
+    "compatible": {
+     "title": "Compatible",
+     "type": "boolean"
+    },
+    "warnings": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Warnings",
+     "type": "array"
+    },
+    "stagingToken": {
+     "title": "Stagingtoken",
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "version",
+    "description",
+    "pythonRequirements",
+    "hasContract",
+    "action",
+    "sourceType",
+    "sourceDisplay",
+    "compatible",
+    "warnings",
+    "stagingToken"
+   ],
+   "title": "SourceInspection",
+   "type": "object"
+  },
+  "StatusItem": {
+   "additionalProperties": false,
+   "properties": {
+    "title": {
+     "minLength": 1,
+     "title": "Title",
+     "type": "string"
+    },
+    "icon": {
+     "minLength": 1,
+     "title": "Icon",
+     "type": "string"
+    },
+    "action": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The module's window action run when it is clicked.",
+     "title": "Action"
+    }
+   },
+   "required": [
+    "title",
+    "icon"
+   ],
+   "title": "StatusItem",
+   "type": "object"
+  },
+  "Task": {
+   "additionalProperties": false,
+   "properties": {
+    "taskId": {
+     "title": "Taskid",
+     "type": "string"
+    },
+    "action": {
+     "title": "Action",
+     "type": "string"
+    },
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "workspaceId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Workspaceid"
+    },
+    "state": {
+     "enum": [
+      "running",
+      "completed",
+      "failed",
+      "cancelled"
+     ],
+     "title": "State",
+     "type": "string"
+    },
+    "progress": {
+     "default": null,
+     "title": "Progress"
+    },
+    "result": {
+     "default": null,
+     "title": "Result"
+    },
+    "error": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Error"
+    }
+   },
+   "required": [
+    "taskId",
+    "action",
+    "module",
+    "workspaceId",
+    "state"
+   ],
+   "title": "Task",
+   "type": "object"
+  },
+  "TaskId": {
+   "additionalProperties": false,
+   "properties": {
+    "taskId": {
+     "title": "Taskid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "taskId"
+   ],
+   "title": "TaskId",
+   "type": "object"
+  },
+  "TaskStart": {
+   "additionalProperties": false,
+   "properties": {
+    "action": {
+     "title": "Action",
+     "type": "string"
+    }
+   },
+   "required": [
+    "action"
+   ],
+   "title": "TaskStart",
+   "type": "object"
+  },
+  "ThirdPartyTrustState": {
+   "additionalProperties": false,
+   "properties": {
+    "thirdPartyWarningAccepted": {
+     "title": "Thirdpartywarningaccepted",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "thirdPartyWarningAccepted"
+   ],
+   "title": "ThirdPartyTrustState",
+   "type": "object"
+  },
+  "TileSummary": {
+   "additionalProperties": false,
+   "properties": {
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "x": {
+     "maximum": 1,
+     "minimum": 0,
+     "title": "X",
+     "type": "number"
+    },
+    "y": {
+     "maximum": 1,
+     "minimum": 0,
+     "title": "Y",
+     "type": "number"
+    },
+    "w": {
+     "exclusiveMinimum": 0,
+     "maximum": 1,
+     "title": "W",
+     "type": "number"
+    },
+    "h": {
+     "exclusiveMinimum": 0,
+     "maximum": 1,
+     "title": "H",
+     "type": "number"
+    }
+   },
+   "required": [
+    "module",
+    "x",
+    "y",
+    "w",
+    "h"
+   ],
+   "title": "TileSummary",
+   "type": "object"
+  },
+  "Toast": {
+   "additionalProperties": false,
+   "properties": {
+    "title": {
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Title",
+     "type": "string"
+    },
+    "message": {
+     "maxLength": 4000,
+     "title": "Message",
+     "type": "string"
+    },
+    "navigation": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Navigation"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Where clicking it leads (notifications.activated reports the click)."
+    },
+    "silent": {
+     "default": false,
+     "description": "Suppress Windows' default notification sound.",
+     "title": "Silent",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "title",
+    "message"
+   ],
+   "title": "Toast",
+   "type": "object"
+  },
+  "Tool": {
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "description": "The capability name, module.action",
+     "title": "Name",
+     "type": "string"
+    },
+    "description": {
+     "title": "Description",
+     "type": "string"
+    },
+    "effects": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Effects",
+     "type": "array"
+    },
+    "task": {
+     "title": "Task",
+     "type": "boolean"
+    },
+    "input": {
+     "additionalProperties": true,
+     "title": "Input",
+     "type": "object"
+    },
+    "examples": {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Examples",
+     "type": "array"
+    },
+    "errors": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Errors",
+     "type": "array"
+    },
+    "effectBranches": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/EffectBranches"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "target": {
+     "anyOf": [
+      {
+       "pattern": "^[A-Za-z_][A-Za-z_0-9]*(\\.[A-Za-z_][A-Za-z_0-9]*)*$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Input field naming the object an action without effect branches acts on.",
+     "title": "Target"
+    },
+    "summaryPaths": {
+     "description": "Output paths to vocabulary Summary values; * selects array elements.",
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "title": "Summarypaths",
+     "type": "array"
+    }
+   },
+   "required": [
+    "name",
+    "description",
+    "effects",
+    "task",
+    "input",
+    "examples",
+    "errors",
+    "effectBranches",
+    "target"
+   ],
+   "title": "Tool",
+   "type": "object"
+  },
+  "ToolsPage": {
+   "additionalProperties": false,
+   "properties": {
+    "tools": {
+     "items": {
+      "$ref": "#/$defs/Tool"
+     },
+     "title": "Tools",
+     "type": "array"
+    },
+    "version": {
+     "title": "Version",
+     "type": "integer"
+    },
+    "nextCursor": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Nextcursor"
+    }
+   },
+   "required": [
+    "tools",
+    "version",
+    "nextCursor"
+   ],
+   "title": "ToolsPage",
+   "type": "object"
+  },
+  "UpdateDownload": {
+   "additionalProperties": false,
+   "properties": {
+    "version": {
+     "title": "Version",
+     "type": "string"
+    },
+    "state": {
+     "description": "ready: downloaded and its SHA-256 matches the release's",
+     "enum": [
+      "downloading",
+      "ready",
+      "failed"
+     ],
+     "title": "State",
+     "type": "string"
+    },
+    "received": {
+     "description": "Bytes downloaded so far",
+     "title": "Received",
+     "type": "integer"
+    },
+    "total": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The installer's size in bytes, or null when unknown",
+     "title": "Total"
+    },
+    "problem": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Why it failed (a checksum that does not match deletes the download), or null",
+     "title": "Problem"
+    },
+    "path": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The checked installer on this machine, once ready",
+     "title": "Path"
+    }
+   },
+   "required": [
+    "version",
+    "state",
+    "received",
+    "total",
+    "problem",
+    "path"
+   ],
+   "title": "UpdateDownload",
+   "type": "object"
+  },
+  "UpdateState": {
+   "additionalProperties": false,
+   "properties": {
+    "current": {
+     "description": "This installation's version",
+     "title": "Current",
+     "type": "string"
+    },
+    "latest": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Release"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "A newer published version, or null when none is known"
+    },
+    "checkedAt": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "When GitHub was last asked (ms), or null",
+     "title": "Checkedat"
+    },
+    "problem": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Why the last check (or the last update's installer) failed, or null",
+     "title": "Problem"
+    },
+    "download": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/UpdateDownload"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The newer version's installer being downloaded, or null"
+    },
+    "notes": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ReleaseNotes"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "This version's notes, until they have been seen once after it was installed; null otherwise"
+    }
+   },
+   "required": [
+    "current",
+    "latest",
+    "checkedAt",
+    "problem",
+    "download",
+    "notes"
+   ],
+   "title": "UpdateState",
+   "type": "object"
+  },
+  "UpgradeInput": {
+   "additionalProperties": false,
+   "properties": {
+    "path": {
+     "anyOf": [
+      {
+       "maxLength": 1000,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A folder, zip file, or GitHub owner/repo / URL (with sourceKind='remote') containing the new version.",
+     "title": "Path"
+    },
+    "stagingToken": {
+     "anyOf": [
+      {
+       "maxLength": 120,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Token returned by platform.modules.inspect_source.",
+     "title": "Stagingtoken"
+    },
+    "sourceKind": {
+     "default": "local",
+     "description": "Whether this upgrade reads from local files ('local') or downloads from GitHub ('remote').",
+     "enum": [
+      "local",
+      "remote"
+     ],
+     "title": "Sourcekind",
+     "type": "string"
+    },
+    "allowDowngrade": {
+     "default": false,
+     "description": "Must be true to install an older semantic version over a newer installed version.",
+     "title": "Allowdowngrade",
+     "type": "boolean"
+    },
+    "expectedId": {
+     "anyOf": [
+      {
+       "maxLength": 80,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Optional module id guard ensuring the package matches the intended module.",
+     "title": "Expectedid"
+    }
+   },
+   "title": "UpgradeInput",
+   "type": "object"
+  },
+  "WindowOf": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Name"
+    },
+    "snapshotId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Snapshotid"
+    },
+    "sessionId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The window showing it, if one does.",
+     "title": "Sessionid"
+    },
+    "moduleInstances": {
+     "additionalProperties": {
+      "type": "integer"
+     },
+     "title": "Moduleinstances",
+     "type": "object"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "name",
+    "snapshotId",
+    "sessionId",
+    "moduleInstances"
+   ],
+   "title": "WindowOf",
+   "type": "object"
+  },
+  "Windows": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaces": {
+     "items": {
+      "$ref": "#/$defs/WindowOf"
+     },
+     "title": "Workspaces",
+     "type": "array"
+    }
+   },
+   "required": [
+    "workspaces"
+   ],
+   "title": "Windows",
+   "type": "object"
+  },
+  "WorkspaceChange": {
+   "additionalProperties": false,
+   "description": "A workspace opened, closed, was copied, or had its saved state written or renamed.",
+   "properties": {
+    "kind": {
+     "enum": [
+      "opened",
+      "closed",
+      "copied",
+      "saved"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "sourceWorkspaceId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sourceworkspaceid"
+    },
+    "snapshotId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Snapshotid"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "revision": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Revision"
+    },
+    "savedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Savedat"
+    }
+   },
+   "required": [
+    "kind",
+    "workspaceId"
+   ],
+   "title": "WorkspaceChange",
+   "type": "object"
+  },
+  "WorkspaceInput": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "maxLength": 200,
+     "minLength": 1,
+     "title": "Workspaceid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "workspaceId"
+   ],
+   "title": "WorkspaceInput",
+   "type": "object"
+  },
+  "WorkspaceState": {
+   "additionalProperties": true,
+   "description": "A workspace as the window saves it: the dock layout and the panels in it (the layout's panels are exactly\nthese, by id).",
+   "properties": {
+    "version": {
+     "const": 6,
+     "title": "Version",
+     "type": "integer"
+    },
+    "layout": {
+     "$ref": "#/$defs/DockLayout"
+    },
+    "panels": {
+     "items": {
+      "$ref": "#/$defs/SavedPanel"
+     },
+     "title": "Panels",
+     "type": "array"
+    },
+    "activePanelId": {
+     "default": null,
+     "description": "The active panel's id; naming no panel, none is active",
+     "title": "Activepanelid"
+    }
+   },
+   "required": [
+    "version",
+    "layout",
+    "panels"
+   ],
+   "title": "WorkspaceState",
+   "type": "object"
+  }
+ }
+}

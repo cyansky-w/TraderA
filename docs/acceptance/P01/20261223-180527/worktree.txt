@@ -1,0 +1,29 @@
+ M CONTRIBUTING.md
+ M README.md
+ M docs/architecture.md
+ M docs/community-modules.md
+ M docs/developer-guide.md
+ M docs/development.md
+ M docs/i18n/README.es.md
+ M docs/i18n/README.ja.md
+ M docs/i18n/README.ko.md
+ M docs/i18n/README.ru.md
+ M docs/i18n/README.zh-CN.md
+ M docs/i18n/README.zh-TW.md
+ M docs/limits.md
+ M docs/user-guide.md
+ M docs/user-guide.zh-CN.md
+ M modules/agent/README.md
+ M modules/chart/README.md
+ M modules/developer/README.md
+ M modules/market/README.md
+ M tools/native-build/README.md
+?? docs/acceptance/P01/20261223-174911/
+?? docs/acceptance/P01/20261223-175541/
+?? docs/acceptance/P01/20261223-180527/
+?? docs/acceptance/P01/baseline/after.json
+?? docs/acceptance/README.md
+?? docs/acceptance/report-template.md
+?? docs/reference/
+?? docs/superpowers/
+?? docs/tradera-futures-roadmap.zh-CN.md

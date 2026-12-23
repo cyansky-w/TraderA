@@ -1,0 +1,23 @@
+> talyx-web@0.2.1 test
+> node scripts/test.mjs src/shell/workspacePresets.test.ts src/shell/workspacePersistence.test.ts src/shell/PresetChooser.test.tsx src/shell/workspaceWindowController.test.ts src/shell/dockLayout.test.ts ../modules/market/frontend/board
+
+
+ RUN  v1.6.1 D:/1workplace/project/TraderA/web
+
+ ✓ src/shell/dockLayout.test.ts  (7 tests) 12ms
+ ✓ ../modules/market/frontend/board/events.test.ts  (7 tests) 4ms
+ ✓ ../modules/market/frontend/board/screener.test.ts  (9 tests) 4ms
+ ✓ src/shell/workspacePersistence.test.ts  (3 tests) 22ms
+ ✓ ../modules/market/frontend/board/sourceHealth.test.ts  (7 tests) 6ms
+ ✓ ../modules/market/frontend/board/DataSourcesTab.test.tsx  (9 tests) 5ms
+ ✓ ../modules/market/frontend/board/watchlists.test.ts  (13 tests) 10ms
+ ✓ ../modules/market/frontend/board/Detail.test.ts  (4 tests) 9ms
+ ✓ ../modules/market/frontend/board/boardUtils.test.ts  (13 tests) 13ms
+ ✓ src/shell/PresetChooser.test.tsx  (1 test) 4ms
+ ✓ src/shell/workspacePresets.test.ts  (8 tests) 5ms
+ ✓ src/shell/workspaceWindowController.test.ts  (11 tests) 684ms
+
+ Test Files  12 passed (12)
+      Tests  92 passed (92)
+   Start at  18:06:08
+   Duration  2.59s (transform 1.90s, setup 0ms, collect 14.10s, tests 778ms, environment 3ms, prepare 2.72s)

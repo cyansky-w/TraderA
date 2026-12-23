@@ -1,0 +1,7465 @@
+{
+ "contractVersion": 5,
+ "module": "quant",
+ "deleteWorkspace": true,
+ "actions": {
+  "analyze_run": {
+   "description": "Run on-demand code-executing follow-up analysis (lookahead check, by_year, strategy_cost_sensitivity, or sweep expand_cell) with neutral reporting.",
+   "effects": [
+    "code",
+    "write"
+   ],
+   "target": "runId",
+   "task": true,
+   "input": {
+    "$ref": "#/$defs/AnalyzeRun"
+   },
+   "output": {
+    "$ref": "#/$defs/AnalyzeRunResult"
+   },
+   "examples": [
+    {
+     "runId": "run-1234567890abcdef",
+     "kind": "lookahead"
+    },
+    {
+     "runId": "run-1234567890abcdef",
+     "kind": "expand_cell",
+     "cell": 0
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "conflict",
+    "execution_failed",
+    "unavailable"
+   ]
+  },
+  "control_notebook_kernel": {
+   "description": "Interrupt only the active execution by sessionId and executionId. Stop and restart discard variables.",
+   "effects": [
+    "write"
+   ],
+   "target": "objectId",
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ControlNotebookKernel"
+   },
+   "output": {
+    "$ref": "#/$defs/KernelControlResult"
+   },
+   "examples": [
+    {
+     "objectId": "not_1234567890abcd",
+     "op": "interrupt",
+     "sessionId": "session",
+     "executionId": "execution"
+    },
+    {
+     "objectId": "not_1234567890abcd",
+     "op": "restart"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "conflict",
+    "unavailable"
+   ]
+  },
+  "create_object": {
+   "description": "Create a signal, allocation, strategy, or notebook. Use fromVersion for a fixed snapshot or fromRun for a review notebook.\nFor fromNotebook, pass the cells, previewDigest, expectedVersion and expectedProjectDigest from notebook_extract preview.\nuniverseCode creates universe.py, defining select_universe(as_of, candidates) returning instrument IDs.\nPass copyOf and writeAsCode together to convert a formula while preserving the original project.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/CreateObject"
+   },
+   "output": {
+    "$ref": "#/$defs/ObjectSummary"
+   },
+   "examples": [
+    {
+     "kind": "strategy",
+     "preset": "strategy_ma_cross",
+     "name": "MA Cross"
+    },
+    {
+     "kind": "signal",
+     "mode": "formula",
+     "formula": "CSRank($close / Ref($close, 20) - 1)"
+    },
+    {
+     "kind": "notebook",
+     "fromRun": {
+      "runId": "run-1234567890abcdef"
+     }
+    }
+   ],
+   "errors": [
+    "invalid_input",
+    "not_found",
+    "conflict",
+    "busy",
+    "unavailable"
+   ]
+  },
+  "delete_object": {
+   "description": "Delete a Quant object, backing up its source directory for undo and releasing its snapshot library refs. Fails with busy while a run is active.",
+   "effects": [
+    "delete",
+    "write"
+   ],
+   "target": "objectId",
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/DeleteObject"
+   },
+   "output": {
+    "$ref": "#/$defs/ObjectDeleted"
+   },
+   "examples": [
+    {
+     "objectId": "str_1234567890abcd"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "busy",
+    "conflict",
+    "unavailable"
+   ]
+  },
+  "freeze_research_bars": {
+   "description": "Freeze raw unadjusted OHLCV bars, real turnover, exact adjustment multipliers (mp/mv), and optional extras into the global read-only freeze layer.",
+   "effects": [
+    "read"
+   ],
+   "task": true,
+   "input": {
+    "$ref": "#/$defs/FreezeResearchBars"
+   },
+   "output": {
+    "$ref": "#/$defs/FreezeBarsResult"
+   },
+   "examples": [
+    {
+     "symbols": [
+      "US:AAPL",
+      "US:MSFT"
+     ],
+     "timeframe": "1d",
+     "start": "2024-01-01",
+     "end": "2024-06-30"
+    }
+   ],
+   "errors": [
+    "invalid_input",
+    "no_data",
+    "unavailable"
+   ]
+  },
+  "install_packages": {
+   "description": "Install extra Python 3.13 packages into an isolated ctx.environments overlay without modifying the host .venv.",
+   "effects": [
+    "code",
+    "external",
+    "write"
+   ],
+   "task": true,
+   "input": {
+    "$ref": "#/$defs/InstallPackages"
+   },
+   "output": {
+    "$ref": "#/$defs/PackagesStatusResult"
+   },
+   "examples": [
+    {
+     "mode": "from_common_file"
+    },
+    {
+     "mode": "add_requirements",
+     "requirements": [
+      "ta>=0.11"
+     ]
+    }
+   ],
+   "errors": [
+    "invalid_input",
+    "unavailable",
+    "conflict"
+   ]
+  },
+  "list_objects": {
+   "description": "List Quant research objects (signal, allocation, strategy, notebook) with representative runs, neutral headline numbers, folders, and counts.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ListObjects"
+   },
+   "output": {
+    "$ref": "#/$defs/Objects"
+   },
+   "examples": [
+    {
+     "kind": "strategy"
+    },
+    {
+     "scope": "all",
+     "query": "momentum"
+    }
+   ]
+  },
+  "list_runs": {
+   "description": "List runs of a Quant object newest first with run kind, state, headline numbers, notes, stars, and published versions.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ListRuns"
+   },
+   "output": {
+    "$ref": "#/$defs/RunsPage"
+   },
+   "examples": [
+    {
+     "objectId": "str_1234567890abcd",
+     "limit": 20
+    }
+   ],
+   "errors": [
+    "not_found"
+   ]
+  },
+  "manage_folders": {
+   "description": "Create, rename, or delete an empty Quant object folder across workspaces.",
+   "effects": [
+    "write",
+    "delete"
+   ],
+   "effectBranches": {
+    "path": "op",
+    "branches": {
+     "create": {
+      "effects": [
+       "write"
+      ]
+     },
+     "rename": {
+      "effects": [
+       "write"
+      ]
+     },
+     "delete": {
+      "effects": [
+       "delete",
+       "write"
+      ]
+     }
+    }
+   },
+   "task": false,
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/ManageFoldersCreate"
+     },
+     {
+      "$ref": "#/$defs/ManageFoldersRename"
+     },
+     {
+      "$ref": "#/$defs/ManageFoldersDelete"
+     }
+    ]
+   },
+   "output": {
+    "$ref": "#/$defs/ManageFoldersResult"
+   },
+   "examples": [
+    {
+     "op": "create",
+     "kind": "strategy",
+     "name": "Momentum"
+    },
+    {
+     "op": "rename",
+     "kind": "strategy",
+     "fromName": "Momentum",
+     "name": "Trend"
+    },
+    {
+     "op": "delete",
+     "kind": "strategy",
+     "name": "Trend"
+    }
+   ],
+   "errors": [
+    "invalid_input",
+    "conflict",
+    "not_found"
+   ]
+  },
+  "manage_library": {
+   "description": "Switch downstream object references to a newer snapshot version (undoable) or delete an unreferenced snapshot version.\nReleasing historical dependencies requires explicit confirmation and the current read_library delete_impact confirmationToken.",
+   "effects": [
+    "write",
+    "delete"
+   ],
+   "effectBranches": {
+    "path": "op",
+    "branches": {
+     "switch_refs": {
+      "effects": [
+       "write"
+      ],
+      "target": "toVersionId"
+     },
+     "delete_version": {
+      "effects": [
+       "delete",
+       "write"
+      ],
+      "target": "versionId"
+     }
+    }
+   },
+   "task": false,
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/ManageLibrarySwitchRefs"
+     },
+     {
+      "$ref": "#/$defs/ManageLibraryDeleteVersion"
+     }
+    ]
+   },
+   "output": {
+    "$ref": "#/$defs/ManageLibraryResult"
+   },
+   "examples": [
+    {
+     "op": "switch_refs",
+     "fromVersionId": "sv_1111111111111111",
+     "toVersionId": "sv_2222222222222222"
+    },
+    {
+     "op": "delete_version",
+     "versionId": "sv_1111111111111111"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "conflict",
+    "invalid_input"
+   ]
+  },
+  "manage_run": {
+   "description": "Cancel, annotate, apply, save a shock scenario or delete a run. For apply, send expectedVersion and expectedProjectDigest\nfrom read_object. The selected run restores the project and settings together and preserves extra files.",
+   "effects": [
+    "write",
+    "delete"
+   ],
+   "effectBranches": {
+    "path": "op",
+    "branches": {
+     "cancel": {
+      "effects": [
+       "write"
+      ],
+      "target": "runId"
+     },
+     "annotate": {
+      "effects": [
+       "write"
+      ],
+      "target": "runId"
+     },
+     "apply": {
+      "effects": [
+       "write"
+      ],
+      "target": "runId"
+     },
+     "save_shock": {
+      "effects": [
+       "write"
+      ],
+      "target": "runId"
+     },
+     "delete": {
+      "effects": [
+       "delete",
+       "write"
+      ],
+      "target": "runId"
+     }
+    }
+   },
+   "task": false,
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/ManageRunCancel"
+     },
+     {
+      "$ref": "#/$defs/ManageRunAnnotate"
+     },
+     {
+      "$ref": "#/$defs/ManageRunApply"
+     },
+     {
+      "$ref": "#/$defs/ManageRunSaveShock"
+     },
+     {
+      "$ref": "#/$defs/ManageRunDelete"
+     }
+    ]
+   },
+   "output": {
+    "$ref": "#/$defs/ManageRunResult"
+   },
+   "examples": [
+    {
+     "op": "cancel",
+     "runId": "run-1234567890abcdef"
+    },
+    {
+     "op": "annotate",
+     "runId": "run-1234567890abcdef",
+     "starred": true
+    },
+    {
+     "op": "apply",
+     "runId": "run-1234567890abcdef",
+     "expectedVersion": 1
+    },
+    {
+     "op": "save_shock",
+     "runId": "run-1234567890abcdef",
+     "shockTarget": "US:SPY",
+     "shockPct": -20.0
+    },
+    {
+     "op": "delete",
+     "runId": "run-1234567890abcdef"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "conflict",
+    "invalid_input",
+    "busy",
+    "unavailable"
+   ]
+  },
+  "preview_snapshot_import": {
+   "description": "Preview a workspace-local CSV or Parquet signal/strategy-returns file with point-in-time symbol mapping and market session timing validation.\nSpecify timingRule unless columns.availableAt is supplied. Continue with cursor and unchanged inputs.\nResolve individual rows using the returned rowKey.",
+   "effects": [
+    "read"
+   ],
+   "task": true,
+   "input": {
+    "$ref": "#/$defs/PreviewSnapshotImport"
+   },
+   "output": {
+    "$ref": "#/$defs/ImportPreviewResult"
+   },
+   "examples": [
+    {
+     "filePath": "signals/alpha.csv",
+     "kind": "signal",
+     "columns": {
+      "date": "date",
+      "symbol": "symbol",
+      "value": "score"
+     },
+     "marketHint": "CN",
+     "timingRule": "closeAt",
+     "nonTradingDay": "previous_close"
+    }
+   ],
+   "errors": [
+    "invalid_input",
+    "permission_denied",
+    "not_found",
+    "too_large"
+   ]
+  },
+  "publish_snapshot": {
+   "description": "Publish an immutable snapshot from an existing result, a verified import, or a rerun.\nSupply requestId to retrieve an already committed publication if its receipt was lost. A sweep requires a completed cell.",
+   "effects": [
+    "write",
+    "code"
+   ],
+   "effectBranches": {
+    "path": "source",
+    "branches": {
+     "from_run": {
+      "effects": [
+       "write"
+      ],
+      "target": "runId"
+     },
+     "from_import": {
+      "effects": [
+       "write"
+      ]
+     },
+     "rerun": {
+      "effects": [
+       "code",
+       "write"
+      ],
+      "target": "itemId"
+     }
+    }
+   },
+   "task": true,
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/PublishFromRun"
+     },
+     {
+      "$ref": "#/$defs/PublishRerun"
+     },
+     {
+      "$ref": "#/$defs/PublishFromPreview"
+     },
+     {
+      "$ref": "#/$defs/PublishFromFile"
+     }
+    ]
+   },
+   "output": {
+    "$ref": "#/$defs/PublishSnapshotResult"
+   },
+   "examples": [
+    {
+     "source": "from_run",
+     "runId": "run-1234567890abcdef",
+     "name": "mom_20d"
+    },
+    {
+     "source": "from_import",
+     "previewId": "imp_1234567890abcdef",
+     "name": "ext_signal"
+    },
+    {
+     "source": "from_import",
+     "filePath": "returns/ext.csv",
+     "kind": "strategy_returns",
+     "columns": {
+      "date": "date",
+      "value": "ret"
+     },
+     "currency": "USD",
+     "calendarId": "XNYS",
+     "netOfCost": true,
+     "timingRule": "closeAt",
+     "name": "ext_strat"
+    },
+    {
+     "source": "rerun",
+     "itemId": "si_1234567890ab"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "conflict",
+    "ambiguous",
+    "permission_denied",
+    "too_large",
+    "execution_failed",
+    "unavailable"
+   ]
+  },
+  "read_library": {
+   "description": "List global immutable snapshot library items or inspect one item/version (summary, refs, version comparison, frozen source, report, file, or table).\nPage versions and refs separately with cursor. Use part=delete_impact and versionId to preview deletion.\nRead all affected references and confirm before releasing independent historical reports.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ReadLibrary"
+   },
+   "output": {
+    "$ref": "#/$defs/LibraryReadResult"
+   },
+   "examples": [
+    {
+     "kind": "signal"
+    },
+    {
+     "itemId": "si_1234567890ab",
+     "part": "summary"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input"
+   ]
+  },
+  "read_library_values": {
+   "description": "Read historical or cross-sectional values of an immutable snapshot version under a single strict availableAt <= asOf anti-lookahead boundary.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ReadLibraryValues"
+   },
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/LibraryPage"
+     },
+     {
+      "$ref": "#/$defs/LibraryFile"
+     }
+    ]
+   },
+   "examples": [
+    {
+     "name": "mom_20d",
+     "start": "2024-01-01",
+     "end": "2024-06-30",
+     "asOf": "2024-06-30T23:59:59Z"
+    },
+    {
+     "versionId": "sv_1234567890abcdef",
+     "date": "2024-06-14",
+     "asOf": "2024-06-14T07:00:00Z"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input"
+   ]
+  },
+  "read_object": {
+   "description": "Read a Quant object (summary, options, code, notebook, data_defaults, kernel).\nSummary, code and notebook include version and projectDigest for conditional edits. Use cursor for cells or\nvariable rows. Kernel running entries include session and execution identity for targeted interrupt.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ReadObject"
+   },
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/ObjectSummary"
+     },
+     {
+      "$ref": "#/$defs/ObjectReadResult"
+     }
+    ]
+   },
+   "examples": [
+    {
+     "objectId": "str_1234567890abcd"
+    },
+    {
+     "objectId": "sig_1234567890abcd",
+     "part": "options"
+    },
+    {
+     "objectId": "not_1234567890abcd",
+     "part": "kernel"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "conflict"
+   ]
+  },
+  "read_resources": {
+   "description": "Read shared Quant resources: built-in presets, common_code folder info, Python 3.13 single-environment package status, or research_lists.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ReadResources"
+   },
+   "output": {
+    "$ref": "#/$defs/ResourcesResult"
+   },
+   "examples": [
+    {
+     "part": "presets"
+    },
+    {
+     "part": "packages"
+    },
+    {
+     "part": "research_lists"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input"
+   ]
+  },
+  "read_run": {
+   "description": "Read a run's summary, deep report section, chartLayer, code, frozen materials, or pure-memory trials (monte_carlo, cost_sensitivity, shock_preview).\nchartLayer returns an inline Chart layer or a complete FileRef for layer_chart. Page its instruments via data.nextCursor.\nLarge material manifests return data.file.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ReadRun"
+   },
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/RunSummary"
+     },
+     {
+      "$ref": "#/$defs/RunChartSection"
+     },
+     {
+      "$ref": "#/$defs/RunPartSection"
+     }
+    ]
+   },
+   "examples": [
+    {
+     "runId": "run-1234567890abcdef"
+    },
+    {
+     "runId": "run-1234567890abcdef",
+     "part": "chartLayer",
+     "includeInstruments": true
+    },
+    {
+     "runId": "run-1234567890abcdef",
+     "part": "monte_carlo",
+     "simulations": 500
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "too_large"
+   ]
+  },
+  "read_run_table": {
+   "description": "Read a paginated or Parquet-exported table of a run (trades, orders, rebalances, daily, log, crossSection, values, windows, periods, cells).",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ReadRunTable"
+   },
+   "output": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/TablePage"
+     },
+     {
+      "$ref": "#/$defs/TableFile"
+     }
+    ]
+   },
+   "examples": [
+    {
+     "runId": "run-1234567890abcdef",
+     "table": "trades",
+     "limit": 50
+    },
+    {
+     "runId": "run-1234567890abcdef",
+     "table": "daily",
+     "format": "file"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input"
+   ]
+  },
+  "run_cell": {
+   "description": "Execute one saved code cell in the notebook's Python 3.13 kernel, linked to this task.\ntimeoutSeconds marks the wait deadline in progress. Query or cancel the same task until terminal. Do not resubmit.",
+   "effects": [
+    "code",
+    "write"
+   ],
+   "target": "objectId",
+   "task": true,
+   "input": {
+    "$ref": "#/$defs/RunCell"
+   },
+   "output": {
+    "$ref": "#/$defs/CellRunResult"
+   },
+   "examples": [
+    {
+     "objectId": "not_1234567890abcd",
+     "cellId": "cell-1"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "conflict",
+    "unavailable",
+    "kernel_dead",
+    "execution_failed"
+   ]
+  },
+  "start_run": {
+   "description": "Start a Quant run (single, parameter sweep, walk-forward, or notebook_backtest) and stream compact progress until completion.",
+   "effects": [
+    "code",
+    "write"
+   ],
+   "task": true,
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/StartSingleRun"
+     },
+     {
+      "$ref": "#/$defs/StartSweepRun"
+     },
+     {
+      "$ref": "#/$defs/StartWalkForwardRun"
+     },
+     {
+      "$ref": "#/$defs/StartNotebookBacktest"
+     }
+    ]
+   },
+   "output": {
+    "$ref": "#/$defs/RunSummary"
+   },
+   "examples": [
+    {
+     "mode": "single",
+     "objectId": "str_1234567890abcd"
+    },
+    {
+     "mode": "sweep",
+     "objectId": "str_1234567890abcd",
+     "axes": [
+      {
+       "name": "fast",
+       "values": [
+        5,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "mode": "walk_forward",
+     "objectId": "str_1234567890abcd",
+     "axes": [
+      {
+       "name": "fast",
+       "values": [
+        5,
+        10
+       ]
+      }
+     ],
+     "windowType": "rolling",
+     "trainMonths": 12,
+     "testMonths": 3
+    },
+    {
+     "mode": "notebook_backtest",
+     "strategy": "str_1234567890abcd"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "permission_denied",
+    "value_outside_declared",
+    "too_few_windows",
+    "no_data",
+    "unavailable",
+    "conflict",
+    "busy",
+    "execution_failed"
+   ]
+  },
+  "update_object": {
+   "description": "Patch an object using expectedVersion. To replace existing code, send expectedProjectDigest from read_object.\nUse universeCode to replace universe.py. writeAsCode converts a saved formula and refuses to overwrite an existing script.",
+   "effects": [
+    "write"
+   ],
+   "target": "objectId",
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/UpdateObject"
+   },
+   "output": {
+    "$ref": "#/$defs/ObjectUpdated"
+   },
+   "examples": [
+    {
+     "objectId": "str_1234567890abcd",
+     "expectedVersion": 1,
+     "name": "MA Cross v2"
+    },
+    {
+     "objectId": "sig_1234567890abcd",
+     "writeAsCode": true
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "conflict",
+    "busy",
+    "unavailable"
+   ]
+  },
+  "validate_object": {
+   "description": "Read-only precheck of formulas, parameters, signal inputs, sweep budgets or notebook extraction.\nFor a code-selected pool pass mode=universe with code or objectId to check universe.py without executing it.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ValidateObject"
+   },
+   "output": {
+    "$ref": "#/$defs/ValidationResult"
+   },
+   "examples": [
+    {
+     "mode": "formula",
+     "formula": "CSRank($close / Ref($close, 20) - 1)"
+    },
+    {
+     "mode": "sweep",
+     "objectId": "str_1234567890abcd",
+     "axes": [
+      {
+       "name": "fast",
+       "values": [
+        5,
+        10,
+        20
+       ]
+      }
+     ]
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input"
+   ]
+  },
+  "write_cell": {
+   "description": "Add, replace, delete, or move a cell in a Quant notebook using version and projectDigest from read_object.",
+   "effects": [
+    "write"
+   ],
+   "target": "objectId",
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/WriteCell"
+   },
+   "output": {
+    "$ref": "#/$defs/CellWritten"
+   },
+   "examples": [
+    {
+     "objectId": "not_1234567890abcd",
+     "expectedVersion": 1,
+     "expectedProjectDigest": "digest",
+     "op": "add",
+     "position": "end",
+     "cellType": "code",
+     "source": "print(1)"
+    },
+    {
+     "objectId": "not_1234567890abcd",
+     "expectedVersion": 2,
+     "expectedProjectDigest": "digest",
+     "op": "replace",
+     "cellId": "cell-1",
+     "source": "print(2)"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "conflict"
+   ]
+  },
+  "write_research_list": {
+   "description": "Create, update, or ref-protected delete a cross-workspace shared research list (including one-click import from a Market watchlist).",
+   "effects": [
+    "write",
+    "delete"
+   ],
+   "effectBranches": {
+    "path": "op",
+    "branches": {
+     "create": {
+      "effects": [
+       "write"
+      ]
+     },
+     "update": {
+      "effects": [
+       "write"
+      ],
+      "target": "listId"
+     },
+     "delete": {
+      "effects": [
+       "delete",
+       "write"
+      ],
+      "target": "listId"
+     }
+    }
+   },
+   "task": false,
+   "input": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/WriteResearchListCreate"
+     },
+     {
+      "$ref": "#/$defs/WriteResearchListUpdate"
+     },
+     {
+      "$ref": "#/$defs/WriteResearchListDelete"
+     }
+    ]
+   },
+   "output": {
+    "$ref": "#/$defs/ResearchListResult"
+   },
+   "examples": [
+    {
+     "op": "create",
+     "name": "Tech Leaders",
+     "symbols": [
+      "US:AAPL",
+      "US:MSFT"
+     ]
+    },
+    {
+     "op": "create",
+     "fromWatchlist": "wl-1234567890ab"
+    },
+    {
+     "op": "update",
+     "listId": "list-1",
+     "add": [
+      "US:NVDA"
+     ]
+    },
+    {
+     "op": "delete",
+     "listId": "list-1"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "conflict",
+    "invalid_input"
+   ]
+  }
+ },
+ "streams": {
+  "research_facts": {
+   "description": "Research facts of the caller's workspace (run terminal states and manual snapshot publications), from a cursor.",
+   "cursor": true,
+   "trigger": true,
+   "params": {
+    "$ref": "#/$defs/Empty"
+   },
+   "item": {
+    "$ref": "#/$defs/ResearchFact"
+   }
+  }
+ },
+ "events": {
+  "library_changed": {
+   "description": "An immutable snapshot library version was published, deleted, or had references switched.",
+   "payload": {
+    "$ref": "#/$defs/LibraryChangedEvent"
+   }
+  },
+  "object_changed": {
+   "description": "A Quant object (signal, allocation, strategy, notebook) or folder changed.",
+   "payload": {
+    "$ref": "#/$defs/ObjectChangedEvent"
+   }
+  },
+  "object_run_changed": {
+   "description": "A Quant run changed state, stage, or annotations.",
+   "payload": {
+    "$ref": "#/$defs/ObjectRunChangedEvent"
+   }
+  },
+  "packages_changed": {
+   "description": "The Python 3.13 Quant overlay environment finished or cancelled installation.",
+   "payload": {
+    "$ref": "#/$defs/PackagesChangedEvent"
+   }
+  },
+  "research_completed": {
+   "description": "A Quant run reached a terminal state (completed, failed, cancelled, or interrupted).",
+   "payload": {
+    "$ref": "#/$defs/ResearchCompletedEvent"
+   }
+  },
+  "research_lists_changed": {
+   "description": "A shared research list was created, updated, or deleted.",
+   "payload": {
+    "$ref": "#/$defs/ResearchListsChangedEvent"
+   }
+  }
+ },
+ "extensionPoints": {},
+ "settings": {
+  "longRuns": {
+   "title": "Long runs finished",
+   "description": "A run, sweep, walk-forward, analysis or snapshot build that took over a minute finished or failed.",
+   "globalOnly": false,
+   "group": "Notifications: Runs",
+   "schema": {
+    "type": "boolean"
+   },
+   "default": true
+  }
+ },
+ "$defs": {
+  "AnalyzeRun": {
+   "additionalProperties": false,
+   "properties": {
+    "runId": {
+     "minLength": 1,
+     "title": "Runid",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "lookahead",
+      "by_year",
+      "strategy_cost_sensitivity",
+      "expand_cell"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "cell": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cell"
+    },
+    "costMultiples": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Costmultiples"
+    },
+    "capitals": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Capitals"
+    }
+   },
+   "required": [
+    "runId",
+    "kind"
+   ],
+   "title": "AnalyzeRun",
+   "type": "object"
+  },
+  "AnalyzeRunResult": {
+   "additionalProperties": true,
+   "properties": {
+    "runId": {
+     "title": "Runid",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "lookahead",
+      "by_year",
+      "strategy_cost_sensitivity",
+      "expand_cell"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "cell": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cell"
+    },
+    "data": {
+     "additionalProperties": true,
+     "default": {},
+     "title": "Data",
+     "type": "object"
+    },
+    "summary": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Summary"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "runId",
+    "kind"
+   ],
+   "title": "AnalyzeRunResult",
+   "type": "object"
+  },
+  "Axis": {
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "minLength": 1,
+     "title": "Name",
+     "type": "string"
+    },
+    "values": {
+     "anyOf": [
+      {
+       "items": {},
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Values"
+    },
+    "start": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Start"
+    },
+    "stop": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Stop"
+    },
+    "step": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Step"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "title": "Axis",
+   "type": "object"
+  },
+  "CellRunResult": {
+   "additionalProperties": true,
+   "properties": {
+    "executionId": {
+     "title": "Executionid",
+     "type": "string"
+    },
+    "sessionId": {
+     "title": "Sessionid",
+     "type": "string"
+    },
+    "taskId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Taskid"
+    },
+    "saved": {
+     "title": "Saved",
+     "type": "boolean"
+    },
+    "version": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Version"
+    },
+    "projectDigest": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Projectdigest"
+    },
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    },
+    "cellId": {
+     "title": "Cellid",
+     "type": "string"
+    },
+    "status": {
+     "title": "Status",
+     "type": "string"
+    },
+    "outputs": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Outputs",
+     "type": "array"
+    }
+   },
+   "required": [
+    "executionId",
+    "sessionId",
+    "saved",
+    "objectId",
+    "cellId",
+    "status"
+   ],
+   "title": "CellRunResult",
+   "type": "object"
+  },
+  "CellWritten": {
+   "additionalProperties": true,
+   "properties": {
+    "version": {
+     "title": "Version",
+     "type": "integer"
+    },
+    "projectDigest": {
+     "title": "Projectdigest",
+     "type": "string"
+    },
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    },
+    "op": {
+     "enum": [
+      "add",
+      "replace",
+      "delete",
+      "move"
+     ],
+     "title": "Op",
+     "type": "string"
+    },
+    "cellId": {
+     "title": "Cellid",
+     "type": "string"
+    },
+    "cells": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Cells",
+     "type": "array"
+    }
+   },
+   "required": [
+    "version",
+    "projectDigest",
+    "objectId",
+    "op",
+    "cellId"
+   ],
+   "title": "CellWritten",
+   "type": "object"
+  },
+  "ControlNotebookKernel": {
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sessionid"
+    },
+    "executionId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Executionid"
+    },
+    "objectId": {
+     "minLength": 1,
+     "title": "Objectid",
+     "type": "string"
+    },
+    "op": {
+     "enum": [
+      "interrupt",
+      "stop",
+      "restart"
+     ],
+     "title": "Op",
+     "type": "string"
+    }
+   },
+   "required": [
+    "objectId",
+    "op"
+   ],
+   "title": "ControlNotebookKernel",
+   "type": "object"
+  },
+  "CreateObject": {
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "enum": [
+      "signal",
+      "allocation",
+      "strategy",
+      "notebook"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "folder": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Folder"
+    },
+    "mode": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Mode"
+    },
+    "preset": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Preset"
+    },
+    "copyOf": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Copyof"
+    },
+    "writeAsCode": {
+     "default": false,
+     "title": "Writeascode",
+     "type": "boolean"
+    },
+    "fromRun": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/FromRunRef"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "fromVersion": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Fromversion"
+    },
+    "fromNotebook": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/FromNotebookRef"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "formula": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Formula"
+    },
+    "code": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Code"
+    },
+    "universeCode": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Universecode"
+    },
+    "data": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Data"
+    },
+    "params": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Params"
+    },
+    "run": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Run"
+    },
+    "libraryInputs": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Libraryinputs"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "title": "CreateObject",
+   "type": "object"
+  },
+  "DeleteObject": {
+   "additionalProperties": false,
+   "properties": {
+    "objectId": {
+     "minLength": 1,
+     "title": "Objectid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "objectId"
+   ],
+   "title": "DeleteObject",
+   "type": "object"
+  },
+  "Direction": {
+   "enum": [
+    "up",
+    "down",
+    "none"
+   ],
+   "title": "Direction",
+   "type": "string"
+  },
+  "Empty": {
+   "additionalProperties": false,
+   "properties": {},
+   "title": "Empty",
+   "type": "object"
+  },
+  "FileRef": {
+   "additionalProperties": false,
+   "properties": {
+    "path": {
+     "title": "Path",
+     "type": "string"
+    },
+    "sha256": {
+     "pattern": "^[a-f0-9]{64}$",
+     "title": "Sha256",
+     "type": "string"
+    },
+    "bytes": {
+     "minimum": 0,
+     "title": "Bytes",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "path",
+    "sha256",
+    "bytes"
+   ],
+   "title": "FileRef",
+   "type": "object"
+  },
+  "FreezeBarsResult": {
+   "additionalProperties": true,
+   "properties": {
+    "freezeId": {
+     "title": "Freezeid",
+     "type": "string"
+    },
+    "bars": {
+     "$ref": "#/$defs/FileRef"
+    },
+    "info": {
+     "$ref": "#/$defs/FileRef"
+    },
+    "extras": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "$ref": "#/$defs/FileRef"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Extras"
+    },
+    "coverage": {
+     "$ref": "#/$defs/FreezeCoverage"
+    }
+   },
+   "required": [
+    "freezeId",
+    "bars",
+    "info",
+    "coverage"
+   ],
+   "title": "FreezeBarsResult",
+   "type": "object"
+  },
+  "FreezeCoverage": {
+   "additionalProperties": true,
+   "properties": {
+    "requested": {
+     "title": "Requested",
+     "type": "integer"
+    },
+    "used": {
+     "title": "Used",
+     "type": "integer"
+    },
+    "droppedTotal": {
+     "title": "Droppedtotal",
+     "type": "integer"
+    },
+    "droppedSample": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Droppedsample",
+     "type": "array"
+    },
+    "start": {
+     "title": "Start",
+     "type": "string"
+    },
+    "end": {
+     "title": "End",
+     "type": "string"
+    }
+   },
+   "required": [
+    "requested",
+    "used",
+    "droppedTotal",
+    "start",
+    "end"
+   ],
+   "title": "FreezeCoverage",
+   "type": "object"
+  },
+  "FreezeResearchBars": {
+   "additionalProperties": false,
+   "properties": {
+    "symbols": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/Symbol"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbols"
+    },
+    "list": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "List"
+    },
+    "index": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/IndexSpec"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "timeframe": {
+     "default": "1d",
+     "enum": [
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h",
+      "4h",
+      "1d"
+     ],
+     "title": "Timeframe",
+     "type": "string"
+    },
+    "start": {
+     "minLength": 10,
+     "title": "Start",
+     "type": "string"
+    },
+    "end": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "End"
+    },
+    "extras": {
+     "anyOf": [
+      {
+       "items": {
+        "enum": [
+         "industry",
+         "shares",
+         "corporate_actions",
+         "st",
+         "limits",
+         "funding",
+         "fx"
+        ],
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Extras"
+    }
+   },
+   "required": [
+    "start"
+   ],
+   "title": "FreezeResearchBars",
+   "type": "object"
+  },
+  "FromNotebookRef": {
+   "additionalProperties": false,
+   "properties": {
+    "previewDigest": {
+     "minLength": 1,
+     "title": "Previewdigest",
+     "type": "string"
+    },
+    "expectedVersion": {
+     "minimum": 1,
+     "title": "Expectedversion",
+     "type": "integer"
+    },
+    "expectedProjectDigest": {
+     "minLength": 1,
+     "title": "Expectedprojectdigest",
+     "type": "string"
+    },
+    "objectId": {
+     "minLength": 1,
+     "title": "Objectid",
+     "type": "string"
+    },
+    "cells": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cells"
+    }
+   },
+   "required": [
+    "previewDigest",
+    "expectedVersion",
+    "expectedProjectDigest",
+    "objectId"
+   ],
+   "title": "FromNotebookRef",
+   "type": "object"
+  },
+  "FromRunRef": {
+   "additionalProperties": false,
+   "properties": {
+    "runId": {
+     "minLength": 1,
+     "title": "Runid",
+     "type": "string"
+    },
+    "cell": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cell"
+    }
+   },
+   "required": [
+    "runId"
+   ],
+   "title": "FromRunRef",
+   "type": "object"
+  },
+  "ImportColumns": {
+   "additionalProperties": false,
+   "properties": {
+    "date": {
+     "minLength": 1,
+     "title": "Date",
+     "type": "string"
+    },
+    "symbol": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbol"
+    },
+    "value": {
+     "minLength": 1,
+     "title": "Value",
+     "type": "string"
+    },
+    "field": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Field"
+    },
+    "availableAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Availableat"
+    },
+    "validUntil": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Validuntil"
+    }
+   },
+   "required": [
+    "date",
+    "value"
+   ],
+   "title": "ImportColumns",
+   "type": "object"
+  },
+  "ImportPreviewResult": {
+   "additionalProperties": true,
+   "properties": {
+    "total": {
+     "title": "Total",
+     "type": "integer"
+    },
+    "nextCursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nextcursor"
+    },
+    "previewId": {
+     "title": "Previewid",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "strategy_returns"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "counts": {
+     "additionalProperties": true,
+     "title": "Counts",
+     "type": "object"
+    },
+    "matched": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Matched",
+     "type": "array"
+    },
+    "ambiguous": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Ambiguous",
+     "type": "array"
+    },
+    "unmatched": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Unmatched",
+     "type": "array"
+    },
+    "alignedNonTrading": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Alignednontrading",
+     "type": "array"
+    },
+    "reportFile": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/FileRef"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "total",
+    "previewId",
+    "kind",
+    "counts"
+   ],
+   "title": "ImportPreviewResult",
+   "type": "object"
+  },
+  "IndexSpec": {
+   "additionalProperties": false,
+   "properties": {
+    "symbol": {
+     "minLength": 1,
+     "title": "Symbol",
+     "type": "string"
+    },
+    "at": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "At"
+    }
+   },
+   "required": [
+    "symbol"
+   ],
+   "title": "IndexSpec",
+   "type": "object"
+  },
+  "InstallPackages": {
+   "additionalProperties": false,
+   "properties": {
+    "mode": {
+     "default": "from_common_file",
+     "enum": [
+      "from_common_file",
+      "replace_requirements",
+      "add_requirements"
+     ],
+     "title": "Mode",
+     "type": "string"
+    },
+    "requirements": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Requirements"
+    }
+   },
+   "title": "InstallPackages",
+   "type": "object"
+  },
+  "KernelControlResult": {
+   "additionalProperties": true,
+   "properties": {
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    },
+    "op": {
+     "enum": [
+      "interrupt",
+      "stop",
+      "restart"
+     ],
+     "title": "Op",
+     "type": "string"
+    },
+    "state": {
+     "title": "State",
+     "type": "string"
+    }
+   },
+   "required": [
+    "objectId",
+    "op",
+    "state"
+   ],
+   "title": "KernelControlResult",
+   "type": "object"
+  },
+  "KeyNumber": {
+   "additionalProperties": false,
+   "properties": {
+    "label": {
+     "title": "Label",
+     "type": "string"
+    },
+    "value": {
+     "title": "Value",
+     "type": "string"
+    },
+    "unit": {
+     "title": "Unit",
+     "type": "string"
+    },
+    "direction": {
+     "$ref": "#/$defs/Direction"
+    }
+   },
+   "required": [
+    "label",
+    "value",
+    "unit",
+    "direction"
+   ],
+   "title": "KeyNumber",
+   "type": "object"
+  },
+  "LayerAttribution": {
+   "additionalProperties": true,
+   "properties": {
+    "currency": {
+     "title": "Currency",
+     "type": "string"
+    },
+    "net": {
+     "title": "Net",
+     "type": "number"
+    },
+    "remainder": {
+     "title": "Remainder",
+     "type": "number"
+    }
+   },
+   "required": [
+    "currency",
+    "net",
+    "remainder"
+   ],
+   "title": "LayerAttribution",
+   "type": "object"
+  },
+  "LayerContributor": {
+   "additionalProperties": true,
+   "properties": {
+    "instrumentId": {
+     "title": "Instrumentid",
+     "type": "string"
+    },
+    "symbol": {
+     "title": "Symbol",
+     "type": "string"
+    },
+    "key": {
+     "title": "Key",
+     "type": "string"
+    },
+    "sector": {
+     "title": "Sector",
+     "type": "string"
+    },
+    "pnl": {
+     "title": "Pnl",
+     "type": "number"
+    },
+    "trades": {
+     "title": "Trades",
+     "type": "integer"
+    },
+    "weight": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Weight"
+    }
+   },
+   "required": [
+    "instrumentId",
+    "symbol",
+    "key",
+    "sector",
+    "pnl",
+    "trades"
+   ],
+   "title": "LayerContributor",
+   "type": "object"
+  },
+  "LayerWindow": {
+   "additionalProperties": true,
+   "properties": {
+    "from": {
+     "title": "From",
+     "type": "string"
+    },
+    "to": {
+     "title": "To",
+     "type": "string"
+    }
+   },
+   "required": [
+    "from",
+    "to"
+   ],
+   "title": "LayerWindow",
+   "type": "object"
+  },
+  "LibraryChangedEvent": {
+   "additionalProperties": true,
+   "properties": {
+    "itemId": {
+     "title": "Itemid",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "strategy_returns",
+      "allocation"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "action": {
+     "enum": [
+      "published",
+      "deleted",
+      "refs_switched"
+     ],
+     "title": "Action",
+     "type": "string"
+    },
+    "versionId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Versionid"
+    },
+    "version": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Version"
+    }
+   },
+   "required": [
+    "itemId",
+    "name",
+    "kind",
+    "action"
+   ],
+   "title": "LibraryChangedEvent",
+   "type": "object"
+  },
+  "LibraryFile": {
+   "additionalProperties": false,
+   "properties": {
+    "file": {
+     "$ref": "#/$defs/FileRef"
+    },
+    "columns": {
+     "items": {
+      "$ref": "#/$defs/TableColumn"
+     },
+     "title": "Columns",
+     "type": "array"
+    },
+    "total": {
+     "minimum": 0,
+     "title": "Total",
+     "type": "integer"
+    },
+    "meta": {
+     "$ref": "#/$defs/LibraryValuesMeta"
+    }
+   },
+   "required": [
+    "file",
+    "columns",
+    "total",
+    "meta"
+   ],
+   "title": "LibraryFile",
+   "type": "object"
+  },
+  "LibraryPage": {
+   "additionalProperties": false,
+   "properties": {
+    "columns": {
+     "items": {
+      "$ref": "#/$defs/TableColumn"
+     },
+     "title": "Columns",
+     "type": "array"
+    },
+    "rows": {
+     "items": {
+      "items": {},
+      "type": "array"
+     },
+     "title": "Rows",
+     "type": "array"
+    },
+    "total": {
+     "minimum": 0,
+     "title": "Total",
+     "type": "integer"
+    },
+    "nextCursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Nextcursor"
+    },
+    "meta": {
+     "$ref": "#/$defs/LibraryValuesMeta"
+    }
+   },
+   "required": [
+    "columns",
+    "rows",
+    "total",
+    "nextCursor",
+    "meta"
+   ],
+   "title": "LibraryPage",
+   "type": "object"
+  },
+  "LibraryReadResult": {
+   "additionalProperties": true,
+   "properties": {
+    "impact": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Impact"
+    },
+    "refCount": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Refcount"
+    },
+    "items": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Items"
+    },
+    "total": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Total"
+    },
+    "nextCursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nextcursor"
+    },
+    "item": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Item"
+    },
+    "selectedVersion": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Selectedversion"
+    },
+    "versions": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Versions"
+    },
+    "refs": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Refs"
+    }
+   },
+   "title": "LibraryReadResult",
+   "type": "object"
+  },
+  "LibraryValuesMeta": {
+   "additionalProperties": false,
+   "properties": {
+    "itemId": {
+     "title": "Itemid",
+     "type": "string"
+    },
+    "versionId": {
+     "title": "Versionid",
+     "type": "string"
+    },
+    "version": {
+     "title": "Version",
+     "type": "integer"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "strategy_returns",
+      "allocation"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "publishedAt": {
+     "title": "Publishedat",
+     "type": "integer"
+    },
+    "producedByRun": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Producedbyrun"
+    },
+    "currency": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Currency"
+    },
+    "calendarId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Calendarid"
+    },
+    "netOfCost": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Netofcost"
+    }
+   },
+   "required": [
+    "itemId",
+    "versionId",
+    "version",
+    "kind",
+    "publishedAt",
+    "producedByRun",
+    "currency",
+    "calendarId",
+    "netOfCost"
+   ],
+   "title": "LibraryValuesMeta",
+   "type": "object"
+  },
+  "ListObjects": {
+   "additionalProperties": false,
+   "properties": {
+    "scope": {
+     "default": "workspace",
+     "enum": [
+      "workspace",
+      "all"
+     ],
+     "title": "Scope",
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "enum": [
+        "signal",
+        "allocation",
+        "strategy",
+        "notebook"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Kind"
+    },
+    "folder": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Folder"
+    },
+    "query": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Query"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cursor"
+    },
+    "limit": {
+     "default": 25,
+     "maximum": 200,
+     "minimum": 1,
+     "title": "Limit",
+     "type": "integer"
+    }
+   },
+   "title": "ListObjects",
+   "type": "object"
+  },
+  "ListRuns": {
+   "additionalProperties": false,
+   "properties": {
+    "objectId": {
+     "minLength": 1,
+     "title": "Objectid",
+     "type": "string"
+    },
+    "scope": {
+     "default": "workspace",
+     "enum": [
+      "workspace",
+      "all"
+     ],
+     "title": "Scope",
+     "type": "string"
+    },
+    "runKind": {
+     "anyOf": [
+      {
+       "enum": [
+        "single",
+        "sweep",
+        "walk_forward",
+        "notebook_backtest"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Runkind"
+    },
+    "state": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/TaskState"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "starred": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Starred"
+    },
+    "batch": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Batch"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cursor"
+    },
+    "limit": {
+     "default": 25,
+     "maximum": 200,
+     "minimum": 1,
+     "title": "Limit",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "objectId"
+   ],
+   "title": "ListRuns",
+   "type": "object"
+  },
+  "ManageFoldersCreate": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "create",
+     "title": "Op",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "allocation",
+      "strategy",
+      "notebook"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "name": {
+     "minLength": 1,
+     "title": "Name",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "kind",
+    "name"
+   ],
+   "title": "ManageFoldersCreate",
+   "type": "object"
+  },
+  "ManageFoldersDelete": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "delete",
+     "title": "Op",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "allocation",
+      "strategy",
+      "notebook"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "name": {
+     "minLength": 1,
+     "title": "Name",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "kind",
+    "name"
+   ],
+   "title": "ManageFoldersDelete",
+   "type": "object"
+  },
+  "ManageFoldersRename": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "rename",
+     "title": "Op",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "allocation",
+      "strategy",
+      "notebook"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "fromName": {
+     "minLength": 1,
+     "title": "Fromname",
+     "type": "string"
+    },
+    "name": {
+     "minLength": 1,
+     "title": "Name",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "kind",
+    "fromName",
+    "name"
+   ],
+   "title": "ManageFoldersRename",
+   "type": "object"
+  },
+  "ManageFoldersResult": {
+   "additionalProperties": true,
+   "properties": {
+    "op": {
+     "enum": [
+      "create",
+      "rename",
+      "delete"
+     ],
+     "title": "Op",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "allocation",
+      "strategy",
+      "notebook"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "kind",
+    "name"
+   ],
+   "title": "ManageFoldersResult",
+   "type": "object"
+  },
+  "ManageLibraryDeleteVersion": {
+   "additionalProperties": false,
+   "properties": {
+    "confirmationToken": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Confirmationtoken"
+    },
+    "op": {
+     "const": "delete_version",
+     "title": "Op",
+     "type": "string"
+    },
+    "versionId": {
+     "minLength": 1,
+     "title": "Versionid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "versionId"
+   ],
+   "title": "ManageLibraryDeleteVersion",
+   "type": "object"
+  },
+  "ManageLibraryResult": {
+   "additionalProperties": true,
+   "properties": {
+    "op": {
+     "enum": [
+      "switch_refs",
+      "delete_version"
+     ],
+     "title": "Op",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op"
+   ],
+   "title": "ManageLibraryResult",
+   "type": "object"
+  },
+  "ManageLibrarySwitchRefs": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "switch_refs",
+     "title": "Op",
+     "type": "string"
+    },
+    "fromVersionId": {
+     "minLength": 1,
+     "title": "Fromversionid",
+     "type": "string"
+    },
+    "toVersionId": {
+     "minLength": 1,
+     "title": "Toversionid",
+     "type": "string"
+    },
+    "objectIds": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Objectids"
+    }
+   },
+   "required": [
+    "op",
+    "fromVersionId",
+    "toVersionId"
+   ],
+   "title": "ManageLibrarySwitchRefs",
+   "type": "object"
+  },
+  "ManageRunAnnotate": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "annotate",
+     "title": "Op",
+     "type": "string"
+    },
+    "runId": {
+     "minLength": 1,
+     "title": "Runid",
+     "type": "string"
+    },
+    "starred": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Starred"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    }
+   },
+   "required": [
+    "op",
+    "runId"
+   ],
+   "title": "ManageRunAnnotate",
+   "type": "object"
+  },
+  "ManageRunApply": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "apply",
+     "title": "Op",
+     "type": "string"
+    },
+    "runId": {
+     "minLength": 1,
+     "title": "Runid",
+     "type": "string"
+    },
+    "expectedVersion": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Expectedversion"
+    },
+    "expectedProjectDigest": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Expectedprojectdigest"
+    },
+    "cell": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cell"
+    }
+   },
+   "required": [
+    "op",
+    "runId"
+   ],
+   "title": "ManageRunApply",
+   "type": "object"
+  },
+  "ManageRunCancel": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "cancel",
+     "title": "Op",
+     "type": "string"
+    },
+    "runId": {
+     "minLength": 1,
+     "title": "Runid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "runId"
+   ],
+   "title": "ManageRunCancel",
+   "type": "object"
+  },
+  "ManageRunDelete": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "delete",
+     "title": "Op",
+     "type": "string"
+    },
+    "runId": {
+     "minLength": 1,
+     "title": "Runid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "runId"
+   ],
+   "title": "ManageRunDelete",
+   "type": "object"
+  },
+  "ManageRunResult": {
+   "additionalProperties": true,
+   "properties": {
+    "runId": {
+     "title": "Runid",
+     "type": "string"
+    },
+    "objectId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Objectid"
+    },
+    "version": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Version"
+    },
+    "commonCodeDiff": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Commoncodediff"
+    },
+    "extraFiles": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Extrafiles"
+    },
+    "nonTextFiles": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nontextfiles"
+    },
+    "projectDigest": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Projectdigest"
+    },
+    "op": {
+     "enum": [
+      "cancel",
+      "annotate",
+      "apply",
+      "save_shock",
+      "delete"
+     ],
+     "title": "Op",
+     "type": "string"
+    }
+   },
+   "required": [
+    "runId",
+    "op"
+   ],
+   "title": "ManageRunResult",
+   "type": "object"
+  },
+  "ManageRunSaveShock": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "save_shock",
+     "title": "Op",
+     "type": "string"
+    },
+    "runId": {
+     "minLength": 1,
+     "title": "Runid",
+     "type": "string"
+    },
+    "shockTarget": {
+     "minLength": 1,
+     "title": "Shocktarget",
+     "type": "string"
+    },
+    "shockPct": {
+     "title": "Shockpct",
+     "type": "number"
+    }
+   },
+   "required": [
+    "op",
+    "runId",
+    "shockTarget",
+    "shockPct"
+   ],
+   "title": "ManageRunSaveShock",
+   "type": "object"
+  },
+  "ObjectChangedEvent": {
+   "additionalProperties": true,
+   "properties": {
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "allocation",
+      "strategy",
+      "notebook",
+      "folder"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "version": {
+     "default": 0,
+     "title": "Version",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "objectId",
+    "kind",
+    "workspaceId"
+   ],
+   "title": "ObjectChangedEvent",
+   "type": "object"
+  },
+  "ObjectDeleted": {
+   "additionalProperties": true,
+   "properties": {
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "allocation",
+      "strategy",
+      "notebook"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "deleted": {
+     "default": true,
+     "title": "Deleted",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "objectId",
+    "kind"
+   ],
+   "title": "ObjectDeleted",
+   "type": "object"
+  },
+  "ObjectReadResult": {
+   "additionalProperties": true,
+   "properties": {
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    },
+    "version": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Version"
+    },
+    "projectDigest": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Projectdigest"
+    },
+    "part": {
+     "title": "Part",
+     "type": "string"
+    }
+   },
+   "required": [
+    "objectId",
+    "part"
+   ],
+   "title": "ObjectReadResult",
+   "type": "object"
+  },
+  "ObjectRunChangedEvent": {
+   "additionalProperties": true,
+   "properties": {
+    "runId": {
+     "title": "Runid",
+     "type": "string"
+    },
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    },
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "state": {
+     "title": "State",
+     "type": "string"
+    }
+   },
+   "required": [
+    "runId",
+    "objectId",
+    "workspaceId",
+    "state"
+   ],
+   "title": "ObjectRunChangedEvent",
+   "type": "object"
+  },
+  "ObjectSummary": {
+   "additionalProperties": true,
+   "properties": {
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    },
+    "projectDigest": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Projectdigest"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "allocation",
+      "strategy",
+      "notebook"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "folder": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Folder"
+    },
+    "mode": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Mode"
+    },
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "version": {
+     "default": 1,
+     "title": "Version",
+     "type": "integer"
+    },
+    "entry": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Entry"
+    },
+    "settings": {
+     "additionalProperties": true,
+     "default": {},
+     "title": "Settings",
+     "type": "object"
+    },
+    "libraryInputs": {
+     "additionalProperties": true,
+     "default": {},
+     "title": "Libraryinputs",
+     "type": "object"
+    },
+    "refs": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Refs",
+     "type": "array"
+    },
+    "codeErrors": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Codeerrors",
+     "type": "array"
+    },
+    "representativeRun": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/RunBrief"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "latestRun": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/RunBrief"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "createdAt": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Createdat"
+    },
+    "updatedAt": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Updatedat"
+    }
+   },
+   "required": [
+    "objectId",
+    "kind",
+    "name",
+    "workspaceId"
+   ],
+   "title": "ObjectSummary",
+   "type": "object"
+  },
+  "ObjectUpdated": {
+   "additionalProperties": true,
+   "properties": {
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    },
+    "projectDigest": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Projectdigest"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "allocation",
+      "strategy",
+      "notebook"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "folder": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Folder"
+    },
+    "mode": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Mode"
+    },
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "version": {
+     "default": 1,
+     "title": "Version",
+     "type": "integer"
+    },
+    "entry": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Entry"
+    },
+    "settings": {
+     "additionalProperties": true,
+     "default": {},
+     "title": "Settings",
+     "type": "object"
+    },
+    "libraryInputs": {
+     "additionalProperties": true,
+     "default": {},
+     "title": "Libraryinputs",
+     "type": "object"
+    },
+    "refs": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Refs",
+     "type": "array"
+    },
+    "codeErrors": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Codeerrors",
+     "type": "array"
+    },
+    "representativeRun": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/RunBrief"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "latestRun": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/RunBrief"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "createdAt": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Createdat"
+    },
+    "updatedAt": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Updatedat"
+    },
+    "changed": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Changed",
+     "type": "array"
+    }
+   },
+   "required": [
+    "objectId",
+    "kind",
+    "name",
+    "workspaceId"
+   ],
+   "title": "ObjectUpdated",
+   "type": "object"
+  },
+  "Objects": {
+   "additionalProperties": true,
+   "properties": {
+    "items": {
+     "items": {
+      "$ref": "#/$defs/ObjectSummary"
+     },
+     "title": "Items",
+     "type": "array"
+    },
+    "folders": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Folders",
+     "type": "array"
+    },
+    "counts": {
+     "additionalProperties": {
+      "type": "integer"
+     },
+     "default": {},
+     "title": "Counts",
+     "type": "object"
+    },
+    "total": {
+     "title": "Total",
+     "type": "integer"
+    },
+    "nextCursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nextcursor"
+    }
+   },
+   "required": [
+    "items",
+    "total"
+   ],
+   "title": "Objects",
+   "type": "object"
+  },
+  "OpenTarget": {
+   "additionalProperties": false,
+   "properties": {
+    "module": {
+     "title": "Module",
+     "type": "string"
+    },
+    "panelType": {
+     "title": "Paneltype",
+     "type": "string"
+    },
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "module",
+    "panelType",
+    "objectId"
+   ],
+   "title": "OpenTarget",
+   "type": "object"
+  },
+  "PackagesChangedEvent": {
+   "additionalProperties": true,
+   "properties": {
+    "state": {
+     "enum": [
+      "completed",
+      "failed",
+      "cancelled"
+     ],
+     "title": "State",
+     "type": "string"
+    },
+    "mode": {
+     "enum": [
+      "host",
+      "overlay"
+     ],
+     "title": "Mode",
+     "type": "string"
+    },
+    "packages": {
+     "default": [],
+     "items": {
+      "type": "string"
+     },
+     "title": "Packages",
+     "type": "array"
+    }
+   },
+   "required": [
+    "state",
+    "mode"
+   ],
+   "title": "PackagesChangedEvent",
+   "type": "object"
+  },
+  "PackagesStatusResult": {
+   "additionalProperties": true,
+   "properties": {
+    "pythonVersion": {
+     "title": "Pythonversion",
+     "type": "string"
+    },
+    "mode": {
+     "enum": [
+      "host",
+      "overlay"
+     ],
+     "title": "Mode",
+     "type": "string"
+    },
+    "interpreterPath": {
+     "title": "Interpreterpath",
+     "type": "string"
+    },
+    "environmentPath": {
+     "title": "Environmentpath",
+     "type": "string"
+    },
+    "requirementsPath": {
+     "title": "Requirementspath",
+     "type": "string"
+    },
+    "requested": {
+     "default": [],
+     "items": {
+      "type": "string"
+     },
+     "title": "Requested",
+     "type": "array"
+    },
+    "installed": {
+     "default": [],
+     "items": {
+      "type": "string"
+     },
+     "title": "Installed",
+     "type": "array"
+    },
+    "installing": {
+     "default": false,
+     "title": "Installing",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "pythonVersion",
+    "mode",
+    "interpreterPath",
+    "environmentPath",
+    "requirementsPath"
+   ],
+   "title": "PackagesStatusResult",
+   "type": "object"
+  },
+  "PreviewSnapshotImport": {
+   "additionalProperties": false,
+   "properties": {
+    "cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cursor"
+    },
+    "previewId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Previewid"
+    },
+    "limit": {
+     "default": 50,
+     "maximum": 200,
+     "minimum": 1,
+     "title": "Limit",
+     "type": "integer"
+    },
+    "filePath": {
+     "minLength": 1,
+     "title": "Filepath",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "strategy_returns"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "columns": {
+     "$ref": "#/$defs/ImportColumns"
+    },
+    "marketHint": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Markethint"
+    },
+    "timingRule": {
+     "anyOf": [
+      {
+       "enum": [
+        "closeAt",
+        "openAt"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Timingrule"
+    },
+    "nonTradingDay": {
+     "default": "previous_close",
+     "enum": [
+      "previous_close",
+      "error"
+     ],
+     "title": "Nontradingday",
+     "type": "string"
+    },
+    "timezone": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Timezone"
+    },
+    "currency": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Currency"
+    },
+    "calendarId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Calendarid"
+    },
+    "netOfCost": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Netofcost"
+    }
+   },
+   "required": [
+    "filePath",
+    "kind",
+    "columns"
+   ],
+   "title": "PreviewSnapshotImport",
+   "type": "object"
+  },
+  "PublishFromFile": {
+   "additionalProperties": false,
+   "properties": {
+    "requestId": {
+     "anyOf": [
+      {
+       "maxLength": 128,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Requestid"
+    },
+    "source": {
+     "const": "from_import",
+     "title": "Source",
+     "type": "string"
+    },
+    "filePath": {
+     "minLength": 1,
+     "title": "Filepath",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "strategy_returns"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "columns": {
+     "$ref": "#/$defs/ImportColumns"
+    },
+    "marketHint": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Markethint"
+    },
+    "timingRule": {
+     "anyOf": [
+      {
+       "enum": [
+        "closeAt",
+        "openAt"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Timingrule"
+    },
+    "nonTradingDay": {
+     "default": "previous_close",
+     "enum": [
+      "previous_close",
+      "error"
+     ],
+     "title": "Nontradingday",
+     "type": "string"
+    },
+    "timezone": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Timezone"
+    },
+    "currency": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Currency"
+    },
+    "calendarId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Calendarid"
+    },
+    "netOfCost": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Netofcost"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "itemId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Itemid"
+    },
+    "onUnmatched": {
+     "default": "error",
+     "enum": [
+      "error",
+      "skip"
+     ],
+     "title": "Onunmatched",
+     "type": "string"
+    },
+    "resolutions": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Resolutions"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    }
+   },
+   "required": [
+    "source",
+    "filePath",
+    "kind",
+    "columns"
+   ],
+   "title": "PublishFromFile",
+   "type": "object"
+  },
+  "PublishFromPreview": {
+   "additionalProperties": false,
+   "properties": {
+    "requestId": {
+     "anyOf": [
+      {
+       "maxLength": 128,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Requestid"
+    },
+    "source": {
+     "const": "from_import",
+     "title": "Source",
+     "type": "string"
+    },
+    "previewId": {
+     "minLength": 1,
+     "title": "Previewid",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "itemId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Itemid"
+    },
+    "resolutions": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Resolutions"
+    },
+    "skipUnmatched": {
+     "default": false,
+     "title": "Skipunmatched",
+     "type": "boolean"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    }
+   },
+   "required": [
+    "source",
+    "previewId"
+   ],
+   "title": "PublishFromPreview",
+   "type": "object"
+  },
+  "PublishFromRun": {
+   "additionalProperties": false,
+   "properties": {
+    "requestId": {
+     "anyOf": [
+      {
+       "maxLength": 128,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Requestid"
+    },
+    "cell": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cell"
+    },
+    "source": {
+     "const": "from_run",
+     "title": "Source",
+     "type": "string"
+    },
+    "runId": {
+     "minLength": 1,
+     "title": "Runid",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "itemId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Itemid"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    }
+   },
+   "required": [
+    "source",
+    "runId"
+   ],
+   "title": "PublishFromRun",
+   "type": "object"
+  },
+  "PublishRerun": {
+   "additionalProperties": false,
+   "properties": {
+    "requestId": {
+     "anyOf": [
+      {
+       "maxLength": 128,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Requestid"
+    },
+    "source": {
+     "const": "rerun",
+     "title": "Source",
+     "type": "string"
+    },
+    "itemId": {
+     "minLength": 1,
+     "title": "Itemid",
+     "type": "string"
+    },
+    "baseVersionId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Baseversionid"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    }
+   },
+   "required": [
+    "source",
+    "itemId"
+   ],
+   "title": "PublishRerun",
+   "type": "object"
+  },
+  "PublishSnapshotResult": {
+   "additionalProperties": true,
+   "properties": {
+    "baseVersionId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Baseversionid"
+    },
+    "sourceRunId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sourcerunid"
+    },
+    "canRerun": {
+     "title": "Canrerun",
+     "type": "boolean"
+    },
+    "rerunReason": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Rerunreason"
+    },
+    "start": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Start"
+    },
+    "end": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "End"
+    },
+    "skippedRows": {
+     "default": 0,
+     "title": "Skippedrows",
+     "type": "integer"
+    },
+    "runId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Runid"
+    },
+    "itemId": {
+     "title": "Itemid",
+     "type": "string"
+    },
+    "versionId": {
+     "title": "Versionid",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "strategy_returns",
+      "allocation"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "version": {
+     "title": "Version",
+     "type": "integer"
+    },
+    "rowCount": {
+     "title": "Rowcount",
+     "type": "integer"
+    },
+    "publishedAt": {
+     "title": "Publishedat",
+     "type": "integer"
+    },
+    "summary": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Summary"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "canRerun",
+    "itemId",
+    "versionId",
+    "name",
+    "kind",
+    "version",
+    "rowCount",
+    "publishedAt"
+   ],
+   "title": "PublishSnapshotResult",
+   "type": "object"
+  },
+  "ReadLibrary": {
+   "additionalProperties": false,
+   "properties": {
+    "itemId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Itemid"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "versionId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Versionid"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "enum": [
+        "signal",
+        "strategy_returns",
+        "allocation"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Kind"
+    },
+    "query": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Query"
+    },
+    "compareTo": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Compareto"
+    },
+    "part": {
+     "default": "summary",
+     "enum": [
+      "summary",
+      "refs",
+      "delete_impact",
+      "source",
+      "report",
+      "file",
+      "table"
+     ],
+     "title": "Part",
+     "type": "string"
+    },
+    "fileName": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Filename"
+    },
+    "table": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Table"
+    },
+    "format": {
+     "default": "rows",
+     "enum": [
+      "rows",
+      "file"
+     ],
+     "title": "Format",
+     "type": "string"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cursor"
+    },
+    "limit": {
+     "default": 25,
+     "maximum": 200,
+     "minimum": 1,
+     "title": "Limit",
+     "type": "integer"
+    }
+   },
+   "title": "ReadLibrary",
+   "type": "object"
+  },
+  "ReadLibraryValues": {
+   "additionalProperties": false,
+   "properties": {
+    "versionId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Versionid"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "version": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Version"
+    },
+    "start": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Start"
+    },
+    "end": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "End"
+    },
+    "asOf": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Asof"
+    },
+    "date": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Date"
+    },
+    "order": {
+     "anyOf": [
+      {
+       "enum": [
+        "top",
+        "bottom",
+        "missing"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Order"
+    },
+    "symbols": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbols"
+    },
+    "field": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Field"
+    },
+    "format": {
+     "default": "rows",
+     "enum": [
+      "rows",
+      "file"
+     ],
+     "title": "Format",
+     "type": "string"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cursor"
+    },
+    "limit": {
+     "default": 50,
+     "maximum": 500,
+     "minimum": 1,
+     "title": "Limit",
+     "type": "integer"
+    }
+   },
+   "title": "ReadLibraryValues",
+   "type": "object"
+  },
+  "ReadObject": {
+   "additionalProperties": false,
+   "properties": {
+    "objectId": {
+     "minLength": 1,
+     "title": "Objectid",
+     "type": "string"
+    },
+    "part": {
+     "default": "summary",
+     "enum": [
+      "summary",
+      "options",
+      "code",
+      "notebook",
+      "data_defaults",
+      "kernel"
+     ],
+     "title": "Part",
+     "type": "string"
+    },
+    "variableName": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Variablename"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cursor"
+    },
+    "limit": {
+     "default": 25,
+     "maximum": 200,
+     "minimum": 1,
+     "title": "Limit",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "objectId"
+   ],
+   "title": "ReadObject",
+   "type": "object"
+  },
+  "ReadResources": {
+   "additionalProperties": false,
+   "properties": {
+    "part": {
+     "enum": [
+      "presets",
+      "common_code",
+      "packages",
+      "research_lists"
+     ],
+     "title": "Part",
+     "type": "string"
+    },
+    "listId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Listid"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cursor"
+    },
+    "limit": {
+     "default": 25,
+     "maximum": 200,
+     "minimum": 1,
+     "title": "Limit",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "part"
+   ],
+   "title": "ReadResources",
+   "type": "object"
+  },
+  "ReadRun": {
+   "additionalProperties": false,
+   "properties": {
+    "runId": {
+     "minLength": 1,
+     "title": "Runid",
+     "type": "string"
+    },
+    "part": {
+     "default": "summary",
+     "title": "Part",
+     "type": "string"
+    },
+    "cell": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cell"
+    },
+    "compareTo": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Compareto"
+    },
+    "chartAdjustment": {
+     "anyOf": [
+      {
+       "enum": [
+        "raw",
+        "split",
+        "split_dividend"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Chartadjustment"
+    },
+    "instrumentId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Instrumentid"
+    },
+    "around": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Around"
+    },
+    "includeInstruments": {
+     "default": false,
+     "title": "Includeinstruments",
+     "type": "boolean"
+    },
+    "simulations": {
+     "anyOf": [
+      {
+       "maximum": 10000,
+       "minimum": 10,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Simulations"
+    },
+    "seed": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Seed"
+    },
+    "costMultiples": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Costmultiples"
+    },
+    "shockTarget": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Shocktarget"
+    },
+    "shockPct": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Shockpct"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cursor"
+    }
+   },
+   "required": [
+    "runId"
+   ],
+   "title": "ReadRun",
+   "type": "object"
+  },
+  "ReadRunTable": {
+   "additionalProperties": false,
+   "properties": {
+    "runId": {
+     "minLength": 1,
+     "title": "Runid",
+     "type": "string"
+    },
+    "table": {
+     "minLength": 1,
+     "title": "Table",
+     "type": "string"
+    },
+    "cell": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cell"
+    },
+    "start": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Start"
+    },
+    "end": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "End"
+    },
+    "date": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Date"
+    },
+    "filter": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Filter"
+    },
+    "format": {
+     "default": "rows",
+     "enum": [
+      "rows",
+      "file"
+     ],
+     "title": "Format",
+     "type": "string"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cursor"
+    },
+    "limit": {
+     "default": 50,
+     "maximum": 500,
+     "minimum": 1,
+     "title": "Limit",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "runId",
+    "table"
+   ],
+   "title": "ReadRunTable",
+   "type": "object"
+  },
+  "ResearchCompletedEvent": {
+   "additionalProperties": true,
+   "properties": {
+    "runId": {
+     "title": "Runid",
+     "type": "string"
+    },
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    },
+    "state": {
+     "enum": [
+      "completed",
+      "failed",
+      "cancelled",
+      "interrupted"
+     ],
+     "title": "State",
+     "type": "string"
+    }
+   },
+   "required": [
+    "runId",
+    "objectId",
+    "state"
+   ],
+   "title": "ResearchCompletedEvent",
+   "type": "object"
+  },
+  "ResearchFact": {
+   "additionalProperties": true,
+   "properties": {
+    "eventId": {
+     "title": "Eventid",
+     "type": "string"
+    },
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "type": {
+     "title": "Type",
+     "type": "string"
+    },
+    "occurredAt": {
+     "title": "Occurredat",
+     "type": "string"
+    },
+    "observedAt": {
+     "title": "Observedat",
+     "type": "string"
+    },
+    "object": {
+     "additionalProperties": true,
+     "title": "Object",
+     "type": "object"
+    },
+    "payload": {
+     "additionalProperties": true,
+     "title": "Payload",
+     "type": "object"
+    },
+    "correlationId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Correlationid"
+    }
+   },
+   "required": [
+    "eventId",
+    "workspaceId",
+    "type",
+    "occurredAt",
+    "observedAt",
+    "object",
+    "payload"
+   ],
+   "title": "ResearchFact",
+   "type": "object"
+  },
+  "ResearchListResult": {
+   "additionalProperties": true,
+   "properties": {
+    "id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Id"
+    },
+    "listId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Listid"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "deleted": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Deleted"
+    }
+   },
+   "title": "ResearchListResult",
+   "type": "object"
+  },
+  "ResearchListsChangedEvent": {
+   "additionalProperties": true,
+   "properties": {
+    "listId": {
+     "title": "Listid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "listId"
+   ],
+   "title": "ResearchListsChangedEvent",
+   "type": "object"
+  },
+  "ResourcesResult": {
+   "additionalProperties": true,
+   "properties": {
+    "part": {
+     "enum": [
+      "presets",
+      "common_code",
+      "packages",
+      "research_lists"
+     ],
+     "title": "Part",
+     "type": "string"
+    }
+   },
+   "required": [
+    "part"
+   ],
+   "title": "ResourcesResult",
+   "type": "object"
+  },
+  "RunBrief": {
+   "additionalProperties": true,
+   "properties": {
+    "runId": {
+     "title": "Runid",
+     "type": "string"
+    },
+    "number": {
+     "title": "Number",
+     "type": "integer"
+    },
+    "runKind": {
+     "title": "Runkind",
+     "type": "string"
+    },
+    "state": {
+     "title": "State",
+     "type": "string"
+    },
+    "numbers": {
+     "additionalProperties": true,
+     "default": {},
+     "title": "Numbers",
+     "type": "object"
+    },
+    "createdAt": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Createdat"
+    },
+    "starred": {
+     "default": false,
+     "title": "Starred",
+     "type": "boolean"
+    },
+    "lookaheadBadge": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Lookaheadbadge"
+    }
+   },
+   "required": [
+    "runId",
+    "number",
+    "runKind",
+    "state"
+   ],
+   "title": "RunBrief",
+   "type": "object"
+  },
+  "RunCell": {
+   "additionalProperties": false,
+   "properties": {
+    "objectId": {
+     "minLength": 1,
+     "title": "Objectid",
+     "type": "string"
+    },
+    "cellId": {
+     "minLength": 1,
+     "title": "Cellid",
+     "type": "string"
+    },
+    "timeoutSeconds": {
+     "anyOf": [
+      {
+       "maximum": 3600,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Timeoutseconds"
+    }
+   },
+   "required": [
+    "objectId",
+    "cellId"
+   ],
+   "title": "RunCell",
+   "type": "object"
+  },
+  "RunChartLayer": {
+   "additionalProperties": true,
+   "properties": {
+    "instrumentId": {
+     "title": "Instrumentid",
+     "type": "string"
+    },
+    "adjustment": {
+     "enum": [
+      "raw",
+      "split",
+      "split_dividend"
+     ],
+     "title": "Adjustment",
+     "type": "string"
+    },
+    "adjustmentNormalized": {
+     "default": false,
+     "title": "Adjustmentnormalized",
+     "type": "boolean"
+    },
+    "adjustmentNote": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Adjustmentnote"
+    },
+    "layer": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/FileRef"
+      },
+      {
+       "additionalProperties": true,
+       "type": "object"
+      }
+     ],
+     "title": "Layer"
+    },
+    "instrumentCount": {
+     "default": 0,
+     "title": "Instrumentcount",
+     "type": "integer"
+    },
+    "nextCursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nextcursor"
+    },
+    "window": {
+     "$ref": "#/$defs/LayerWindow"
+    },
+    "truncated": {
+     "default": false,
+     "title": "Truncated",
+     "type": "boolean"
+    },
+    "instruments": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/LayerContributor"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Instruments"
+    },
+    "attribution": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/LayerAttribution"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "instrumentId",
+    "adjustment",
+    "layer",
+    "window"
+   ],
+   "title": "RunChartLayer",
+   "type": "object"
+  },
+  "RunChartSection": {
+   "additionalProperties": true,
+   "properties": {
+    "runId": {
+     "title": "Runid",
+     "type": "string"
+    },
+    "part": {
+     "const": "chartLayer",
+     "default": "chartLayer",
+     "title": "Part",
+     "type": "string"
+    },
+    "data": {
+     "$ref": "#/$defs/RunChartLayer"
+    }
+   },
+   "required": [
+    "runId",
+    "data"
+   ],
+   "title": "RunChartSection",
+   "type": "object"
+  },
+  "RunListItem": {
+   "additionalProperties": true,
+   "properties": {
+    "runId": {
+     "title": "Runid",
+     "type": "string"
+    },
+    "number": {
+     "title": "Number",
+     "type": "integer"
+    },
+    "runKind": {
+     "title": "Runkind",
+     "type": "string"
+    },
+    "state": {
+     "title": "State",
+     "type": "string"
+    },
+    "numbers": {
+     "additionalProperties": true,
+     "default": {},
+     "title": "Numbers",
+     "type": "object"
+    },
+    "tested": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Tested"
+    },
+    "lookaheadBadge": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Lookaheadbadge"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    },
+    "starred": {
+     "default": false,
+     "title": "Starred",
+     "type": "boolean"
+    },
+    "publishedVersions": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Publishedversions",
+     "type": "array"
+    }
+   },
+   "required": [
+    "runId",
+    "number",
+    "runKind",
+    "state"
+   ],
+   "title": "RunListItem",
+   "type": "object"
+  },
+  "RunPartSection": {
+   "additionalProperties": true,
+   "properties": {
+    "runId": {
+     "title": "Runid",
+     "type": "string"
+    },
+    "part": {
+     "title": "Part",
+     "type": "string"
+    },
+    "data": {
+     "default": null,
+     "title": "Data"
+    }
+   },
+   "required": [
+    "runId",
+    "part"
+   ],
+   "title": "RunPartSection",
+   "type": "object"
+  },
+  "RunSummary": {
+   "additionalProperties": true,
+   "properties": {
+    "runId": {
+     "title": "Runid",
+     "type": "string"
+    },
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "editableObjectId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Editableobjectid"
+    },
+    "executionId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Executionid"
+    },
+    "objectVersion": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Objectversion"
+    },
+    "startedAt": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Startedat"
+    },
+    "endedAt": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Endedat"
+    },
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    },
+    "objectKind": {
+     "enum": [
+      "signal",
+      "allocation",
+      "strategy",
+      "notebook"
+     ],
+     "title": "Objectkind",
+     "type": "string"
+    },
+    "number": {
+     "title": "Number",
+     "type": "integer"
+    },
+    "runKind": {
+     "title": "Runkind",
+     "type": "string"
+    },
+    "state": {
+     "title": "State",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "freezeId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Freezeid"
+    },
+    "untilLatest": {
+     "default": true,
+     "title": "Untillatest",
+     "type": "boolean"
+    },
+    "resolvedUntil": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Resolveduntil"
+    },
+    "metrics": {
+     "additionalProperties": true,
+     "default": {},
+     "title": "Metrics",
+     "type": "object"
+    },
+    "tested": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Tested"
+    },
+    "symbols": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbols"
+    },
+    "warnings": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Warnings",
+     "type": "array"
+    },
+    "lookaheadBadge": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Lookaheadbadge"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    },
+    "starred": {
+     "default": false,
+     "title": "Starred",
+     "type": "boolean"
+    },
+    "publishedVersions": {
+     "default": [],
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Publishedversions",
+     "type": "array"
+    },
+    "reportBuilt": {
+     "default": true,
+     "title": "Reportbuilt",
+     "type": "boolean"
+    },
+    "summary": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Summary"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "runId",
+    "workspaceId",
+    "editableObjectId",
+    "objectId",
+    "objectKind",
+    "number",
+    "runKind",
+    "state"
+   ],
+   "title": "RunSummary",
+   "type": "object"
+  },
+  "RunsPage": {
+   "additionalProperties": true,
+   "properties": {
+    "items": {
+     "items": {
+      "$ref": "#/$defs/RunListItem"
+     },
+     "title": "Items",
+     "type": "array"
+    },
+    "total": {
+     "title": "Total",
+     "type": "integer"
+    },
+    "nextCursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nextcursor"
+    }
+   },
+   "required": [
+    "items",
+    "total"
+   ],
+   "title": "RunsPage",
+   "type": "object"
+  },
+  "StartNotebookBacktest": {
+   "additionalProperties": false,
+   "properties": {
+    "mode": {
+     "const": "notebook_backtest",
+     "title": "Mode",
+     "type": "string"
+    },
+    "strategy": {
+     "minLength": 1,
+     "title": "Strategy",
+     "type": "string"
+    },
+    "params": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Params"
+    },
+    "tempSignal": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/TempSignalSpec"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "mode",
+    "strategy"
+   ],
+   "title": "StartNotebookBacktest",
+   "type": "object"
+  },
+  "StartSingleRun": {
+   "additionalProperties": false,
+   "properties": {
+    "mode": {
+     "const": "single",
+     "default": "single",
+     "title": "Mode",
+     "type": "string"
+    },
+    "objectId": {
+     "minLength": 1,
+     "title": "Objectid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "objectId"
+   ],
+   "title": "StartSingleRun",
+   "type": "object"
+  },
+  "StartSweepRun": {
+   "additionalProperties": false,
+   "properties": {
+    "mode": {
+     "const": "sweep",
+     "title": "Mode",
+     "type": "string"
+    },
+    "objectId": {
+     "minLength": 1,
+     "title": "Objectid",
+     "type": "string"
+    },
+    "axes": {
+     "items": {
+      "$ref": "#/$defs/Axis"
+     },
+     "minItems": 1,
+     "title": "Axes",
+     "type": "array"
+    },
+    "metric": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Metric"
+    },
+    "ofRunId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Ofrunid"
+    }
+   },
+   "required": [
+    "mode",
+    "objectId",
+    "axes"
+   ],
+   "title": "StartSweepRun",
+   "type": "object"
+  },
+  "StartWalkForwardRun": {
+   "additionalProperties": false,
+   "properties": {
+    "mode": {
+     "const": "walk_forward",
+     "title": "Mode",
+     "type": "string"
+    },
+    "objectId": {
+     "minLength": 1,
+     "title": "Objectid",
+     "type": "string"
+    },
+    "axes": {
+     "items": {
+      "$ref": "#/$defs/Axis"
+     },
+     "minItems": 1,
+     "title": "Axes",
+     "type": "array"
+    },
+    "windowType": {
+     "enum": [
+      "anchored",
+      "rolling"
+     ],
+     "title": "Windowtype",
+     "type": "string"
+    },
+    "unit": {
+     "default": "month",
+     "enum": [
+      "day",
+      "week",
+      "month"
+     ],
+     "title": "Unit",
+     "type": "string"
+    },
+    "trainLength": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Trainlength"
+    },
+    "testLength": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Testlength"
+    },
+    "trainMonths": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Trainmonths"
+    },
+    "testMonths": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Testmonths"
+    },
+    "warmupBars": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Warmupbars"
+    },
+    "pickBy": {
+     "default": "sharpe",
+     "enum": [
+      "sharpe",
+      "cagr",
+      "calmar"
+     ],
+     "title": "Pickby",
+     "type": "string"
+    }
+   },
+   "required": [
+    "mode",
+    "objectId",
+    "axes",
+    "windowType"
+   ],
+   "title": "StartWalkForwardRun",
+   "type": "object"
+  },
+  "Summary": {
+   "additionalProperties": false,
+   "properties": {
+    "title": {
+     "title": "Title",
+     "type": "string"
+    },
+    "subtitle": {
+     "title": "Subtitle",
+     "type": "string"
+    },
+    "openTarget": {
+     "$ref": "#/$defs/OpenTarget"
+    },
+    "keyNumbers": {
+     "items": {
+      "$ref": "#/$defs/KeyNumber"
+     },
+     "title": "Keynumbers",
+     "type": "array"
+    }
+   },
+   "required": [
+    "title",
+    "subtitle",
+    "openTarget",
+    "keyNumbers"
+   ],
+   "title": "Summary",
+   "type": "object",
+   "x-talyx-vocabulary": "https://talyx.local/vocab/v2#/$defs/Summary"
+  },
+  "Symbol": {
+   "description": "Market instrument spelling accepted by public actions: AAPL, 600519.SH, 0700.HK, US:DASH, USDCNY=X, binance:BTC/USDT, okx:BTC/USDT:USDT, or the instrumentId for a delisted or reassigned code.",
+   "maxLength": 256,
+   "minLength": 1,
+   "title": "Symbol",
+   "type": "string"
+  },
+  "TableColumn": {
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "unit": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Unit"
+    }
+   },
+   "required": [
+    "name",
+    "unit"
+   ],
+   "title": "TableColumn",
+   "type": "object"
+  },
+  "TableFile": {
+   "additionalProperties": false,
+   "properties": {
+    "file": {
+     "$ref": "#/$defs/FileRef"
+    },
+    "columns": {
+     "items": {
+      "$ref": "#/$defs/TableColumn"
+     },
+     "title": "Columns",
+     "type": "array"
+    },
+    "total": {
+     "minimum": 0,
+     "title": "Total",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "file",
+    "columns",
+    "total"
+   ],
+   "title": "TableFile",
+   "type": "object"
+  },
+  "TablePage": {
+   "additionalProperties": false,
+   "properties": {
+    "columns": {
+     "items": {
+      "$ref": "#/$defs/TableColumn"
+     },
+     "title": "Columns",
+     "type": "array"
+    },
+    "rows": {
+     "items": {
+      "items": {},
+      "type": "array"
+     },
+     "title": "Rows",
+     "type": "array"
+    },
+    "total": {
+     "minimum": 0,
+     "title": "Total",
+     "type": "integer"
+    },
+    "nextCursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Nextcursor"
+    }
+   },
+   "required": [
+    "columns",
+    "rows",
+    "total",
+    "nextCursor"
+   ],
+   "title": "TablePage",
+   "type": "object"
+  },
+  "TaskState": {
+   "enum": [
+    "running",
+    "completed",
+    "failed",
+    "cancelled",
+    "interrupted"
+   ],
+   "title": "TaskState",
+   "type": "string"
+  },
+  "TempSignalSpec": {
+   "additionalProperties": false,
+   "properties": {
+    "param": {
+     "minLength": 1,
+     "title": "Param",
+     "type": "string"
+    },
+    "path": {
+     "minLength": 1,
+     "title": "Path",
+     "type": "string"
+    },
+    "timingRule": {
+     "anyOf": [
+      {
+       "enum": [
+        "closeAt",
+        "openAt"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Timingrule"
+    },
+    "availableAtCol": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Availableatcol"
+    }
+   },
+   "required": [
+    "param",
+    "path"
+   ],
+   "title": "TempSignalSpec",
+   "type": "object"
+  },
+  "UpdateObject": {
+   "additionalProperties": false,
+   "properties": {
+    "objectId": {
+     "minLength": 1,
+     "title": "Objectid",
+     "type": "string"
+    },
+    "expectedVersion": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Expectedversion"
+    },
+    "expectedProjectDigest": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Expectedprojectdigest"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "folder": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Folder"
+    },
+    "mode": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Mode"
+    },
+    "formula": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Formula"
+    },
+    "code": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Code"
+    },
+    "universeCode": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Universecode"
+    },
+    "writeAsCode": {
+     "default": false,
+     "title": "Writeascode",
+     "type": "boolean"
+    },
+    "data": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Data"
+    },
+    "params": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Params"
+    },
+    "run": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Run"
+    },
+    "libraryInputs": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Libraryinputs"
+    }
+   },
+   "required": [
+    "objectId"
+   ],
+   "title": "UpdateObject",
+   "type": "object"
+  },
+  "ValidateObject": {
+   "additionalProperties": false,
+   "properties": {
+    "mode": {
+     "enum": [
+      "formula",
+      "code",
+      "universe",
+      "signal_inputs",
+      "sweep",
+      "walk_forward",
+      "notebook_extract"
+     ],
+     "title": "Mode",
+     "type": "string"
+    },
+    "objectId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Objectid"
+    },
+    "formula": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Formula"
+    },
+    "code": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Code"
+    },
+    "axes": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/Axis"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Axes"
+    },
+    "window": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/WalkWindow"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "cells": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cells"
+    },
+    "targetKind": {
+     "anyOf": [
+      {
+       "enum": [
+        "signal",
+        "allocation",
+        "strategy"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Targetkind"
+    }
+   },
+   "required": [
+    "mode"
+   ],
+   "title": "ValidateObject",
+   "type": "object"
+  },
+  "ValidationResult": {
+   "additionalProperties": true,
+   "properties": {
+    "mode": {
+     "title": "Mode",
+     "type": "string"
+    },
+    "valid": {
+     "title": "Valid",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "mode",
+    "valid"
+   ],
+   "title": "ValidationResult",
+   "type": "object"
+  },
+  "WalkWindow": {
+   "additionalProperties": false,
+   "properties": {
+    "windowType": {
+     "default": "rolling",
+     "enum": [
+      "anchored",
+      "rolling"
+     ],
+     "title": "Windowtype",
+     "type": "string"
+    },
+    "unit": {
+     "default": "month",
+     "enum": [
+      "day",
+      "week",
+      "month"
+     ],
+     "title": "Unit",
+     "type": "string"
+    },
+    "trainLength": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Trainlength"
+    },
+    "testLength": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Testlength"
+    },
+    "trainMonths": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Trainmonths"
+    },
+    "testMonths": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Testmonths"
+    },
+    "warmupBars": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Warmupbars"
+    }
+   },
+   "title": "WalkWindow",
+   "type": "object"
+  },
+  "WriteCell": {
+   "additionalProperties": false,
+   "properties": {
+    "expectedVersion": {
+     "minimum": 1,
+     "title": "Expectedversion",
+     "type": "integer"
+    },
+    "expectedProjectDigest": {
+     "minLength": 1,
+     "title": "Expectedprojectdigest",
+     "type": "string"
+    },
+    "objectId": {
+     "minLength": 1,
+     "title": "Objectid",
+     "type": "string"
+    },
+    "op": {
+     "enum": [
+      "add",
+      "replace",
+      "delete",
+      "move"
+     ],
+     "title": "Op",
+     "type": "string"
+    },
+    "cellId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cellid"
+    },
+    "position": {
+     "default": "end",
+     "enum": [
+      "end",
+      "start",
+      "after"
+     ],
+     "title": "Position",
+     "type": "string"
+    },
+    "afterCellId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Aftercellid"
+    },
+    "cellType": {
+     "anyOf": [
+      {
+       "enum": [
+        "code",
+        "markdown"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Celltype"
+    },
+    "source": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Source"
+    }
+   },
+   "required": [
+    "expectedVersion",
+    "expectedProjectDigest",
+    "objectId",
+    "op"
+   ],
+   "title": "WriteCell",
+   "type": "object"
+  },
+  "WriteResearchListCreate": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "create",
+     "title": "Op",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "symbols": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/Symbol"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbols"
+    },
+    "fromWatchlist": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Fromwatchlist"
+    }
+   },
+   "required": [
+    "op"
+   ],
+   "title": "WriteResearchListCreate",
+   "type": "object"
+  },
+  "WriteResearchListDelete": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "delete",
+     "title": "Op",
+     "type": "string"
+    },
+    "listId": {
+     "minLength": 1,
+     "title": "Listid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "listId"
+   ],
+   "title": "WriteResearchListDelete",
+   "type": "object"
+  },
+  "WriteResearchListUpdate": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "update",
+     "title": "Op",
+     "type": "string"
+    },
+    "listId": {
+     "minLength": 1,
+     "title": "Listid",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "symbols": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/Symbol"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbols"
+    },
+    "add": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/Symbol"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Add"
+    },
+    "remove": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/Symbol"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Remove"
+    },
+    "fromWatchlist": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Fromwatchlist"
+    }
+   },
+   "required": [
+    "op",
+    "listId"
+   ],
+   "title": "WriteResearchListUpdate",
+   "type": "object"
+  }
+ },
+ "changes": true,
+ "migration": {
+  "formatVersion": 6,
+  "replacePaths": [
+   "data/work-records.sqlite3",
+   "data/objects",
+   "user/common"
+  ],
+  "preservePaths": [
+   "data/factor-data",
+   "data/factor-engine",
+   "data/kernels",
+   "data/handoff",
+   "data/packages"
+  ],
+  "extraReplacePaths": {
+   "library_snapshots": [
+    "data/library",
+    "data/data-freeze"
+   ]
+  }
+ }
+}

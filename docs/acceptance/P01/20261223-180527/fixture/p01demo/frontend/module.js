@@ -1,0 +1,1 @@
+export function activate(ctx){ctx.panels.provide("main",(el,panel)=>{el.textContent=panel.initialState.message;return {dispose(){el.replaceChildren()}}})}

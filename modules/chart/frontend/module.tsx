@@ -4,6 +4,8 @@ import { t } from "./i18n";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { ModuleContextProvider, TxRoot, TxToastProvider, failure, type Json, type ModuleContext, type PanelRef } from "@talyx/sdk";
+import { isThreeChartPreset, threeChartLayout, type ThreeChartPreset } from "./chart/presetLayout";
+import { watchInstrument } from "./chart/watchInstrument";
 import { post } from "./api";
 import { DEFAULT_FAVORITES, MAX_WORKSPACE_CHARTS, commit, createChart, closeChart, focusChart, newPanelUi, onlyActiveChanged, openChart, opensChart, openOverlay, registerPanelEmptyHandler, setLayout, settleCharts, setUi, store, watchWorkspace, withLayoutDefaults, workspaceChartCount, type Layout } from "./store";
 import { ChartPanel } from "./panel/ChartPanel";
@@ -113,8 +115,34 @@ export function parseTarget(objectId: unknown): { instrumentId: string; timefram
   return result;
 }
 
-function isPanelState(value: Json): value is PanelState & Json {
-  return typeof value === "object" && value !== null && !Array.isArray(value) && value.version === 1;
+export function isPanelState(value: Json): value is PanelState & Json {
+  if (!value || typeof value !== "object" || Array.isArray(value) || value.version !== 1) return false;
+  const { layout, revisions } = value;
+  return !!layout && typeof layout === "object" && !Array.isArray(layout)
+    && Array.isArray(layout.charts) && layout.charts.length > 0
+    && layout.charts.every(id => typeof id === "string" && id.length > 0)
+    && typeof layout.active === "string" && layout.charts.includes(layout.active)
+    && !!revisions && typeof revisions === "object" && !Array.isArray(revisions);
+}
+
+async function newWatch(ctx: ModuleContext, preset: ThreeChartPreset, stopped: () => boolean, picked?: string) {
+  if (workspaceChartCount() + 3 > MAX_WORKSPACE_CHARTS)
+    throw failure("invalid_input", t("Workspace limit is 8 charts. Close a chart in another panel first."));
+  const { instrumentId, focus } = await watchInstrument(ctx, preset.symbol, picked);
+  const ids: string[] = [];
+  try {
+    for (const timeframe of preset.timeframes) {
+      if (stopped()) throw failure("cancelled", t("Opening chart…"));
+      const id = await createChart(ctx, { instrumentId, timeframe });
+      ids.push(id);
+      if (focus) focusChart(id, { at: focus, instrumentId });
+    }
+    if (stopped() || new Set(ids).size !== 3) throw failure("cancelled", t("Opening chart…"));
+    return threeChartLayout([ids[0], ids[1], ids[2]]);
+  } catch (error) {
+    for (const id of ids) if (opensChart(ctx, id)) closeChart(id);
+    throw error;
+  }
 }
 
 function objectTarget(input: Json) {
@@ -122,7 +150,7 @@ function objectTarget(input: Json) {
   return /^(chart|watchlist|alert|screen):(.+)$/.exec(input.objectId);
 }
 
-export async function initialLayout(ctx: ModuleContext): Promise<Layout> {
+export async function initialLayout(ctx: ModuleContext, stopped = () => false): Promise<Layout> {
   const input = ctx.initialState;
   if (isPanelState(input)) {
     // A copied workspace's panels name the original's charts; its own copies stand for them.
@@ -144,6 +172,7 @@ export async function initialLayout(ctx: ModuleContext): Promise<Layout> {
     for (const chartId of layout.charts) openChart(ctx, chartId);
     return layout;
   }
+  if (isThreeChartPreset(input)) return newWatch(ctx, input, stopped);
   const object = objectTarget(input);
   if (object?.[1] === "chart") {
     const chartId = object[2];
@@ -239,14 +268,15 @@ function mountPanel(element: HTMLElement, ctx: ModuleContext) {
     render(<ChartPanel ctx={ctx} panelId={panelId} />);
   };
   // A chart that cannot open leaves the panel its recovery state: retry, symbol search, or network settings.
-  void initialLayout(ctx).then(show, error => {
+  void initialLayout(ctx, () => disposed).then(show, error => {
     if (disposed) return;
     render(<ChartStart ctx={ctx} problem={error instanceof Error ? error.message : String((error as { message?: unknown })?.message ?? error)}
       onRetry={async () => {
-        const layout = await initialLayout(ctx);
+        const layout = await initialLayout(ctx, () => disposed);
         show(layout);
       }}
       onPick={async instrument => {
+        if (isThreeChartPreset(ctx.initialState)) return show(await newWatch(ctx, ctx.initialState, () => disposed, instrument.instrumentId));
         if (workspaceChartCount(panelId) >= MAX_WORKSPACE_CHARTS) {
           throw failure("invalid_input", t("Workspace limit is 8 charts. Close a chart in another panel first."));
         }

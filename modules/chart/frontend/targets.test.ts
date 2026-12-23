@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { parseTarget } from "./module";
+import { isPanelState, parseTarget } from "./module";
 
 describe("Chart target parser", () => {
+  it("only adopts a saved layout, never a preset or a damaged panel", () => {
+    expect(isPanelState({ version: 1, preset: "three-chart", timeframes: ["1m","30m","5m"] })).toBe(false);
+    expect(isPanelState({ version: 1, layout: { charts: ["a"], active: "b" }, revisions: {} })).toBe(false);
+    expect(isPanelState({ version: 1, layout: { charts: ["a"], active: "a" }, revisions: { a: 2 } })).toBe(true);
+  });
   it("parses instrument targets with timeframe, price basis, date (either order), and importId", () => {
     expect(parseTarget("instrument:vi1_abc/1h;basis=mark@2026-03-09")).toEqual({
       instrumentId: "vi1_abc",

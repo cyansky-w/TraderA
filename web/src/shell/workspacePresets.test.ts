@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import chartManifest from "../../../modules/chart/talyx.module.json";
 import { availablePresets, buildPresetWorkspace, presetCatalog } from "./workspacePresets";
 import { composeWorkspace, restoreWorkspace } from "./workspacePersistence";
 
@@ -35,6 +36,15 @@ const makeKernel = () => {
 };
 
 describe("workspace presets", () => {
+  it("passes the real watch preset to one Chart and keeps Market alongside", () => {
+    const kernel = makeKernel();
+    kernel.definitions.get("chart").manifest = chartManifest;
+    const preset = availablePresets(kernel).find(item => item.key === "chart.watch")!;
+    const built = buildPresetWorkspace(preset, kernel, panel => panel.id);
+    expect(built.panels.map(p => p.kind)).toEqual(["module:chart", "module:market"]);
+    expect(built.panels[0].state).toMatchObject({ panelType: "chart.main",
+      state: { preset: "three-chart", timeframes: ["1m", "30m", "5m"] } });
+  });
   it("lists the blank preset first and hides presets that reference unavailable panels", () => {
     const presets = availablePresets(makeKernel());
     expect(presets.map(preset => preset.key)).toEqual(["platform.blank", "chart.watch"]);

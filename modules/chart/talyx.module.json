@@ -22,9 +22,9 @@
   "presets": [{
     "id": "watch",
     "title": "看盘",
-    "description": "图表与行情列表并排，适合看盘和图表分析。",
+    "description": "左侧 1 分钟，右上 30 分钟，右下 5 分钟，品种与十字线联动。",
     "panels": [
-      {"id": "chart", "type": "chart.main"},
+      {"id":"chart","type":"chart.main","state":{"version":1,"preset":"three-chart","symbol":"okx:BTC/USDT","timeframes":["1m","30m","5m"]}},
       {"id": "market", "type": "market.main"}
     ],
     "layout": {

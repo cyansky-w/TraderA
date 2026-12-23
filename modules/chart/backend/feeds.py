@@ -96,6 +96,7 @@ class Feed:
         self.has_more_after = False
         self.limit_reached = False
         self.revision = 0
+        self._local_fallback = False
         self._historical = end is not None or skip_subscribe
         self._reattaching = False
         self.syminfo: dict = {}
@@ -128,6 +129,25 @@ class Feed:
         if self.end is not None:
             await self.load_bounded(self.reach if self.reach is not None else self.start, self.end)
         elif not self.skip_subscribe:
+            if self.instrument.get("calendarId") == "CME":
+                # A fixture has no live tail. A dated window also works after
+                # reopening or changing symbol/interval outside the preset.
+                response = await self.hub.market.client.instruments_terms({"symbols": [self.instrument["instrumentId"]]})
+                terms = response["items"][0].get("futures") or {}
+                if terms.get("sourceId") == "futures_fixture":
+                    from datetime import datetime
+                    end = min(datetime.fromisoformat(terms["expiry"]), datetime.fromisoformat("2025-12-25T00:00:00Z"))
+                    end_ms = int(end.timestamp() * 1000)
+                    page = await self.hub.market.span(self.instrument, self.series, end_ms - 14 * 86400000, end_ms)
+                    await self.replace(page)
+                    self._historical = True
+                    return
+            if self.series.get("timeframe") in ("1m", "5m", "30m") and isinstance(self.hub.market, Market):
+                # Show already stored minute history as the live stream connects.
+                page = await self.hub.market.older(self.instrument, self.series, now_ms(), DEFAULT_WINDOW, fill="none")
+                if page["columns"]["time"]:
+                    await self.replace(page)
+                    self._local_fallback = True
             await self.subscribe()
 
     async def load_bounded(self, start_ms: int | None, end_ms: int) -> None:
@@ -336,6 +356,10 @@ class Feed:
         market = page["columns"]
         # Up to 10,000 rows of decimal text: parsed in a worker thread, not on the Host's event loop.
         columns = await asyncio.to_thread(wire_bars.columns, market)
+        if not columns["time"] and self.columns["time"] and not page.get("forming") and self._local_fallback:
+            return
+        if columns["time"]:
+            self._local_fallback = False
         rev = page.get("revision")
         if rev is not None:
             self.revision = max(self.revision, int(rev))

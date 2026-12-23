@@ -1,4 +1,6 @@
 {
+  "Sample MNQ data unavailable": "MNQ 样例行情不可用",
+  "Choose a symbol with minute bars.": "当前没有可用的分钟行情，请重新选择品种或重试。",
   " · Notional {value}": " · 名义价值 {value}",
   " · Qty {quantity} · Target {target} · Stop {stop}": "· 数量 {quantity} · 目标 {target} · 止损 {stop}",
   " · Quantity unavailable": "· 数量不可用",

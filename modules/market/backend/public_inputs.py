@@ -246,12 +246,15 @@ class Coverage(Page):
 
 
 class Terms(Window, Page):
+    futuresAt: Moment | None = None
     symbols: Symbols | None = None
     series: list[ExactSeries] | None = None
     allowMissingPrices: bool = False
 
     @model_validator(mode="after")
     def one_target(self) -> Self:
+        if self.futuresAt is not None and "T" not in self.futuresAt:
+            raise ValueError(t("Provide a timestamp with a timezone."))
         if bool(self.symbols) == bool(self.series):
             raise ValueError(t("Supply either symbols or series"))
         return self

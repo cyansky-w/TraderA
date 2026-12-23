@@ -313,7 +313,7 @@
    ]
   },
   "instruments.terms": {
-   "description": "Trading terms of each instrument: maker and taker fees, minimum quantity, quantity and price increments,\ncontract multiplier; with start and end, a stock's execution material for those days (sessions, price limits,\nlot rules). series instead of symbols names exact Market series (for modules).",
+   "description": "Trading terms of each instrument: maker and taker fees, minimum quantity, quantity and price increments,\ncontract multiplier; with start and end, a stock's execution material for those days (sessions, price limits,\nlot rules). Optional futuresAt selects the underlying contract at a zoned instant. series instead of symbols names exact Market series (for modules).",
    "effects": [
     "read"
    ],
@@ -325,6 +325,12 @@
     "$ref": "#/$defs/Terms-Output"
    },
    "examples": [
+    {
+     "symbols": [
+      "xcme:MNQ"
+     ],
+     "futuresAt": "2025-12-22T14:30:00Z"
+    },
     {
      "symbols": [
       "binance:BTC/USDT:USDT"
@@ -5281,6 +5287,76 @@
    "title": "FormerCode",
    "type": "object"
   },
+  "FuturesExecutionMaterial": {
+   "additionalProperties": false,
+   "properties": {
+    "continuousSymbol": {
+     "title": "Continuoussymbol",
+     "type": "string"
+    },
+    "contractId": {
+     "title": "Contractid",
+     "type": "string"
+    },
+    "contractInstrumentId": {
+     "title": "Contractinstrumentid",
+     "type": "string"
+    },
+    "multiplier": {
+     "$ref": "#/$defs/Decimal"
+    },
+    "tickSize": {
+     "$ref": "#/$defs/Decimal"
+    },
+    "tickValue": {
+     "$ref": "#/$defs/Decimal"
+    },
+    "feePerSide": {
+     "$ref": "#/$defs/Decimal"
+    },
+    "currency": {
+     "title": "Currency",
+     "type": "string"
+    },
+    "expiry": {
+     "title": "Expiry",
+     "type": "string"
+    },
+    "calendarId": {
+     "title": "Calendarid",
+     "type": "string"
+    },
+    "sourceId": {
+     "title": "Sourceid",
+     "type": "string"
+    },
+    "validFrom": {
+     "title": "Validfrom",
+     "type": "string"
+    },
+    "validUntil": {
+     "title": "Validuntil",
+     "type": "string"
+    }
+   },
+   "required": [
+    "continuousSymbol",
+    "contractId",
+    "contractInstrumentId",
+    "multiplier",
+    "tickSize",
+    "tickValue",
+    "feePerSide",
+    "currency",
+    "expiry",
+    "calendarId",
+    "sourceId",
+    "validFrom",
+    "validUntil"
+   ],
+   "title": "FuturesExecutionMaterial",
+   "type": "object"
+  },
   "Gap": {
    "additionalProperties": false,
    "properties": {
@@ -6144,6 +6220,17 @@
      "anyOf": [
       {
        "$ref": "#/$defs/CfdExecutionMaterial"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "futures": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/FuturesExecutionMaterial"
       },
       {
        "type": "null"
@@ -13198,6 +13285,19 @@
      "default": null,
      "description": "Last day included; none means up to the latest.",
      "title": "End"
+    },
+    "futuresAt": {
+     "anyOf": [
+      {
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,9})?)?(?:Z|[+-]\\d{2}:\\d{2}))?$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Futuresat"
     },
     "symbols": {
      "anyOf": [

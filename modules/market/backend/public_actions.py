@@ -180,6 +180,8 @@ class PublicActions(PublicData):
                 "instruments": [record],
                 "allowMissingPrices": request.get("allowMissingPrices", False),
             }
+            if request.get("futuresAt") is not None:
+                value["futuresAt"] = instant(request["futuresAt"], record["calendarId"])
             if request.get("start") or request.get("end"):
                 if not (request.get("start") and request.get("end")):
                     raise MarketError(

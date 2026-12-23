@@ -1,0 +1,285 @@
+{
+  "version": 1,
+  "referenceAt": "2025-12-22T14:30:00Z",
+  "timezone": "America/Chicago",
+  "rollAt": "2025-12-14T23:00:00Z",
+  "cases": [
+    {
+      "name": "mnq-first",
+      "symbol": "MNQ",
+      "sessionDate": "2025-12-22",
+      "start": "2025-12-22T14:30:00Z",
+      "before": "2025-12-22T14:35:00Z",
+      "timeframe": "1m",
+      "count": 2,
+      "first": "2025-12-22T14:30:00Z",
+      "last": "2025-12-22T14:31:00Z",
+      "gaps": [
+        "14:32:00Z",
+        "14:33:00Z",
+        "14:34:00Z"
+      ],
+      "volume": [
+        6,
+        3
+      ],
+      "close": [
+        21001,
+        21002
+      ],
+      "sessionDates": [
+        "2025-12-22"
+      ]
+    },
+    {
+      "name": "5m",
+      "symbol": "MNQ",
+      "start": "2025-12-22T14:30:00Z",
+      "before": "2025-12-22T14:35:00Z",
+      "timeframe": "5m",
+      "count": 1,
+      "first": "2025-12-22T14:30:00Z",
+      "last": "2025-12-22T14:30:00Z",
+      "volume": [
+        9
+      ],
+      "gaps": [],
+      "sessionDates": [
+        "2025-12-22"
+      ]
+    },
+    {
+      "name": "duplicates",
+      "symbol": "MNQ",
+      "start": "2025-12-22T14:06:00Z",
+      "before": "2025-12-22T14:08:00Z",
+      "timeframe": "1m",
+      "count": 2,
+      "first": "2025-12-22T14:06:00Z",
+      "last": "2025-12-22T14:07:00Z",
+      "volume": [
+        4,
+        2
+      ],
+      "gaps": [],
+      "sessionDates": [
+        "2025-12-22"
+      ]
+    },
+    {
+      "name": "weekend-roll",
+      "symbol": "MNQ",
+      "start": "2025-12-12T21:59:00Z",
+      "before": "2025-12-14T23:01:00Z",
+      "timeframe": "1m",
+      "count": 2,
+      "first": "2025-12-12T21:59:00Z",
+      "last": "2025-12-14T23:00:00Z",
+      "volume": [
+        1,
+        1
+      ],
+      "gaps": [],
+      "sessionDates": [
+        "2025-12-12",
+        "2025-12-15"
+      ]
+    },
+    {
+      "name": "spring",
+      "symbol": "MNQ",
+      "start": "2025-03-07T21:59:00Z",
+      "before": "2025-03-09T22:01:00Z",
+      "timeframe": "1m",
+      "count": 2,
+      "first": "2025-03-07T21:59:00Z",
+      "last": "2025-03-09T22:00:00Z",
+      "volume": [
+        1,
+        1
+      ],
+      "gaps": [],
+      "sessionDates": [
+        "2025-03-07",
+        "2025-03-10"
+      ]
+    },
+    {
+      "name": "fall",
+      "symbol": "MNQ",
+      "start": "2025-10-31T20:59:00Z",
+      "before": "2025-11-02T23:01:00Z",
+      "timeframe": "1m",
+      "count": 2,
+      "first": "2025-10-31T20:59:00Z",
+      "last": "2025-11-02T23:00:00Z",
+      "volume": [
+        1,
+        1
+      ],
+      "gaps": [],
+      "sessionDates": [
+        "2025-10-31",
+        "2025-11-03"
+      ]
+    },
+    {
+      "name": "maintenance",
+      "symbol": "MNQ",
+      "start": "2025-12-15T22:00:00Z",
+      "before": "2025-12-15T23:00:00Z",
+      "timeframe": "1m",
+      "count": 0,
+      "first": null,
+      "last": null,
+      "volume": [],
+      "gaps": [],
+      "sessionDates": []
+    },
+    {
+      "name": "short",
+      "symbol": "MNQ",
+      "start": "2025-12-24T18:14:00Z",
+      "before": "2025-12-24T22:00:00Z",
+      "timeframe": "1m",
+      "count": 1,
+      "first": "2025-12-24T18:14:00Z",
+      "last": "2025-12-24T18:14:00Z",
+      "volume": [
+        2
+      ],
+      "gaps": [],
+      "sessionDates": [
+        "2025-12-24"
+      ],
+      "closeAt": "2025-12-24T18:15:00Z"
+    },
+    {
+      "name": "closed",
+      "symbol": "MNQ",
+      "start": "2025-12-24T23:00:00Z",
+      "before": "2025-12-25T22:00:00Z",
+      "timeframe": "1m",
+      "count": 0,
+      "first": null,
+      "last": null,
+      "volume": [],
+      "gaps": [],
+      "sessionDates": []
+    }
+  ],
+  "products": {
+    "MNQ": {
+      "multiplier": "2",
+      "tickSize": "0.25",
+      "tickValue": "0.50",
+      "feePerSide": "0.60",
+      "currency": "USD"
+    },
+    "MES": {
+      "multiplier": "5",
+      "tickSize": "0.25",
+      "tickValue": "1.25",
+      "feePerSide": "0.60",
+      "currency": "USD"
+    },
+    "NQ": {
+      "multiplier": "20",
+      "tickSize": "0.25",
+      "tickValue": "5",
+      "feePerSide": "2.50",
+      "currency": "USD"
+    },
+    "ES": {
+      "multiplier": "50",
+      "tickSize": "0.25",
+      "tickValue": "12.50",
+      "feePerSide": "2.50",
+      "currency": "USD"
+    }
+  },
+  "contracts": {
+    "MNQZ2025": {
+      "underlyingSymbol": "MNQ",
+      "expiry": "2025-12-19T14:30:00Z"
+    },
+    "MNQH2026": {
+      "underlyingSymbol": "MNQ",
+      "expiry": "2026-03-20T13:30:00Z"
+    },
+    "MESZ2025": {
+      "underlyingSymbol": "MES",
+      "expiry": "2025-12-19T14:30:00Z"
+    },
+    "MESH2026": {
+      "underlyingSymbol": "MES",
+      "expiry": "2026-03-20T13:30:00Z"
+    },
+    "NQZ2025": {
+      "underlyingSymbol": "NQ",
+      "expiry": "2025-12-19T14:30:00Z"
+    },
+    "NQH2026": {
+      "underlyingSymbol": "NQ",
+      "expiry": "2026-03-20T13:30:00Z"
+    },
+    "ESZ2025": {
+      "underlyingSymbol": "ES",
+      "expiry": "2025-12-19T14:30:00Z"
+    },
+    "ESH2026": {
+      "underlyingSymbol": "ES",
+      "expiry": "2026-03-20T13:30:00Z"
+    }
+  },
+  "mappings": {
+    "MNQ": [
+      {
+        "contractId": "MNQZ2025",
+        "validFrom": "2025-01-01T00:00:00Z",
+        "validUntil": "2025-12-14T23:00:00Z"
+      },
+      {
+        "contractId": "MNQH2026",
+        "validFrom": "2025-12-14T23:00:00Z",
+        "validUntil": "2026-03-15T22:00:00Z"
+      }
+    ],
+    "MES": [
+      {
+        "contractId": "MESZ2025",
+        "validFrom": "2025-01-01T00:00:00Z",
+        "validUntil": "2025-12-14T23:00:00Z"
+      },
+      {
+        "contractId": "MESH2026",
+        "validFrom": "2025-12-14T23:00:00Z",
+        "validUntil": "2026-03-15T22:00:00Z"
+      }
+    ],
+    "NQ": [
+      {
+        "contractId": "NQZ2025",
+        "validFrom": "2025-01-01T00:00:00Z",
+        "validUntil": "2025-12-14T23:00:00Z"
+      },
+      {
+        "contractId": "NQH2026",
+        "validFrom": "2025-12-14T23:00:00Z",
+        "validUntil": "2026-03-15T22:00:00Z"
+      }
+    ],
+    "ES": [
+      {
+        "contractId": "ESZ2025",
+        "validFrom": "2025-01-01T00:00:00Z",
+        "validUntil": "2025-12-14T23:00:00Z"
+      },
+      {
+        "contractId": "ESH2026",
+        "validFrom": "2025-12-14T23:00:00Z",
+        "validUntil": "2026-03-15T22:00:00Z"
+      }
+    ]
+  }
+}

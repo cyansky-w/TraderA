@@ -470,11 +470,11 @@ async def instruments_get(input: inputs.Get, call: Call) -> outputs.Matches:
     return await market.public.get(_value(input))
 
 
-@module.action("instruments.terms", effects=["read"], examples=[{'symbols': ['binance:BTC/USDT:USDT']}, {'symbols': ['AAPL'], 'start': '2025-01-02', 'end': '2025-01-31'}])
+@module.action("instruments.terms", effects=["read"], examples=[{'symbols': ['xcme:MNQ'], 'futuresAt': '2025-12-22T14:30:00Z'}, {'symbols': ['binance:BTC/USDT:USDT']}, {'symbols': ['AAPL'], 'start': '2025-01-02', 'end': '2025-01-31'}])
 async def instruments_terms(input: inputs.Terms, call: Call) -> outputs.Terms:
     """Trading terms of each instrument: maker and taker fees, minimum quantity, quantity and price increments,
     contract multiplier; with start and end, a stock's execution material for those days (sessions, price limits,
-    lot rules). series instead of symbols names exact Market series (for modules)."""
+    lot rules). Optional futuresAt selects the underlying contract at a zoned instant. series instead of symbols names exact Market series (for modules)."""
     return await market.public.terms(_value(input))
 
 

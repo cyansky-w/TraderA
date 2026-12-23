@@ -826,10 +826,14 @@ def _official(market: Market) -> list:
     from .sources.tencent import TencentSource
     from .sources.tushare import TushareSource
     from .sources.yahoo import YahooSource
-    return [YahooSource(market), CryptoSource(market), DukascopySource(market), Mt5Source(market),
+    sources = [YahooSource(market), CryptoSource(market), DukascopySource(market), Mt5Source(market),
             SinaSource(market), TencentSource(market), EastmoneySource(market), TardisSource(market),
             NasdaqListings(market), Sp500History(market), SecFilings(market), CoinGecko(market),
             BaostockSource(market), TushareSource(market), FugleSource(market), HkexListings(market),
             AlpacaSource(market),
             SharadarSource(market), DatabentoSource(market), IbSource(market), FutuSource(market),
             FutuOpenApiSource(market)]
+    if (market.root / "futures_fixture" / "manifest.json").is_file():
+        from .sources.futures_fixture import FuturesFixtureSource
+        sources.append(FuturesFixtureSource(market))
+    return sources

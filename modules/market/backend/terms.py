@@ -890,7 +890,7 @@ class Terms:
             selected[series.instrumentId] = series
         items = []
         for record, given in zip(records, value["instruments"], strict=True):
-            item = await self._terms(record)
+            item = await self._terms(record, futures_at=value.get("futuresAt"))
             if windowed and record["identityVersion"] == 2 and record["assetClass"] in ("equity", "fund") \
                     and "stock" in item:
                 series = selected.get(record["instrumentId"]) or selected.get(given["instrumentId"])
@@ -907,7 +907,7 @@ class Terms:
             items.append(item)
         return {"items": items, "asOf": str(now_ns())}
 
-    async def _terms(self, record: dict) -> dict:
+    async def _terms(self, record: dict, *, futures_at: int | None = None) -> dict:
         cal_id = record.get("calendarId") or calendars.CONTINUOUS
         try:
             tz = calendars.timezone(cal_id)
@@ -977,12 +977,21 @@ class Terms:
             return item
         sources = [source_id for source_id, _row in self.market.registry.rank(record, "bars", history=False)
                    if hasattr(self.market.registry.entry(source_id).source, "terms")]
+        if not sources and record["marketType"] == "future":
+            # Historical venues need no live subscription to supply dated rules.
+            sources = [sid for sid, _ in self.market.registry.rank(record, "bars", history=True)
+                       if hasattr(self.market.registry.entry(sid).source, "futures_terms")]
         if not sources:
             reason = f"No source gives trading terms for {record['venueId']} {record['marketType']} contracts"
             item["unavailable"].update({name: reason for name in FIELDS})
             return item
         target = self.market.data.target(record, "production", sources[0])
-        found = await self.market.registry.call(sources[0], "terms", target)
+        source = self.market.registry.entry(sources[0]).source
+        if record["marketType"] == "future" and hasattr(source, "futures_terms"):
+            found = await self.market.registry.call(sources[0], "futures_terms", target, futures_at)
+            item["futures"] = found.get("futures")
+        else:
+            found = await self.market.registry.call(sources[0], "terms", target)
         item.update({name: found.get(name) for name in FIELDS})
         item["unavailable"].update(found.get("unavailable") or {})
         return item

@@ -225,7 +225,9 @@ class Instruments:
 
     def _venues(self) -> set[str]:
         """Exchanges with a directory (the venue names ``resolve`` takes before a colon)."""
-        return {sid for sid, entry in self.market.registry.entries.items() if "catalog" in entry.descriptor["supports"]}
+        return {venue for _, venue, family in self.directories() if family == "contracts"} | {
+            sid for sid, entry in self.market.registry.entries.items() if "catalog" in entry.descriptor["supports"]
+        }
 
     async def _environment_search(self, value, query, limit, offset, environment, constraint) -> dict:
         venue = constraint["venueId"] if constraint else (value.get("venues") or [None])[0]

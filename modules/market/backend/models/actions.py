@@ -470,6 +470,23 @@ class CfdExecutionMaterial(Model):
     observedAt: str | None = None
 
 
+class FuturesExecutionMaterial(Model):
+    model_config = ConfigDict(extra="forbid")
+    continuousSymbol: str
+    contractId: str
+    contractInstrumentId: str
+    multiplier: Decimal
+    tickSize: Decimal
+    tickValue: Decimal
+    feePerSide: Decimal
+    currency: str
+    expiry: str
+    calendarId: str
+    sourceId: str
+    validFrom: str
+    validUntil: str
+
+
 class Item(Model):
     model_config = ConfigDict(
         extra="forbid",
@@ -489,6 +506,7 @@ class Item(Model):
     unavailable: dict[str, UnavailableAdditionalProperty]
     stock: StockExecutionMaterial | None = None
     cfd: CfdExecutionMaterial | None = None
+    futures: FuturesExecutionMaterial | None = None
 
 
 class ProfessionalReadOutput(RootModel[ReadOutput]):

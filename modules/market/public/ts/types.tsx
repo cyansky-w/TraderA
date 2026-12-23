@@ -815,6 +815,7 @@ start?: (string | null)
  * Last day included; none means up to the latest.
  */
 end?: (string | null)
+futuresAt?: (string | null)
 symbols?: ([Symbol, ...(Symbol)[]] | null)
 series?: (ExactSeries[] | null)
 allowMissingPrices?: boolean
@@ -842,6 +843,7 @@ unavailable: {
 }
 stock?: (StockExecutionMaterial | null)
 cfd?: (CfdExecutionMaterial | null)
+futures?: (FuturesExecutionMaterial | null)
 symbol: string
 }
 export interface Fees {
@@ -982,6 +984,21 @@ tradeMode?: (number | string | null)
 timezone?: (string | null)
 dayStart?: (string | null)
 observedAt?: (string | null)
+}
+export interface FuturesExecutionMaterial {
+continuousSymbol: string
+contractId: string
+contractInstrumentId: string
+multiplier: Decimal
+tickSize: Decimal
+tickValue: Decimal
+feePerSide: Decimal
+currency: string
+expiry: string
+calendarId: string
+sourceId: string
+validFrom: string
+validUntil: string
 }
 export interface LaunchSource {
 /**

@@ -1266,6 +1266,10 @@ class Data:
         out = bars.aggregate(raw, plan.base or series.timeframe, series.timeframe, plan.instrument["calendarId"],
                              series.sessionScope)
         if bars.length(out) and plan.kind == "bars":
+            if plan.instrument.get("marketType") == "future" and plan.source_id in self.market.registry.entries:
+                source = self.market.registry.entry(plan.source_id).source
+                if hasattr(source, "check_periods"):
+                    source.check_periods(plan.instrument, out["time"], out["close_time"])
             if "buyVolume" in out and "sellVolume" in out and "delta" not in out:
                 out = {**out, "delta": out["buyVolume"] - out["sellVolume"]}
             micro = getattr(self.market, "microstructure", None)

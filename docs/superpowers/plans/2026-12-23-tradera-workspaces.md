@@ -196,7 +196,7 @@
 | 预设 | 包含面板 | 默认布局 |
 | --- | --- | --- |
 | 空白 | 无 | 由用户添加面板 |
-| 看盘 | Chart、Market、可选 Agent | Chart 主区域，Market 左侧或右侧，Agent 可拖入 |
+| 看盘 | Chart、Market、可选 Agent | P02 起新建时 Chart 内为左 1m、右上 30m、右下 5m，Market 在右，Agent 可拖入。原存档按保存布局恢复 |
 | 日内交易 | Chart、Trading 下单、Trading 账户、可选 Agent | Chart 左侧，Trading 下单右侧，账户/持仓/挂单/成交底部 |
 | 复盘训练 | Review 会话中心；开始或继续训练后组装 Chart、Trading 下单、Review 日志、Review 回放控制 | 首次打开进入会话中心；开始或继续训练后自动组装交易台 |
 | 量化研究 | Quant、可选 Chart、Market | 保留现有量化工作台布局，可加 Chart 对照 |
@@ -233,7 +233,7 @@
 | --- | --- | --- | --- | --- |
 | 工作区预设声明 | P01 | 平台 / shell | 所有模块 | manifest v5 可选 `presets`；只描述启动布局、面板类型和初始面板状态；不存资金、订单、会话 |
 | CME 日历与交易日 | P02 | Market | Chart、Review、Trading、Quant | 日历 ID `CME`；时区 `America/Chicago`；交易日 17:00 CT 切换；每日维护 16:00–17:00 CT；含夏令时、周末、节假日提前收市 |
-| 期货合约条款 | P02 | Market | Trading、Quant、Chart | 乘数、最小跳动、每跳价值、每边手续费、到期、具体合约 ID、连续品种映射 |
+| 期货合约条款 | P02 | Market | Trading、Quant、Chart | `market.instruments.terms` 追加可选输入 `futuresAt`（带时区的 ISO 时刻）和可选输出 `items[].futures`。提供乘数、最小跳动、每跳价值、每边手续费、到期、具体合约标识、连续品种映射区间、日历和来源 |
 | 逐笔行情流 `market.live_trades` | P03 | Market | Trading | `trade` 与 `status` 两类消息；字段含 instrument、contractId、sourceKind、generation、sequence、exchangeTime、receivedAt、price、size、aggressorSide、tradeId；订阅后只推送新成交，不回放历史 |
 | 交易会话与账本 `trading.session.*` | P03 | Trading | Review、Trading 面板 | `open`、`feed_tick`、`advance_to`、`snapshot`、`branch`、`restore`；按 sessionId 隔离；按 `(sessionId, generation, sequence)` 幂等 |
 | 订单与账户 `trading.orders.*` | P03 | Trading | Review、UI | `submit`、`cancel`、`amend`、`list`；提交带唯一 requestId；写库失败不广播成交 |
@@ -328,7 +328,7 @@ npm.cmd --prefix web run build
 ### 7.2 F：合成期货样例
 
 - 品种：MNQ、MES、NQ、ES；最小跳动均为 0.25；点值依次为 2、5、20、50 美元；手续费依次为每手每边 0.60、0.60、2.50、2.50 美元。
-- 第一组 MNQ 从 UTC 14:30:00 开始：
+- 第一组 MNQ 从 2025-12-22 14:30:00 UTC 开始，前五分钟只有以下三笔。
 
 | 序号 | 时间偏移 | 价格 | 数量 | 主动方向 |
 | --- | ---: | ---: | ---: | --- |
@@ -338,6 +338,8 @@ npm.cmd --prefix web run build
 
 - 只处理前三笔时：14:30 的 1m 成交量为 6，14:31 的 1m 成交量为 3；14:30 开始的 5m 成交量为 9。
 - 另提供多日历史、夏令时切换、休市、每日维护、节假日提前收市、换月、缺口、乱序和相同逐笔样例；每个样例在 `manifest.json` 中写明日期、时区、预期交易日、预期 K 线数量、预期首尾时间和缺口位置。
+- F 位于 `tests/fixtures/tradera/futures_fixture/`，运行时复制到 `<TALYX_DATA_DIR>/modules/market/futures_fixture/`。行情只用于隔离验收，普通环境不注册此源。用不同成交 ID 保留相同逐笔。
+- 合成换月样例以 2025-12-14 23:00:00 UTC（周日 17:00 CT）为界，四品种从 Z2025 切换到 H2026。按左闭右开区间选月，保留原始价格和跳空，每个周期的 K 线只含一个合约。该时间表仅用于 F。
 
 ### 7.3 T：演示账户样例
 
@@ -406,32 +408,38 @@ npm.cmd --prefix web run build
 
 ### P02　期货数据、CME 日历与三图
 
+**验收状态**　计划已复核，尚未开发和验收。
+
 **目标**　建立期货样例数据源、CME 日历、期货合约条款和三图布局，使 Chart 与 Quant 能读取同一区间。
 
-**界面与交互**　看盘三图布局和合约详情按第 2.3 节执行；Chart 面板的 `3l` 排列与周期切换按现有 Chart 交互保持一致。
+**界面与交互**　[详细计划](2026-12-23-p02-futures-data-cme-three-charts.md)沿用“看盘”入口。Market 搜索结果的品种名称打开 Chart，独立“详情”按钮显示合约条款。正常环境优先使用可用的分钟行情，F 环境定位到 MNQ 样例。只改变新建布局，已保存工作区按 v6 原样打开。
 
-**入口与文件**　Market 搜索、Chart 看盘预设、Quant 的 Notebook 和 Signal。新增 `modules/market/backend/sources/futures_fixture.py`、`tests/unit/market/test_futures_fixture.py`，扩展 `modules/market/backend/calendars.py`、`instruments.py`、`entry.py` 和 Market 前端合约详情视图；复用 `modules/chart/frontend/chart/layouts.ts` 的 `3l` 和 `layoutSync.ts`。
+**入口与文件**　Market 搜索、Chart 看盘预设、Quant 的 Notebook 和 Signal。新增 `modules/market/backend/sources/futures_fixture.py`、`tests/unit/market/test_futures_fixture.py`，复用现有合约目录。通过 Market 的 `calendars.py`、`public_identity.py`、`public_inputs.py`、`public_actions.py`、`terms.py`、`entry.py` 和公开模型接入日历与条款。合约详情从 `modules/market/frontend/board/Board.tsx` 打开。Chart 复用 `modules/chart/frontend/chart/layouts.ts` 的 `3l` 和 `layoutSync.ts`。
 
 **公开契约**
 
-- 日历：`CME`，时区 `America/Chicago`，交易日从 17:00 CT 开始，每日维护 16:00–17:00 CT，周末和节假日按 CME 规则处理；`calendar.sessions` 与 K 线时间边界使用同一日历。
-- 合约条款：连续品种标识、具体合约 ID、乘数、最小跳动、每跳价值、每边手续费、到期、交易日历。
+- 日历：`CME`，时区 `America/Chicago`，交易日从 17:00 CT 开始，每日维护 16:00–17:00 CT，周末和节假日按 CME 规则处理；`calendar.sessions`、日线和更长周期、按日期读取及 Quant 使用相同的交易日边界。股指期货节假日和提前收市按所覆盖年份核对，未核定区间保留 `unknown`。
+- 合约条款：`xcme` 用于内部匹配，界面显示 XCME。连续品种与具体合约有独立 `instrumentId`。以 `futuresAt` 查询该时刻有效的具体合约代码 `contractId`、可回查的 `contractInstrumentId`、映射区间 `[validFrom, validUntil)`、乘数、最小跳动、每跳价值、每手每边手续费、币种、到期、交易日历和来源。F 未指定时刻时使用清单中的参考时刻。越界明确报缺失，具体合约查询不随换月跳转。单根连续 K 线横跨换月点时明确提示改选具体合约，禁止混合价格。
 - 三图：单个 Chart 面板使用 `3l` 排列三张图；品种和十字线联动，周期独立。后续 P04 的复盘三图复用同一形态，不再另造一套三图机制。
-- `futures_fixture` 是仅用于离线样例的本地数据源，按数据目录中的固定种子加载，不访问网络，不出现在普通用户的数据源列表为空入口。
+- `futures_fixture` 是仅用于离线样例的本地数据源，按数据目录中的固定种子加载，不访问网络。普通环境无 F 时不显示样例源，不新增专用预设。
 
 **必测项**
 
 - [ ] 从新目录加载 F，搜索四品种，核对乘数、交易时段、手续费和合约标识。只处理前三笔时，1m 两根成交量为 6 和 3，同一根 5m 为 9。
 - [ ] 验证跨日、乱序、相同逐笔、夏令时、每日维护、周末、节假日提前收市、换月和缺口；预期值从 F 的 `manifest.json` 读取。
 - [ ] 打开左 1m、右上 30m、右下 5m。切 MES 三图联动，只改右上周期其余不变。十字线、点击时间和缩放分别切换，保存重开保持选择。
-- [ ] 在 Notebook 和 Signal 读取同一区间并核对收盘价、成交量与图表一致。回归 W 的现有策略。此阶段不宣称已支持 CME 策略成交。
+- [ ] 普通目录中不装 F 也能从“看盘”打开可用分钟品种三图。无可用品种时可重新选择。重开 P01 的单图存档保持原样，回归预设、复制和独立窗口。
+- [ ] Notebook 与 Signal 独立读取。Signal 使用四个连续品种、两组，提取 MNQ 输入与 Notebook、Chart、Market 对齐。逐根核对时间、OHLCV 并归档。分钟研究日历覆盖前 365 天和 Signal 后续 35 天。自动比较 W 两组策略前后结果。此阶段不宣称已支持 CME 策略成交。
 
 **必拍截图**
 
 - `01-contracts.png`　四品种目录与合约详情，显示样例标识。
 - `02-three-charts.png`　MNQ 三图、周期、时间和成交量。
 - `03-linked.png`　切到 MES 并只修改右上周期后的布局。
-- `04-research.png`　量化结果中可核对的品种、时间和数值。
+- `04-research.png`　Notebook 中的品种、时间、收盘价及成交量。
+- `05-restored.png`　与 03 同一工作区重开后的周期、同步选项和活动图。
+- `06-normal.png`　无 F 的普通环境从看盘打开三图。
+- `07-signal.png`　独立 Signal 读取同一品种、周期、时间与数值的证据。
 
 **本阶段不依赖**　Trading、Review、实时行情。
 
@@ -736,7 +744,7 @@ npm.cmd --prefix web run build
 | 阶段 | 必跑回归 |
 | --- | --- |
 | P01 | 工作区持久化、预设选择、复制工作区、窗口切换 |
-| P02 | Chart 三图布局与联动、Market 日历与合约、Quant 读取 |
+| P02 | P01 工作区、普通与 F 两种看盘入口、三图联动与恢复、Market 日历与换月、Notebook 与 Signal 对账、W 回归 |
 | P03 | 撮合、账本、幂等、断流、账户生命周期、W 回归 |
 | P04 | Chart 回放、Review 续练、Trading 复盘会话、实时账户隔离 |
 | P05 | 风险预览、草稿确认、保护单、Chart 覆盖层与撤销 |

@@ -9,6 +9,7 @@ import { ExperienceShellStyles } from "./ExperienceShellStyles";
 import { ExperienceDockview, type DockController } from "./ExperienceDockview";
 import { ModulePresentationContext } from "./dockParts";
 import { ModuleMenu, ShellConfirm, WorkspaceLauncher, type ShellSavedWorkspace } from "./ShellMenus";
+import { presetCatalog, presetPresentation } from "./workspacePresets";
 import { shellModuleChoices, useShellAlerts, useWorkspaceTabs, type ShellAttention, type ShellWorkspaceTab } from "./shellChrome";
 import { SavedWorkspaceDialogs, useSavedWorkspaces, type SavedWorkspace } from "./savedWorkspaces";
 import { change, followSaved, saveWorkspace, unsaved, type ShellPanel } from "./workspaceChanges";
@@ -301,9 +302,11 @@ export function WorkspaceFrame() {
   const launcherItems: ShellSavedWorkspace[] = catalog.saved.map(item => ({ id: item.snapshotId, name: item.name, savedAt: item.savedAt, open: openSnapshots.has(item.snapshotId) }));
   const savedItem = (item: ShellSavedWorkspace) => catalog.saved.find(entry => entry.snapshotId === item.id)!;
   const launcher = <WorkspaceLauncher saved={launcherItems} phase={catalog.phase} error={catalog.error} onRetry={() => void catalog.refresh()}
-    onNew={() => command({ kind: "open", snapshotId: null, name: t("Untitled"), presentation: {
-      workspaceId: crypto.randomUUID(), snapshotId: null, snapshotRevision: null, name: t("Untitled"), panels: [], activePanelId: null, dockLayout: null, changes: 0, savedChanges: 0,
-    } })}
+    {...presetCatalog(kernel)} onNewPreset={preset => {
+      try {
+        command({ kind: "open", snapshotId: null, name: preset.title, presentation: presetPresentation(preset, kernel) });
+      } catch (reason) { say(detail(reason), true); }
+    }}
     onOpen={item => command({ kind: "open", snapshotId: item.id, name: item.name, presentation: null })}
     onDuplicate={item => { const entry = savedItem(item); void duplicateWorkspace(entry.workspaceId, entry.name); }}
     onRename={item => setRenaming(savedItem(item))} onDelete={item => setDeleting(savedItem(item))}

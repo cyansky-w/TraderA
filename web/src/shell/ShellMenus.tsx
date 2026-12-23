@@ -4,6 +4,8 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { TxButton, TxContextMenu, TxDialog, TxField, TxIcon, TxIconButton, TxInput, TxPopover, TxSearch, TxSkeleton, type TxMenuItem } from "@talyx/sdk";
 import type { ShellModuleChoice } from "./shellChrome";
 import { ModuleIcon } from "./ModuleIcon";
+import { PresetChooser } from "./PresetChooser";
+import type { AvailablePreset } from "./workspacePresets";
 import { savedWhen as formatSavedWhen } from "./workspaceSummary";
 import "./ShellMenus.css";
 
@@ -134,12 +136,14 @@ function savedWhen(value: string | null): string {
   return date.toLocaleDateString(intlLocale(), { month: "short", day: "numeric" });
 }
 
-export function WorkspaceLauncher({ saved, phase, error, onRetry, onNew, onOpen, onDuplicate, onRename, onDelete, duplicateBusy, external }: {
+export function WorkspaceLauncher({ saved, phase, error, onRetry, presets, issues, onNewPreset, onOpen, onDuplicate, onRename, onDelete, duplicateBusy, external }: {
   saved: ShellSavedWorkspace[];
   phase: "loading" | "ready" | "error";
   error: string | null;
   onRetry: () => void;
-  onNew: () => void;
+  presets: readonly AvailablePreset[];
+  issues: readonly string[];
+  onNewPreset: (preset: AvailablePreset) => void;
   onOpen: (item: ShellSavedWorkspace) => void;
   onDuplicate: (item: ShellSavedWorkspace) => void;
   onRename: (item: ShellSavedWorkspace) => void;
@@ -164,9 +168,7 @@ export function WorkspaceLauncher({ saved, phase, error, onRetry, onNew, onOpen,
       <TxSearch value={query} onValueChange={setQuery} placeholder={t("Search saved workspaces")} aria-label={t("Search saved workspaces")} autoFocus
         onKeyDown={event => { if (event.key === "Enter" && shown[0]) act(() => onOpen(shown[0])); }} />
       <div className="talyx-launcher-list" role="list" aria-label={t("Saved workspaces")}>
-        {!query.trim() && <TxButton variant="row" className="talyx-launcher-new" onClick={() => act(onNew)}>
-          <TxIcon name="plus" /><span>{t("New workspace")}</span>
-        </TxButton>}
+        {!query.trim() && <PresetChooser compact presets={presets} issues={issues} onPick={preset => act(() => onNewPreset(preset))} />}
         {phase === "loading" && saved.length === 0 && [0, 1, 2, 3].map(index => <div key={index} className="talyx-launcher-skeleton"><TxSkeleton width={`${62 - index * 9}%`} /></div>)}
         {phase === "error" && <div className="talyx-launcher-state" role="alert">
           <span>{t("Couldn't read saved workspaces.")} {error}</span>

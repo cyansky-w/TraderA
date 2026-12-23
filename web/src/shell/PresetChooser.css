@@ -1,0 +1,28 @@
+.tx-dialog.talyx-preset-dialog { width: min(600px, 94vw); }
+.talyx-preset-list {
+  display: grid; gap: var(--tx-space-1); min-width: 0;
+  max-height: 68vh; overflow-y: auto;
+}
+.talyx-preset {
+  display: flex; align-items: center; gap: var(--tx-space-3);
+  width: 100%; min-width: 0; padding: var(--tx-space-3);
+  background: transparent; border: var(--tx-hairline) solid var(--tx-line);
+  border-radius: var(--tx-radius); font: inherit; color: var(--tx-text);
+  text-align: left; cursor: pointer;
+}
+.talyx-preset:hover, .talyx-preset:focus-visible { background: var(--tx-white-07); border-color: var(--tx-ember); outline: none; }
+.talyx-preset-icon {
+  display: grid; place-items: center; flex: none; width: var(--tx-control); height: var(--tx-control);
+  background: var(--tx-white-07); border-radius: var(--tx-radius); color: var(--tx-ember);
+}
+.talyx-preset-copy { display: grid; gap: var(--tx-space-half); flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.talyx-preset-copy strong { font-weight: var(--tx-weight-strong); font-size: var(--tx-size); }
+.talyx-preset-copy > span, .talyx-preset-list details { font-size: var(--tx-size-sm); color: var(--tx-text-2); }
+.talyx-preset-list summary { cursor: pointer; padding: var(--tx-space-2); }
+.talyx-preset-panels { font-size: var(--tx-size-xs); color: var(--tx-text-3); text-transform: capitalize; max-width: 30%; overflow-wrap: anywhere; }
+.talyx-preset > svg { width: var(--tx-icon-sm); color: var(--tx-text-3); }
+.talyx-preset-list.is-compact { flex: none; border-bottom: var(--tx-hairline) solid var(--tx-line); padding-bottom: var(--tx-space-1); max-height: none; }
+.is-compact .talyx-preset { border-color: transparent; padding: var(--tx-space-1) var(--tx-space-2); gap: var(--tx-space-2); }
+.is-compact .talyx-preset-icon { background: transparent; color: var(--tx-text-2); width: var(--tx-icon-sm); height: var(--tx-control); }
+.is-compact .talyx-preset-copy strong { font-weight: var(--tx-weight-medium); }
+.is-compact .talyx-preset-panels { max-width: 50%; }

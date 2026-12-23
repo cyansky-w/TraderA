@@ -104,7 +104,7 @@ async function openNewWorkspaceFromUi(page) {
     const addWs = currentFrame.getByRole("button", { name: /New or saved workspace|新建或已保存的工作区/i }).first();
     await addWs.waitFor({ state: "visible", timeout: 20000 });
     await addWs.click();
-    const blankBtn = currentFrame.getByRole("button", { name: /^New workspace$|^新建工作区$/i }).first();
+    const blankBtn = currentFrame.getByRole("button", { name: "空白", exact: true });
     await blankBtn.waitFor({ state: "visible", timeout: 10000 });
     await blankBtn.click();
     return await findVisibleWorkspaceFrame(page, 30000, prevUrl);
@@ -115,11 +115,13 @@ async function openNewWorkspaceFromUi(page) {
     const createBtn = page.getByRole("button", { name: /New workspace|新建工作区/i }).first();
     await createBtn.waitFor({ state: "visible", timeout: 10000 });
     await createBtn.click();
+    await page.getByRole("button", { name: "空白", exact: true }).click();
     return await findVisibleWorkspaceFrame(page, 30000);
   }
   const directNew = page.getByRole("button", { name: /New workspace|新建工作区/i }).first();
   await directNew.waitFor({ state: "visible", timeout: 15000 });
   await directNew.click();
+  await page.getByRole("button", { name: "空白", exact: true }).click();
   return await findVisibleWorkspaceFrame(page, 30000);
 }
 

@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { intlLocale, language, TxIcon, useTxToast } from "@talyx/sdk";
+import { intlLocale, language, TxDialog, TxIcon, useTxToast } from "@talyx/sdk";
+import { PresetChooser } from "./PresetChooser";
+import { presetCatalog, presetPresentation } from "./workspacePresets";
 import { ExperienceShellStyles } from "./ExperienceShellStyles";
 import { HomeStone } from "./HomeStone";
 import { ModuleIcon } from "./ModuleIcon";
@@ -125,10 +127,11 @@ function HomeScreen({ recent, onOpenRecent, onNew, onOpenLayouts, onOpenCommunit
     <Clock />
     <div className="talyx-home-cards">
       <section className="talyx-home-card" aria-label={recent ? t("Recent workspace") : t("Workspaces")}>
-        <button type="button" className="talyx-home-head" onClick={onOpenLayouts}>
+        <div className="talyx-home-head">
           <span className="talyx-home-head-title">{recent ? t("Recent workspace") : t("Workspaces")}</span>
-          <span className="talyx-home-all">{t("All workspaces")}<TxIcon name="chevron" /></span>
-        </button>
+          {recent && <button type="button" className="talyx-home-all" onClick={onNew}><TxIcon name="plus" />{t("New workspace")}</button>}
+          <button type="button" className="talyx-home-all" onClick={onOpenLayouts}>{t("All workspaces")}<TxIcon name="chevron" /></button>
+        </div>
         {recent && saved
           ? <button type="button" className="talyx-home-body" aria-label={t("Open {name}", { name: recent.name })} onClick={onOpenRecent}>
             <Miniature tiles={tiles} />
@@ -140,7 +143,7 @@ function HomeScreen({ recent, onOpenRecent, onNew, onOpenLayouts, onOpenCommunit
           : <button type="button" className="talyx-home-body" data-new="" onClick={onNew}>
             <span className="talyx-home-new">
               <span className="talyx-home-plus"><TxIcon name="plus" /></span>
-              <b>{t("New workspace")}</b><span>{t("Start with an empty layout")}</span>
+              <b>{t("New workspace")}</b><span>选择预设或从空白布局开始</span>
             </span>
           </button>}
       </section>
@@ -178,6 +181,8 @@ export function HomeWindow() {
     } catch { /* storage unavailable */ }
   }, [screen]);
   const catalog = useSavedWorkspaces();
+  const [presetOpen, setPresetOpen] = useState(false);
+  const kernel = platformRuntime().kernel;
   const [renaming, setRenaming] = useState<SavedWorkspace | null>(null);
   const [deleting, setDeleting] = useState<SavedWorkspace | null>(null);
   const alerts = useShellAlerts();
@@ -231,15 +236,24 @@ export function HomeWindow() {
         onRenamed={() => { say(t("Workspace renamed.")); void catalog.refresh(); }}
         onDeleted={() => { say(t("Workspace deleted.")); void catalog.refresh(); }} />
       <MigrationReportModal onOpenCommunity={id => openCommunity(id)} />
+      <TxDialog open={presetOpen} onOpenChange={setPresetOpen} title={t("New workspace")} className="talyx-preset-dialog">
+        {presetOpen && <PresetChooser {...presetCatalog(kernel)} onPick={preset => {
+          try {
+            const state = presetPresentation(preset, kernel);
+            setPresetOpen(false);
+            void open(null, state.name, state);
+          } catch (reason) { say(String(reason), true); }
+        }} />}
+      </TxDialog>
       <main>
         <section className={`screen${screen === "home" ? " is-active" : ""}`}>
           <HomeScreen recent={catalog.saved[0] ?? null} onOpenLayouts={goManager} onOpenCommunity={goCommunity}
-            onOpenRecent={() => openSaved(catalog.saved[0])} onNew={() => openNew(t("Untitled"))} />
+            onOpenRecent={() => openSaved(catalog.saved[0])} onNew={() => setPresetOpen(true)} />
         </section>
         <section className={`screen${screen === "manager" ? " is-active" : ""}`}>
           {screen === "manager" && <Suspense fallback={null}>
             <ManagerScreen saved={catalog.saved} phase={catalog.phase} error={catalog.error} onRetry={() => void catalog.refresh()}
-              onOpen={openSaved} onCreate={() => openNew(t("Untitled"))} onRename={setRenaming} onDelete={setDeleting} />
+              onOpen={openSaved} onCreate={() => setPresetOpen(true)} onRename={setRenaming} onDelete={setDeleting} />
           </Suspense>}
         </section>
         <section className={`screen${screen === "community" ? " is-active" : ""}`}>

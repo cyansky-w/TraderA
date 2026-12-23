@@ -1,6 +1,6 @@
-# TALYX Module Development Guide
+# TraderA Module Development Guide
 
-TALYX modules are self-contained packages (manifest version 5) that run in their own Python processes and communicate with TALYX and other modules exclusively through declared contracts and extension points.
+TraderA modules are self-contained packages (manifest version 5) that run in their own Python processes and communicate with TraderA and other modules exclusively through declared contracts and extension points.
 
 You can read the companion SDK references right alongside this guide in **Developer > Help**:
 
@@ -12,9 +12,9 @@ You can read the companion SDK references right alongside this guide in **Develo
 
 ---
 
-## 1. Developing and Hot-Reloading Inside TALYX
+## 1. Developing and Hot-Reloading Inside TraderA
 
-You can create, edit, reload, inspect logs, debug, and package a module directly inside an installed TALYX desktop app without cloning the TALYX repository or installing Node.js.
+You can create, edit, reload, inspect logs, debug, and package a module directly inside an installed TraderA desktop app without cloning the TraderA repository or installing Node.js.
 
 1. Open the **Developer** panel. A new blank Developer panel opens on the **Developer Entry Home**, showing:
    - **Build a TALYX module**: built-in templates (**Module with UI panel**, **Backend-only service module**) plus templates contributed by enabled modules (such as Market's **Market Data Source Module**).
@@ -23,10 +23,10 @@ You can create, edit, reload, inspect logs, debug, and package a module directly
 2. Click a template card (or choose **New TALYX module** from the editor project menu), enter a name (and optional `id` matching `^[a-z][a-z0-9_]{0,63}$` and `author`), and create the module inside `installed-modules/<id>`.
    - **Requirement:** External modules must declare `entries.backend` (frontend-only modules without a Python backend are not supported yet).
 3. Select the project and click **Use in TALYX**.
-   - TALYX installs the folder in place (the folder name must match `manifest.id`) and starts the module process.
+   - TraderA installs the folder in place (the folder name must match `manifest.id`) and starts the module process.
 4. Edit your code, save, and click **Reload**.
-   - If `python.requirements` is declared in `talyx.module.json`, TALYX prepares a versioned isolated virtual environment first.
-   - TALYX regenerates `public/contract.json` and `public/python/client.py` purely in Python — **Node.js and `web/node_modules` are not required** for third-party modules.
+   - If `python.requirements` is declared in `talyx.module.json`, TraderA prepares a versioned isolated virtual environment first.
+   - TraderA regenerates `public/contract.json` and `public/python/client.py` purely in Python — **Node.js and `web/node_modules` are not required** for third-party modules.
    - Only your module restarts; every other module keeps running.
 5. Inspect runtime output with **Logs** (`platform.modules.logs` — bounded, secret-redacted stdout/stderr) or click **Debug in VS Code** to write a `debugpy` attach configuration into `.vscode/launch.json`.
 6. Export a distributable archive with **Package ZIP** (`developer.projects.package_module`): Developer validates unsaved buffers, manifest fields, and entry files, delegates contract generation to Host inside the module's own Python environment, excludes `__pycache__`/`.git`/`node_modules`/`.venv`/`dist`, and writes a clean `<moduleId>/...` ZIP.
@@ -54,7 +54,7 @@ Keep `"manifestVersion": 5` and optionally declare:
 ```
 
 - `repository`: enables Community **Check for updates** (using HTTP `ETag` / `If-None-Match`).
-- `minPlatformVersion`: compared against TALYX's actual application version before installation or upgrade.
+- `minPlatformVersion`: compared against TraderA's actual application version before installation or upgrade.
 
 ### GitHub Versioning & Safe In-Place Upgrades
 
@@ -62,7 +62,7 @@ Keep `"manifestVersion": 5` and optionally declare:
 - If a repository has no Releases yet, Community falls back to the latest strict **SemVer Tag** (`v?X.Y.Z`, downloaded via `codeload.github.com` and labeled `tag`). **Unversioned default-branch `HEAD` commits are never pulled.**
 - All GitHub requests enforce HTTPS, official GitHub host allowlists across every redirect hop, system proxy routing, and public-IP-only checks.
 - **Missing `public/contract.json`**: while committing `public/contract.json` (or packaging via **Package ZIP**) is recommended, Community automatically generates and validates a missing contract inside the module's own Python environment before activating the module.
-- **Zero-network rollback**: upgrades prepare the new content-addressed virtual environment (`<id>-<req_hash>`) and contract while the old version is still running. If the new version fails to start within 30 seconds, TALYX restores the previous folder and untouched old environment offline without touching module data.
+- **Zero-network rollback**: upgrades prepare the new content-addressed virtual environment (`<id>-<req_hash>`) and contract while the old version is still running. If the new version fails to start within 30 seconds, TraderA restores the previous folder and untouched old environment offline without touching module data.
 
 ### Recommended Layout (Backend-Only Module)
 
@@ -96,7 +96,7 @@ assetfeed/
 }
 ```
 
-- Regenerate `public/contract.json` and `public/python/client.py` via **Reload** / **Package ZIP** in **Developer**, or directly with TALYX's bundled Python (no Node required):
+- Regenerate `public/contract.json` and `public/python/client.py` via **Reload** / **Package ZIP** in **Developer**, or directly with TraderA's bundled Python (no Node required):
 
 ```bash
 python -B scripts/contracts/generate.py --module-dir <path-to-your-module>
@@ -112,7 +112,7 @@ Declare third-party dependencies in `talyx.module.json`:
 }
 ```
 
-When `python.requirements` is non-empty, TALYX uses its bundled `uv` to create a dedicated content-addressed virtual environment for your module, installs your packages there, and adds TALYX's shared platform site-packages after yours (so `talyx_sdk` remains importable while your module's packages take precedence). Contract generation, packaging, and runtime execution all run inside that environment.
+When `python.requirements` is non-empty, TraderA uses its bundled `uv` to create a dedicated content-addressed virtual environment for your module, installs your packages there, and adds TraderA's shared platform site-packages after yours (so `talyx_sdk` remains importable while your module's packages take precedence). Contract generation, packaging, and runtime execution all run inside that environment.
 
 ---
 
@@ -408,7 +408,7 @@ await call.process.ctx.platform.secret(key: str) -> str | None
 await call.process.ctx.platform.secret_configured(key: str) -> bool
 ```
 
-Secrets are stored in Windows Credential Manager scoped to the current TALYX data root and your module ID.
+Secrets are stored in Windows Credential Manager scoped to the current TraderA data root and your module ID.
 
 ### Two Rules for `configure`
 
@@ -428,7 +428,7 @@ if SECRET_KEY in values:
 
 ## 6. Offline Unit Testing
 
-You can test your module's handlers with plain `pytest` without starting TALYX, opening a window, or calling external APIs. Pass a minimal fake `Call` exposing `process.ctx.platform`:
+You can test your module's handlers with plain `pytest` without starting TraderA, opening a window, or calling external APIs. Pass a minimal fake `Call` exposing `process.ctx.platform`:
 
 ```python
 import asyncio
@@ -563,7 +563,7 @@ Declare your metrics inside a `derived_value` coverage row in `describe()`:
 
 ## 8. Building a Module with a Frontend Panel (`@talyx/sdk`)
 
-Add `"frontend": "frontend/module.js"` under `entries` and declare one or more panels under `"panels"` in `talyx.module.json`. TALYX loads `frontend/module.js` directly as a plain browser ES module — **no bundler or Node.js required** (`react`, `react-dom/client`, and `@talyx/sdk` are provided by the host window).
+Add `"frontend": "frontend/module.js"` under `entries` and declare one or more panels under `"panels"` in `talyx.module.json`. TraderA loads `frontend/module.js` directly as a plain browser ES module — **no bundler or Node.js required** (`react`, `react-dom/client`, and `@talyx/sdk` are provided by the host window).
 
 ### 8.1 Manifest (`talyx.module.json`)
 
@@ -651,7 +651,7 @@ export function activate(ctx) {
 ```
 
 - Always wrap panel content in `<TxRoot overlay={panel.overlayRoot}>` so dialogs, menus, tooltips, and popovers render inside the proper portal.
-- Style using TALYX CSS tokens (`--tx-bg`, `--tx-panel`, `--tx-card`, `--tx-raised`, `--tx-line`, `--tx-line-2`, `--tx-text`, `--tx-text-2`, `--tx-text-3`, `--tx-ember`, `--tx-space-1`..`--tx-space-6`, `--tx-radius-sm`, `--tx-radius`, `--tx-size-xs`, `--tx-size-sm`, `--tx-size`) so your panel adapts seamlessly to dark/light themes.
+- Style using TraderA CSS tokens (`--tx-bg`, `--tx-panel`, `--tx-card`, `--tx-raised`, `--tx-line`, `--tx-line-2`, `--tx-text`, `--tx-text-2`, `--tx-text-3`, `--tx-ember`, `--tx-space-1`..`--tx-space-6`, `--tx-radius-sm`, `--tx-radius`, `--tx-size-xs`, `--tx-size-sm`, `--tx-size`) so your panel adapts seamlessly to dark/light themes.
 
 ### 8.3 `@talyx/sdk` UI Component Quick Reference
 
@@ -682,7 +682,7 @@ Any module (official or third-party) can add cards to **Developer's Entry Home**
 2. Add a `developer.development_support` entry under `provides` with `"capabilities": ["entry"]` and/or `"template"`:
    - `entries`: list of `{ id, title, help, category, icon? }` — Developer invokes `invoke({ capability: "entry", command: "open", target: { entryId } })` and opens the returned `{ openTarget }` or `{ documentSource }`.
    - `templates`: list of `{ templateId, title, help, category, icon? }` — Developer invokes `invoke({ capability: "template", command: "render", target: { templateId, moduleId, name, author? } })` and writes the returned `{ files, openFile? }` into `installed-modules/<moduleId>`, then delegates contract generation to Host.
-3. Always put user-facing descriptor strings in `title` and `help` (the keys tracked by TALYX's localization checker).
+3. Always put user-facing descriptor strings in `title` and `help` (the keys tracked by TraderA's localization checker).
 
 ---
 

@@ -1,6 +1,6 @@
 # Architecture
 
-This page explains how TalyxTerminal is put together: how the platform and the modules divide the work, how modules cooperate, and what the platform guarantees. Field-level details live in the declarations: each module's generated `public/contract.json`, the [manifest schema](../contracts/manifest_v5.schema.json) and the [platform contract](../host/public/contract.json).
+This page explains how TraderA is put together: how the platform and the modules divide the work, how modules cooperate, and what the platform guarantees. Field-level details live in the declarations: each module's generated `public/contract.json`, the [manifest schema](../contracts/manifest_v5.schema.json) and the [platform contract](../host/public/contract.json).
 
 ## Principles
 
@@ -129,7 +129,7 @@ AI is connected by declaration, like every cross-cutting part.
 - **Modules declare their own guides.** `ai.guide` in `talyx.module.json` names a short guide and `ai.docs` registers topic documents inside the module. The Agent lists the topics after the guide; external clients get the same list from `platform.ai.catalog`, and both read pages with `platform.ai.guide {module, topic}`.
 - **Call records are separate from business state.** The platform records calls made by AI and by running code, and module-to-module calls that change or delete things: start, end, origin and a result summary, kept for 30 days.
 - **AI reads are bounded.** Every answer to an AI is at most 20,000 characters of compact JSON, images aside. Larger answers fail rather than being truncated; owners page long results and use file references for large content.
-- **Running code can call TalyxTerminal.** A module starting a subprocess asks the platform for a run token, passed in the environment. The subprocess calls through the Host's local endpoint with the SDK's small client; its calls are recorded with origin `code`, the module and the workspace.
+- **Running code can call TraderA.** A module starting a subprocess asks the platform for a run token, passed in the environment. The subprocess calls through the Host's local endpoint with the SDK's small client; its calls are recorded with origin `code`, the module and the workspace.
 - **Modules report the current view** with `ctx.view.report`: a short context and the current object. The shell adds panel title, focus, visibility and time.
 
 ## Deliberately not built

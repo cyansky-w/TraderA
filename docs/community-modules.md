@@ -1,25 +1,12 @@
-# Community Modules
+# 在 TraderA 中安装第三方模块
 
-Community-built modules plug into the same public contracts and extension points as official modules. Until the online Community directory launches, this page lists community modules and their authors in one place.
+第三方模块可以扩展数据源或添加工作区面板。模块会在本机运行代码，安装前请核对来源、许可证、依赖和所需权限。
 
-## Installing a community module
+1. 从模块作者提供的仓库获取 ZIP 包或本地目录。
+2. 打开 **社区 › 已安装 › 安装模块…**，选择 **本地文件夹 / ZIP**，再选择 ZIP 包或目录。
+3. 如果模块需要 API 密钥，在对应的设置页填写。行情数据源的配置入口是 **设置 › 行情数据 › 数据源**。
+4. 回到工作区，在 **添加模块** 中打开新面板。只提供数据源的扩展可直接在行情模块中使用。
 
-1. Download the module repository as a `.zip` archive (or clone it locally).
-2. In TALYX, open **Community › Installed › Install from file…** and select the `.zip` or folder.
-3. If the module requires an API key, enter it in the corresponding settings page (for `market.data_source` modules, open **Market › Sources**).
+如果模块未能启动，请在 **设置 › 需要处理** 中查看原因，处理后选择 **重试**。
 
-## Market data sources
-
-| Module | Author | Description | Credentials | License |
-| --- | --- | --- | --- | --- |
-| [AssetFeed](https://github.com/assetfeed/talyx-market-data) | [@angelina-martynova](https://github.com/angelina-martynova) | Daily crypto and US stock mentions and sentiment bars (`ASSETFEED:<SYMBOL>`). | Own AssetFeed API key | MIT |
-
-## Listing your module
-
-Built a module or data source for TalyxTerminal? Open a pull request adding a row to this page.
-
-- **Open source:** public repository with a clear license.
-- **Ready to install:** loads cleanly in the current TalyxTerminal release via **Community › Installed › Install from file…** (see the [Module Development Guide](developer-guide.md)).
-- **Clear disclosures:** note any required account, API key, or paid plan.
-
-> Community modules are independently developed and maintained by their respective authors. Review third-party code and upstream data-source terms before installing.
+自行开发或打包扩展时，请参阅[模块开发指南](developer-guide.md)。

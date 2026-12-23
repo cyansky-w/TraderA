@@ -1,8 +1,8 @@
-# TALYX user guide
+# TraderA user guide
 
 [简体中文](user-guide.zh-CN.md)
 
-TALYX is a desktop application for market data, charts, quantitative research and AI-assisted work. It runs on your computer: data, code, runs and conversations are stored locally, and data is fetched directly from the sources you choose. It is built from modules (Market, Chart, Quant, Agent, Developer) that you arrange in workspaces, and you can add modules written by others or by yourself.
+Use this guide to set up a TraderA workspace, connect a data source, inspect charts and run backtests. You can use Market and Chart without configuring an AI provider.
 
 Interface labels are in **bold**; menus are written **Menu › Item**.
 
@@ -21,19 +21,19 @@ Interface labels are in **bold**; menus are written **Menu › Item**.
 
 ## 1. Install and start
 
-**Requirements.** 64-bit Windows and an internet connection. Plan disk space for Quant's research environment (about 1.1 GB), the optional deep-learning environment (1.5–4 GB) and the market data you download.
+On 64-bit Windows, follow the [source setup instructions](development.md#install-from-source) and [launch the desktop app](development.md#run). Fetching new market data requires an internet connection.
 
-**Install.** Download `TALYX-Setup-x64.exe` from the Releases page of `github.com/TalyxTerminal/TalyxTerminal` and run it. It installs for your Windows user only, without administrator rights, and adds Microsoft Edge WebView2 if it is missing (this needs an internet connection). Open TALYX from the Start menu or the desktop shortcut.
+On **Home**, click **New workspace**. Open the workspace menu, choose **Add module** and start with **Chart**. Add **Market** or **Quant** alongside it as needed.
 
-**First start.** TALYX opens on **Home**: a world clock, your most recent workspace (or **New workspace**) and a **Community** card. Click **New workspace** to start with an empty layout, then add panels.
+Press `Ctrl+S` to save the layout. Closing the window keeps the app in the system tray and tasks in open workspaces continue to run. Use the tray menu to quit.
 
-**Quant's first run** downloads and prepares its Python environments: about 1.1 GB, roughly six minutes. Later runs reuse them.
+For subsequent launches, run `& .\.venv\Scripts\python.exe -B -m host.desktop` in PowerShell from the repository root.
 
-**The tray.** Closing the window sends TALYX to the system tray; work in open workspaces keeps running. Quit with **Settings › Exit TALYX** or from the tray menu. While TALYX is in the tray, reopen it from the tray icon: starting it again from the Start menu does not bring the window back in this version.
+To update TraderA, save your work and quit the app. Run `git pull --ff-only` in this repository, then repeat the dependency installation and launch steps. The in-app update check points to the upstream project by default.
 
-**Updates.** With **Settings › General › Tell me when a new version is out** on (the default), TALYX asks GitHub for the latest release at start and once a day; nothing about you is sent. A newer version shows a mark in the top bar. **Update** downloads the installer, verifies its SHA-256 checksum, closes TALYX, installs and reopens it, keeping your workspaces, data and settings. The first start of a new version shows its release notes once.
+See [Data and privacy](#9-data-and-privacy) for the locations of workspace files and module data. Back up both before moving your installation.
 
-**Uninstall** from **Installed apps** in Windows Settings. Your data stays (see [Data and privacy](#9-data-and-privacy)).
+Some windows and menu items still display `TALYX`. This guide uses the labels you see on screen.
 
 ## 2. Workspaces, panels and settings
 
@@ -42,7 +42,7 @@ Interface labels are in **bold**; menus are written **Menu › Item**.
 A workspace is a layout of panels and everything in it: charts, watchlists, alerts, Quant objects, conversations. Open workspaces are tabs in the top bar; **+** opens a new or saved one. Click the current workspace's tab for its menu:
 
 - **Add module…** adds a panel.
-- **Save** (Ctrl+S). TALYX asks before closing a workspace with unsaved changes; if you close without saving, charts return to their saved state and charts never saved are deleted.
+- **Save** (Ctrl+S). TraderA asks before closing a workspace with unsaved changes; if you close without saving, charts return to their saved state and charts never saved are deleted.
 - **Rename…**, **Folder…** (each workspace has a folder for its files; you can point it to an existing folder), **Open in new window**, **Close workspace**.
 - **Stop AI work** stops background work started by AI in this workspace ([Agent](#6-agent)).
 
@@ -64,11 +64,11 @@ The gear in the top bar opens **Settings**. **Scope** switches between **Global*
 - **External AI**: copy generic MCP connection config (**HTTP**, **JSON**, or **Stdio**) and manage active external AI sessions.
 - Below these, each module's own pages, such as **Market data › Sources** or **Chart › General**.
 
-When a module fails to start, an orange dot appears on the TALYX mark and the gear, and **Needs attention** in Settings gives the reason and **Retry**.
+When a module fails to start, an orange dot appears on the app icon and the gear, and **Needs attention** in Settings gives the reason and **Retry**.
 
 ### Community
 
-**Community** has **Discover** and **Installed**. **Installed** lists each module's panels, AI actions and use, with **Enable**, **Disable…**, **Reload**, **Uninstall…** and **Install from file…** (a folder or zip). A module others depend on cannot be disabled; a disabled module's panels stay in place and say so. Online sharing of modules is not available yet.
+Open **Community › Installed** to inspect panels, AI actions and usage, or to enable, disable, reload or uninstall modules. You cannot disable a module that others depend on. To install a local module, choose **Install module… › Local folder / ZIP**.
 
 ## 3. Market: data, sources and instruments
 
@@ -90,7 +90,7 @@ Sources that need your key:
 - **Alpaca** (free account): US intraday bars back to 2016, and code changes so a renamed company stays one instrument.
 - **Sharadar (Nasdaq Data Link)**, paid: US daily prices and delisted US stocks, so past S&P 500 members that were delisted or acquired have prices.
 - **Tushare Pro**, paid: A-share daily bars, monthly index weights, share counts.
-- **Databento**, paid per use: US equity bars from the chosen dataset: **XNAS.ITCH** (Nasdaq only, from May 2018), **EQUS.MINI** (several exchanges and ATSs combined, from March 2023) or **EQUS.SUMMARY** (daily bars only). Databento retired **DBEQ.BASIC**; if you had chosen it, TALYX switches the setting to EQUS.MINI, its successor.
+- **Databento**, paid per use: US equity bars from the chosen dataset: **XNAS.ITCH** (Nasdaq only, from May 2018), **EQUS.MINI** (several exchanges and ATSs combined, from March 2023) or **EQUS.SUMMARY** (daily bars only). Databento retired **DBEQ.BASIC**; if you had chosen it, TraderA switches the setting to EQUS.MINI, its successor.
 
 For these four, set **Requests per minute** to your plan's limit; Market paces its requests accordingly. **Futu OpenAPI** connects directly using API credentials without running OpenD, while **Interactive Brokers (IB Gateway)** and **Futu (OpenD)** serve data through their local apps.
 
@@ -122,7 +122,7 @@ Market stores unadjusted prices plus corporate actions and adjusts when reading,
 
 ### Limits of free data
 
-- **Terms of use.** Data belongs to its sources. For example, Binance's historical files are CC BY-NC-SA 4.0 (non-commercial only), and OKX data is for your own non-commercial trading. TALYX fetches on your computer and redistributes nothing.
+- **Terms of use.** Data belongs to its sources. For example, Binance's historical files are CC BY-NC-SA 4.0 (non-commercial only), and OKX data is for your own non-commercial trading. TraderA fetches on your computer and redistributes nothing.
 - **History depth.** Without Alpaca, US hourly bars reach back about two years and one-minute bars about 30 days; Hong Kong hourly bars about 60 days; some exchanges keep only days of one-minute bars. What no source has is empty in charts and backtests.
 - **The first fetch takes time** because of page sizes and rate limits; after that data is read locally.
 - **Real time.** Instruments beyond a free real-time quota are marked delayed; stock intraday data has the source's publication delay.
@@ -147,7 +147,7 @@ Chart types include candles, bars, lines, areas, baseline, Heikin Ashi, and Renk
 
 **Alerts.** **Alert**, or the **+** by the price scale (**Add alert at this price**). The target is one series or a whole watchlist. Add 1–5 conditions comparing price, indicator outputs, drawings, constants or a script's `alertcondition` (crossing, greater or less than, entering or leaving a channel, moving by an amount or percent within N bars), how often it fires (**Only once**, **Once per bar**, **Once per bar close**, **Once per minute**), an expiration and a message, and **Show popup**, **Play sound** or **Push via channels**. Defaults are in **Settings › Chart › General**.
 
-Alerts take effect immediately, independent of saving. They are watched only while their workspace is open (also in the tray) and only on live bars; time when TALYX was closed is not checked afterwards. An alert keeps the indicator code from when it was created (**Uses an older version** after you change it). History is kept for 90 days.
+Alerts take effect immediately, independent of saving. They are watched only while their workspace is open (also in the tray) and only on live bars; time when TraderA was closed is not checked afterwards. An alert keeps the indicator code from when it was created (**Uses an older version** after you change it). History is kept for 90 days.
 
 **Screener**: **New screen** checks symbols or a watchlist against up to 5 conditions on each member's latest closed bar.
 
@@ -157,7 +157,7 @@ Chart changes are saved with the workspace; each chart keeps 100 undo steps in m
 
 ## 5. Quant
 
-Quant covers factors, models, asset allocation, strategies and backtests, notebooks, and a library of published results. It is research only: TALYX does not place real orders in this version.
+Quant covers factors, models, asset allocation, strategies and backtests, notebooks, and a library of published results. It is research only: TraderA does not place real orders in this version.
 
 ### How Quant is organised
 
@@ -186,7 +186,7 @@ A run takes 1–3 seconds once warm. **Work** shows Rank IC, overlap-adjusted t,
 
 Ready-made: **LightGBM on Alpha158**, **LSTM on Alpha360**, **Ridge on the price styles**. The standard pipeline groups data, inputs (library factors, Alpha158, seven price styles, your own), processing, the label (a formula), the split (train, validation and test windows, expanding or rolling, retraining) and the algorithm (LightGBM, XGBoost, CatBoost, linear, DoubleEnsemble and others; 18 neural networks).
 
-**Check only** checks in seconds: samples per window, coverage, correlated inputs, look-ahead and memory, on a timeline of the windows. Give any setting several values to train a batch. The experiment table lists every training, by test Rank IC by default; select rows and **Combine** to average them. Training can take hours and needs TALYX open; after a restart it continues from the finished windows. Neural networks need the deep-learning environment (PyTorch for CPU, NVIDIA CUDA or Intel XPU), offered for install when you pick one.
+**Check only** checks in seconds: samples per window, coverage, correlated inputs, look-ahead and memory, on a timeline of the windows. Give any setting several values to train a batch. The experiment table lists every training, by test Rank IC by default; select rows and **Combine** to average them. Training can take hours and needs TraderA open; after a restart it continues from the finished windows. Neural networks need the deep-learning environment (PyTorch for CPU, NVIDIA CUDA or Intel XPU), offered for install when you pick one.
 
 ### Allocations
 
@@ -202,7 +202,7 @@ Costs are fees, half the spread, market impact, borrow fees and perpetual fundin
 
 **Work** shows annual return, maximum drawdown, Sharpe, excess return, yearly cost and trades; a chart of equity and price with trades (with several names, pick one from the contributors); rebalances, holdings, trades and the log. **Results** covers statistics, monthly and yearly returns, drawdowns, long and short sides, P&L by name and industry, costs, capacity, crisis periods, orders, account and style.
 
-**Sweep** runs a grid over parameters or run settings, shown as a heatmap; **Use these values** writes a cell back. TALYX marks the best cell but leaves the choice to you. **Walk-forward** picks the best combination per window and runs it on the following months. Checks include held-out Sharpe, walk-forward efficiency, neighbouring parameters, doubled costs, shuffled trades, the best five trades' share and a deflated Sharpe that accounts for the combinations tried.
+**Sweep** runs a grid over parameters or run settings, shown as a heatmap; **Use these values** writes a cell back. TraderA marks the best cell but leaves the choice to you. **Walk-forward** picks the best combination per window and runs it on the following months. Checks include held-out Sharpe, walk-forward efficiency, neighbouring parameters, doubled costs, shuffled trades, the best five trades' share and a deflated Sharpe that accounts for the combinations tried.
 
 ### Held-out data
 
@@ -210,13 +210,13 @@ In **Run settings**, set where the held-out period starts. All normal runs then 
 
 ### Notebooks
 
-Notebooks work like JupyterLab, with a side panel for variables and the library, `input()`, `%debug` and ipywidgets, on the research environment (Python 3.12) or the deep-learning one. Main entry points: `q.data(...)` (bars for symbols, a research list or an index; split- and dividend-adjusted by default), `q.run(run_id)`, `q.backtest(...)` (recorded as a run of that strategy), `q.library.read(name)`, `q.model(name)`. Notebooks save a few seconds after you stop typing. **Extract to new object** turns selected cells into an object, and every run can be opened in a notebook. The kernel keeps running when you switch pages in the panel; closing the panel or workspace stops it, asking first if cells were running. Outputs over 2 MB are not saved.
+Notebooks work like JupyterLab, with a side panel for variables and the library, `input()`, `%debug` and ipywidgets, on the research environment (Python 3.13) or the deep-learning one. Main entry points: `q.data(...)` (bars for symbols, a research list or an index; split- and dividend-adjusted by default), `q.run(run_id)`, `q.backtest(...)` (recorded as a run of that strategy), `q.library.read(name)`, `q.model(name)`. Notebooks save a few seconds after you stop typing. **Extract to new object** turns selected cells into an object, and every run can be opened in a notebook. The kernel keeps running when you switch pages in the panel; closing the panel or workspace stops it, asking first if cells were running. Outputs over 2 MB are not saved.
 
-**Packages** (in the **…** menu) installs Python packages into the research (3.12) and strategy (3.13) environments without changing the versions TALYX ships, naming any conflict. Restart kernels to use them. Code shared by all objects goes in the common code folder (**Open common code**).
+Use **… › Packages** to install additional Python packages in an isolated environment. Restart the kernel after installing. Choose **Open common code** to edit code shared by research objects.
 
 ### The library
 
-The library holds published factors, models and allocations, and one-off data from notebooks. Publishing starts from a finished run; versions are numbered, failed checks listed, and the values are recomputed at three earlier cut-off points: if any changes, the code used future data and publishing is refused, naming the instrument and date. With **Auto-update**, a version produces a value every period while TALYX runs. The library lists each item's state (such as on time, late, missing, failed, stopped), its last 20 periods, performance at and after publication, and who uses which version. **New from this** builds an object pinned to that version. Strategies read values as of when each was known; a new version never replaces the old one for its users without your choice.
+The library holds published factors, models and allocations, and one-off data from notebooks. Publishing starts from a finished run; versions are numbered, failed checks listed, and the values are recomputed at three earlier cut-off points: if any changes, the code used future data and publishing is refused, naming the instrument and date. With **Auto-update**, a version produces a value every period while TraderA runs. The library lists each item's state (such as on time, late, missing, failed, stopped), its last 20 periods, performance at and after publication, and who uses which version. **New from this** builds an object pinned to that version. Strategies read values as of when each was known; a new version never replaces the old one for its users without your choice.
 
 ### How Quant treats data
 
@@ -232,7 +232,7 @@ The library holds published factors, models and allocations, and one-off data fr
 
 ## 6. Agent
 
-Agent is an AI assistant that works through TALYX: it sees what you are looking at and uses the same actions as the panels, in every module. It can read market data, change charts and alerts, create and run Quant objects, write code and files, and search the web. Its panel has **Chats** and **Bots**.
+Agent is an AI assistant that works through TraderA: it sees what you are looking at and uses the same actions as the panels, in every module. It can read market data, change charts and alerts, create and run Quant objects, write code and files, and search the web. Its panel has **Chats** and **Bots**.
 
 **Connect a model** in **Settings › Agent › Models**: a provider with your own key (OpenAI, Anthropic, Google, xAI, DeepSeek, Kimi, Zhipu), a model on this computer (Ollama or LM Studio), or another OpenAI- or Anthropic-compatible service. Test the connection; models that cannot call tools cannot be used. Enter prices to see costs under **Usage**.
 
@@ -248,25 +248,25 @@ Agent is an AI assistant that works through TALYX: it sees what you are looking 
 
 **Settings › Agent** also has **General**, **Chats**, **Bots**, **Personalization** (instructions, memory, knowledge folders with read-only or read-write access), **Search** (the model's own, Exa, or Tavily with a key), **Skills**, **Knowledge**, **Usage** and **Spending limit** (a monthly cap that stops new paid requests).
 
-**AI apps outside TALYX** that support MCP (for example Claude Code via `claude mcp add --transport http talyx http://127.0.0.1:<port>/mcp`, Codex, or any MCP-compatible client) use the same actions. Open **Settings › External AI** to copy the generic **HTTP** endpoint (`/mcp`), **JSON** (`mcpServers` HTTP config), or **Stdio** (`python -m host.mcp_bridge`, which discovers TALYX's active port automatically) configuration. A new `/mcp` session asks you to confirm which workspace to bind before acting (scripts that need a workspace-locked endpoint can still target `/mcp/workspaces/<workspaceId>`). The outside app's own approvals apply. **Settings › External AI** also lists active sessions with **Disconnect**.
+**AI apps outside TraderA** that support MCP (for example Claude Code via `claude mcp add --transport http talyx http://127.0.0.1:<port>/mcp`, Codex, or any MCP-compatible client) use the same actions. Open **Settings › External AI** to copy the generic **HTTP** endpoint (`/mcp`), **JSON** (`mcpServers` HTTP config), or **Stdio** (`python -m host.mcp_bridge`, which discovers TraderA's active port automatically) configuration. A new `/mcp` session asks you to confirm which workspace to bind before acting (scripts that need a workspace-locked endpoint can still target `/mcp/workspaces/<workspaceId>`). The outside app's own approvals apply. **Settings › External AI** also lists active sessions with **Disconnect**.
 
 ## 7. External signals
 
-External signals let TALYX receive structured or plain-text events from outside tools (such as TradingView alerts, custom Python scripts, or live WebSocket/SSE feeds) and pass them to Chart indicators and Agent Bots. Channels are global across all workspaces and managed in **Settings › External signals**.
+External signals let TraderA receive structured or plain-text events from outside tools (such as TradingView alerts, custom Python scripts, or live WebSocket/SSE feeds) and pass them to Chart indicators and Agent Bots. Channels are global across all workspaces and managed in **Settings › External signals**.
 
 ### Dedicated webhook port and public tunnel safety
 
-Inbound webhooks run on a **dedicated local loopback port** (`8752` by default, configurable from `1024` to `65535` at the top of **Settings › External signals**), bound strictly to `127.0.0.1` and physically isolated from the main TALYX port:
+Inbound webhooks run on a **dedicated local loopback port** (`8752` by default, configurable from `1024` to `65535` at the top of **Settings › External signals**), bound strictly to `127.0.0.1` and physically isolated from the main TraderA port:
 
 - The dedicated webhook port serves **only** `POST /hooks/signals/{channel_id}`; every other path returns `404`.
-- **Never expose the main TALYX port to the internet.** If you use a public tunnel (such as Cloudflare Tunnel or ngrok) to receive webhooks from cloud services like TradingView, **forward only the dedicated webhook port (`127.0.0.1:8752` by default)**. As defense-in-depth, the main TALYX port also rejects reverse-proxy forwarding headers and non-local `Host` headers.
-- If the configured webhook port is already used by another program, TALYX still starts normally, shows a port-conflict error in **Settings › External signals** (and in **Needs attention** when at least one inbound webhook channel is enabled), and rebinds immediately when you save a different port.
+- **Never expose the main TraderA port to the internet.** If you use a public tunnel (such as Cloudflare Tunnel or ngrok) to receive webhooks from cloud services like TradingView, **forward only the dedicated webhook port (`127.0.0.1:8752` by default)**. As defense-in-depth, the main TraderA port also rejects reverse-proxy forwarding headers and non-local `Host` headers.
+- If the configured webhook port is already used by another program, TraderA still starts normally, shows a port-conflict error in **Settings › External signals** (and in **Needs attention** when at least one inbound webhook channel is enabled), and rebinds immediately when you save a different port.
 
 ### Inbound webhooks and TradingView setup
 
 Each inbound webhook channel has a unique URL (`http://127.0.0.1:<port>/hooks/signals/<channel_id>`), a per-minute rate limit (1–600 req/min), and one of five authentication modes:
 
-1. **JSON body field (`body_secret`, recommended for TradingView JSON alerts)**: TradingView alert webhooks do not support custom HTTP headers and often send `Content-Type: text/plain`. Put the secret inside your JSON alert body (default field name `secret`, configurable). TALYX verifies it in constant time and **strips the secret field before storing**, so the secret never appears in signal history, charts, or AI context.
+1. **JSON body field (`body_secret`, recommended for TradingView JSON alerts)**: TradingView alert webhooks do not support custom HTTP headers and often send `Content-Type: text/plain`. Put the secret inside your JSON alert body (default field name `secret`, configurable). TraderA verifies it in constant time and **strips the secret field before storing**, so the secret never appears in signal history, charts, or AI context.
 2. **Custom HTTP header (`header`)**: sends the secret in `X-Talyx-Secret` (or a custom header name). Best for scripts and backend services.
 3. **Authorization: Bearer (`bearer`)**: sends `Authorization: Bearer <secret>`.
 4. **HMAC-SHA256 signature (`hmac_sha256`)**: signs the raw request body with HMAC-SHA256 hex digest in `X-Talyx-Signature-256: sha256=<hex>`.
@@ -276,7 +276,7 @@ Both the one-time secret card and the channel **Edit** dialog provide copyable *
 
 ### Outbound WebSocket and SSE channels
 
-TALYX can also subscribe directly to remote **WebSocket** (`ws://`, `wss://`) or **Server-Sent Events (SSE)** (`http://`, `https://`) streams:
+TraderA can also subscribe directly to remote **WebSocket** (`ws://`, `wss://`) or **Server-Sent Events (SSE)** (`http://`, `https://`) streams:
 
 - Authentication supports **None**, **Authorization: Bearer**, or **Custom HTTP header** (stored in Windows Credential Manager). Keep secrets in the **Secret** field rather than **Custom headers**, because custom headers are exported with configuration backups.
 - Outbound **WebSocket** channels support an optional **Initial subscribe message** (up to 8 KB, sent once after each connection opens, for example `{"op":"subscribe","channel":"signals"}`). Standard WebSocket protocol ping/pong heartbeats are handled automatically; custom application-level JSON ping/pong heartbeats are not yet supported.
@@ -286,18 +286,18 @@ TALYX can also subscribe directly to remote **WebSocket** (`ws://`, `wss://`) or
 
 - **Chart (generic built-in indicator)**: add **External Signal Markers** from **Indicators** and choose a channel in its settings. Symbol matching supports **Loose** (default) and **Strict** modes across US, A-share, Hong Kong, Taiwan, FX, and crypto symbol formats.
 - **Chart (dedicated 1-to-1 indicator)**: write a custom `@pyne` indicator bound directly to a channel by **Channel ID** (use **Copy ID** in the channel's **Edit** dialog) or channel name, for example `channel: str = input.signal_channel("sig_xxxxxxxx", "Signal channel")` or `signals.events(...)`. External signal indicators cannot be attached to Chart alerts; use an Agent Bot for automated reactions.
-- **Agent Bots**: add an event-triggered routine on **External signals** for one specific channel or all enabled channels. External payloads are clearly delimited as untrusted external data. TALYX does not place real broker or exchange orders automatically.
+- **Agent Bots**: add an event-triggered routine on **External signals** for one specific channel or all enabled channels. External payloads are clearly delimited as untrusted external data. TraderA does not place real broker or exchange orders automatically.
 
 ### Testing, simulation, history cleanup, and deduplication
 
 - **Test** performs a **dry-run probe** with zero side effects: for webhooks it verifies the local listener, secret, and authentication without storing a record, drawing on charts, or waking Bots; for outbound WS/SSE it tests the remote handshake.
 - **Simulate** opens a dialog with an editable JSON payload that **stores a signal in the channel and triggers subscribed charts and active Bots** so you can verify your end-to-end setup deliberately.
 - **Clear signal history** (inside the channel **Edit** dialog) removes stored signal records and resets deduplication for that channel while keeping its Channel ID, URL, secret, and subscriptions intact.
-- **Deduplication and retention**: TALYX retains up to **90 days** or **50,000 records** per channel (max 256 KB per record, 1 MiB per HTTP request). Deduplication defaults to **Header / SSE ID only** (deduplicating only HTTP `Idempotency-Key` headers or SSE `id:` frames so payloads reusing a top-level `"id"` such as a strategy number are never silently ignored). If your sender assigns a unique top-level `"id"` to each event, you can optionally switch the channel to **Also deduplicate by JSON top-level id** (applied across the 90-day retention window).
+- **Deduplication and retention**: TraderA retains up to **90 days** or **50,000 records** per channel (max 256 KB per record, 1 MiB per HTTP request). Deduplication defaults to **Header / SSE ID only** (deduplicating only HTTP `Idempotency-Key` headers or SSE `id:` frames so payloads reusing a top-level `"id"` such as a strategy number are never silently ignored). If your sender assigns a unique top-level `"id"` to each event, you can optionally switch the channel to **Also deduplicate by JSON top-level id** (applied across the 90-day retention window).
 
 ## 8. Developer: writing your own modules
 
-Developer is TALYX's editor: a project file tree and a Monaco editor; Python files of Quant objects get completion, go to definition and error marks. The project switcher has **New TALYX module**, **Open folder**, **Remove from list** and **Move to Recycle Bin**. For cross-file search, a terminal and breakpoints, **Open in VS Code** (needs VS Code with `code` on PATH and its Python extension); saves in VS Code show up within a second. Unsaved edits survive restarts (**Recovery**), **File history** keeps earlier versions, and a file changed on disk while you have edits is marked **Changed on disk** for you to choose.
+Developer is TraderA's editor: a project file tree and a Monaco editor; Python files of Quant objects get completion, go to definition and error marks. The project switcher has **New TALYX module**, **Open folder**, **Remove from list** and **Move to Recycle Bin**. For cross-file search, a terminal and breakpoints, **Open in VS Code** (needs VS Code with `code` on PATH and its Python extension); saves in VS Code show up within a second. Unsaved edits survive restarts (**Recovery**), **File history** keeps earlier versions, and a file changed on disk while you have edits is marked **Changed on disk** for you to choose.
 
 **Writing a module:**
 
@@ -306,29 +306,29 @@ Developer is TALYX's editor: a project file tree and a Monaco editor; Python fil
 3. After edits, **Reload** saves, regenerates the module's contract and restarts only this module.
 4. **Debug in VS Code** writes a launch configuration; start it in **Run and Debug** to attach to the module's process. Click again after the module restarts.
 
-A module declares its actions, data streams, settings and panels in Python; TALYX reads these declarations before running the code, and they are what other modules and AI see. Developer's help lists the SDK references. An installed module runs in its own process, which isolates crashes but is not a security sandbox: install only modules you trust.
+A module declares its actions, data streams, settings and panels in Python; TraderA reads these declarations before running the code, and they are what other modules and AI see. Developer's help lists the SDK references. An installed module runs in its own process, which isolates crashes but is not a security sandbox: install only modules you trust.
 
 ## 9. Data and privacy
 
-There is no TALYX account. The installed application keeps everything in `%LOCALAPPDATA%\TALYX\Data`:
+When running from source, workspace files and module data live in separate folders by default. If you set `TALYX_DATA_DIR`, replace both `user/` and `data/store/` below with the directory you specified.
 
-| What | Folder under `Data` |
+| Contents | Default path relative to the repository root |
 |---|---|
-| Workspace folders | `workspaces\` |
-| Module data: market data, Quant runs, conversations | `modules\<module>\` |
-| Chart indicators | `module-files\chart\indicators\` |
-| Quant common code, `requirements.txt` | `module-files\quant\common\` |
-| Agent skills | `module-files\agent\skills\` |
-| Modules you installed or wrote (their code; their data is in `modules\<module>\` above, and uninstalling a module removes only its code) | `installed-modules\` |
+| Workspace folders | `user/workspaces/` |
+| Market data, Quant runs and conversations | `data/store/modules/<module>/` |
+| Chart indicators | `user/module-files/chart/indicators/` |
+| Quant common code and `requirements.txt` | `user/module-files/quant/common/` |
+| Agent skills | `user/module-files/agent/skills/` |
+| Installed and local module code | `user/installed-modules/` |
 
-**Keys** for data sources, AI providers, search, notification channels, and external signal channels are kept in Windows Credential Manager, not in files or configuration migration archives; TALYX only shows whether one is set.
+**Keys** for data sources, AI providers, search, notification channels, and external signal channels are kept in Windows Credential Manager, not in files or configuration migration archives; TraderA only shows whether one is set.
 
 **What leaves your computer**: requests to the data sources you enable (through your Windows proxy settings); the update check to GitHub, if on; your messages and what Agent reads to answer them, to the model provider you chose, and searches to the search service; outbound notification channel deliveries; outbound WebSocket and SSE external signal connections you configure; the contact e-mail sent to the SEC. Inbound external signal webhooks listen only on `127.0.0.1` unless you separately run your own tunnel.
 
-**Configuration migration and upgrades**: **Settings › General › Configuration migration** exports and imports workspaces, settings, channel skeletons, and module configurations as a portable ZIP archive without exporting credentials or caches, backing up your existing configuration automatically before importing. Upgrades convert your data to the new format and keep it. An older version does not open data written by a newer one; it says so and leaves the data untouched. Uninstalling keeps `Data`; to remove everything, delete that folder and TALYX's entries in Credential Manager.
+Use **Settings › General › Configuration migration** to export workspaces, settings, channel definitions and module configuration. The app backs up your configuration before importing. Keep separate backups of your data because the archive excludes keys and market data caches.
 
 ## 10. Getting help
 
 - Errors say what failed and why. Where a dialog has **Copy technical details**, include that text in reports.
 - Modules that could not start are under **Needs attention** in Settings and **Installed** in Community, with the reason and **Retry**.
-- Questions and bug reports: the Issues page of `github.com/TalyxTerminal/TalyxTerminal`. Include the TALYX version (**Settings › General**), what you did and what you expected.
+- Report problems in [TraderA Issues](https://github.com/cyansky-w/TraderA/issues). Include the output of `git rev-parse --short HEAD`, steps to reproduce, what you expected and what happened. Remove credentials and personal information before posting.

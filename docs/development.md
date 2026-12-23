@@ -1,6 +1,6 @@
 # Development
 
-How to run TalyxTerminal from source, where it keeps its files, and how to check a change. For how the platform is put together, read [architecture.md](architecture.md) first. To build an external module or `market.data_source`, see the [Module Development Guide](developer-guide.md).
+How to run TraderA from source, where it keeps its files, and how to check a change. For how the platform is put together, read [architecture.md](architecture.md) first. To build an external module or `market.data_source`, see the [Module Development Guide](developer-guide.md).
 
 ## Requirements
 

@@ -1,6 +1,6 @@
 # Data and limitations
 
-TalyxTerminal fetches market data directly from each source, on your own computer. Nothing passes through our servers, and data fetched once is stored locally and read from there afterwards. This page lists what that means in practice: what the free sources cover, where they stop, and how to get more when you need it.
+TraderA requests market data from the providers you select and caches it locally. Before running a backtest, check the available history, instrument coverage and usage rights for each source.
 
 ## Terms of use
 
@@ -8,9 +8,9 @@ Data belongs to its sources, and each source sets its own terms. A few examples:
 
 - **Binance** publishes its historical data files (data.binance.vision) under CC BY-NC-SA 4.0: non-commercial use, including academic research, open-source education and personal non-production backtesting.
 - **OKX** data, from both its API and its history files (`static.okx.com`), is for your own personal, non-commercial trading and account management under the OKX API Agreement. It may not be resold, redistributed or shown to third parties.
-- **Bitget** has no documented download files; TalyxTerminal uses its API only.
+- **Bitget** has no documented download files; TraderA uses its API only.
 
-TalyxTerminal never redistributes or hosts data: every request goes from your computer to the source.
+Check the provider’s current terms before sharing downloaded data or publishing a dataset.
 
 ## Crypto
 
@@ -21,13 +21,13 @@ Exchange data comes from the official APIs and history files: minute bars, fundi
 
 ## Stocks
 
-**US stocks and ETFs.** Nasdaq’s free list shows stocks listed today. If you use it to pick stocks for a past period, you miss companies that have since delisted. A paid Sharadar key adds delisted US stocks when Sharadar has both a listing (TICKERS) and daily prices (SEP). TALYX uses the day after the last recorded price as an estimate of the delisting date. Free ETF directories list currently traded ETFs only and do not include delisted ETF history (US delisted ETFs belong to Sharadar's separate SFP product).
+**US stocks and ETFs.** Nasdaq’s free list shows stocks listed today. If you use it to pick stocks for a past period, you miss companies that have since delisted. A paid Sharadar key adds delisted US stocks when Sharadar has both a listing (TICKERS) and daily prices (SEP). TraderA uses the day after the last recorded price as an estimate of the delisting date. Free ETF directories list currently traded ETFs only and do not include delisted ETF history (US delisted ETFs belong to Sharadar's separate SFP product).
 
 **China A shares.** Baostock’s free data includes delisted stocks. Its weekly lists show which stocks belonged to the CSI 300, CSI 500 and SSE 50 at the time. Paid Tushare data gives each stock’s weight in the index once a month. Backtests use those weights from the date on each list. Until Tushare reports a new member’s weight, it stays blank. Baostock's directory and daily bars exclude the Beijing Stock Exchange (`.BJ`); `.BJ` listings come from BSE/Eastmoney and daily bars from Sina or Tushare. Sina and Baostock match 100% on closes and volumes across shared trading days from 2005 onward, while early unadjusted daily figures prior to 2000-08 can differ.
 
-**Industry history.** For China A shares, TALYX reads the CSRC industry classification from Baostock every quarter. A backtest uses the latest classification available on the date it is testing, so a change can take up to a quarter to appear. For US and Hong Kong stocks, TALYX uses today’s industry throughout the backtest.
+**Industry history.** For China A shares, TraderA reads the CSRC industry classification from Baostock every quarter. A backtest uses the latest classification available on the date it is testing, so a change can take up to a quarter to appear. For US and Hong Kong stocks, TraderA uses today’s industry throughout the backtest.
 
-**Hong Kong order sizes.** Each stock has a board lot, the number of shares in one standard order. TALYX uses the latest HKEX list for every date in a backtest. It does not model past changes in lot size, odd-lot market prices, or per-order stamp duty rounding.
+**Hong Kong order sizes.** Each stock has a board lot, the number of shares in one standard order. TraderA uses the latest HKEX list for every date in a backtest. It does not model past changes in lot size, odd-lot market prices, or per-order stamp duty rounding.
 
 A few details affect how to read a stock backtest.
 
@@ -44,7 +44,7 @@ Stock price coverage also varies by source.
 
 ## MT5 broker CFDs
 
-- **History depth.** Available bar and tick depth for MT5 broker symbols is limited by broker server retention and the `MaxBars` setting in the local MT5 terminal. TalyxTerminal reads `MaxBars` without modifying it and surfaces a note on the Sources page when it is not set to unlimited.
+- **History depth.** Available bar and tick depth for MT5 broker symbols is limited by broker server retention and the `MaxBars` setting in the local MT5 terminal. TraderA reads `MaxBars` without modifying it and surfaces a note on the Sources page when it is not set to unlimited.
 
 ## Fetching, real time and microstructure
 

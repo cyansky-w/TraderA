@@ -1,6 +1,6 @@
 # Agent
 
-Agent brings conversations, research files and module objects into one TalyxTerminal workspace. In **Chats** you can ask questions, approve actions, view results and undo a turn's changes. In **Bots** you can set up duties, group chats, schedules and wake-ups from alerts.
+Agent brings conversations, research files and module objects into one TraderA workspace. In **Chats** you can ask questions, approve actions, view results and undo a turn's changes. In **Bots** you can set up duties, group chats, schedules and wake-ups from alerts.
 
 ## How a conversation runs
 

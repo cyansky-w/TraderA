@@ -8,6 +8,7 @@ import type { Instrument } from "@talyx/vocab";
 import { createClient } from "../../public/ts/types";
 import { t } from "../i18n";
 import { errorText, panelCall } from "../panel/data";
+import { ContractPane } from "../panel/ContractDetails";
 import { marketPanelStyles } from "../panel/styles";
 import { routeToBoardPlace, type MarketRoute } from "../panel/targets";
 import { hasBrokenEnabledSource, type SourceHealthRow } from "./sourceHealth";
@@ -68,7 +69,7 @@ export function boardStart(state: Json): BoardStart {
   };
 }
 
-function LiveFound({ query, onPick }: { query: string; onPick: () => void }) {
+function LiveFound({ query, onPick, onDetails }: { query: string; onPick: () => void; onDetails: (inst: Instrument) => void }) {
   const ctx = useContext(ModuleContextProvider)!;
   const [active, setActive] = useState(0);
   const [rows, setRows] = useState<Instrument[]>([]);
@@ -98,7 +99,7 @@ function LiveFound({ query, onPick }: { query: string; onPick: () => void }) {
 
   const whereLabel = (inst: Instrument) => {
     if (inst.venueId.startsWith("mt5:")) return `${inst.venueId.slice(4)} · MT5`;
-    return inst.venueId;
+    return inst.venueId === "xcme" ? "XCME" : inst.venueId;
   };
 
   return <div className="tx-menu tx-glass mkb-found" role="listbox" aria-label={t("Search instruments")}>
@@ -109,6 +110,8 @@ function LiveFound({ query, onPick }: { query: string; onPick: () => void }) {
         <span className="mkb-num">{inst.displaySymbol || inst.symbol}</span>
       </span>
       <span className="w">{whereLabel(inst)}</span>
+      {inst.marketType === "future" && <TxButton size="sm" variant="quiet"
+        onClick={event => { event.stopPropagation(); onDetails(inst); }}>{t("Contract details")}</TxButton>}
       {i === active && <span className="acts" onClick={e => e.stopPropagation()}>
         <TxIconButton size="sm" icon="line-chart" label={t("Chart")} onClick={() => openChart(inst)} />
       </span>}
@@ -144,6 +147,7 @@ export function Board({ start, initialRoute = null, registerRoute, onStateChange
   const [before, setBefore] = useState<Area>(place.area !== "data" ? place.area : "markets");
   const [opening, setOpening] = useState(true);
   const [query, setQuery] = useState(start.search ?? "");
+  const [contract, setContract] = useState<Instrument | null>(null);
   const [found, setFound] = useState(!!start.search);
   const [editingGlobal, setEditingGlobal] = useState(false);
   const [savingGlobal, setSavingGlobal] = useState(false);
@@ -324,7 +328,7 @@ export function Board({ start, initialRoute = null, registerRoute, onStateChange
           onBack={() => go({ area: before })} onFailedChange={setSourceFailed} />
       ) : <>
         <header className="mkb-top">
-          <div className="mkb-areas"><TxTabs value={area} onChange={next => go({ area: next })} options={[
+          <div className="mkb-areas"><TxTabs value={area} onChange={next => { setContract(null); go({ area: next }); }} options={[
             { value: "markets", label: t("Markets") },
             { value: "watchlists", label: t("Watchlists") },
             { value: "screener", label: t("Screener") },
@@ -334,14 +338,14 @@ export function Board({ start, initialRoute = null, registerRoute, onStateChange
             <div className="mkb-find">
               <TxSearch value={query} placeholder={t("Search instruments")} onValueChange={value => { setQuery(value); setFound(!!value); }} onFocus={() => setFound(!!query)} />
               {!query && <kbd className="tx-kbd">/</kbd>}
-              {query && found && <LiveFound query={query} onPick={() => { setFound(false); setQuery(""); }} />}
+              {query && found && <LiveFound query={query} onDetails={inst => { setContract(inst); setFound(false); }} onPick={() => { setContract(null); setFound(false); setQuery(""); }} />}
             </div>
             <TxButton variant="quiet" size="sm" className="mkb-data" data-fix={sourceFailed ? "" : undefined} onClick={() => go({ area: "data", data: sourceFailed ? "sources" : "library" })}>
               <TxIcon name="layers" /><span>{t("Data")}</span>{sourceFailed && <i className="mkb-mark" />}
             </TxButton>
           </div>
         </header>
-        {area === "markets" && <div className="mkb-sub">
+        {!contract && area === "markets" && <div className="mkb-sub">
           <TxSegmented value={market} onChange={next => go({ market: next })} options={markets} />
           {market === "a-shares" && <><span className="mkb-vsep" /><TxSegmented variant="tool" value={page} onChange={next => go({ page: next })} options={pages} /></>}
           {market === "global" && <div className="mkb-end">
@@ -360,7 +364,7 @@ export function Board({ start, initialRoute = null, registerRoute, onStateChange
             <TxButton size="sm" variant="quiet" onClick={() => setGlobalSaveErr(null)}><span>{t.c("action", "Close")}</span></TxButton>
           </div>
         )}
-        {content ?? <div className="mkb-blank" />}
+        {contract ? <ContractPane key={contract.instrumentId} initial={contract} close={() => setContract(null)} /> : content ?? <div className="mkb-blank" />}
       </>}
     </div>
     </BoardDetailModeContext.Provider>

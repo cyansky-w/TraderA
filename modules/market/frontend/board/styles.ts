@@ -7,6 +7,19 @@ export const boardStyles = `
 .mkb h2, .mkb h3 { margin: 0; }
 .mkb-num { font-family: var(--tx-font-mono); font-variant-numeric: tabular-nums; letter-spacing: var(--tx-tracking-tight); }
 .mkb-blank { flex: 1; }
+.mkb-contract { flex: 1; overflow: auto; padding: 14px; }
+.mkb-contract header, .mkb-contract nav, .mkb-contract label, .mkb-contract dl div {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.mkb-contract nav { justify-content:flex-start; flex-wrap:wrap; margin:16px 0; }
+.mkb-contract label, .mkb-contract dt { color:var(--tx-text-3); }
+.mkb-contract input { background:var(--tx-panel); color:inherit; border:1px solid var(--tx-line); border-radius:4px; padding:5px; }
+.mkb-contract section { margin-top:20px; }
+.mkb-contract section p { color:var(--tx-text-3); }
+.mkb-contract section strong { color:var(--tx-accent); }
+.mkb-contract dl div { border-top:1px solid var(--tx-line); padding:11px 0; }
+.mkb-contract dt { flex-shrink:0; }
+.mkb-contract dd { margin:0; text-align:right; overflow-wrap:anywhere; }
 
 /* ── Top row: the four areas, search, the way to the data panel ── */
 .mkb-top { flex: none; display: flex; align-items: stretch; height: var(--tx-tabs-height); padding: 0 var(--tx-space-2) 0 var(--tx-space-1); }

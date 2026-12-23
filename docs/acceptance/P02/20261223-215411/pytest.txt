@@ -1,0 +1,36 @@
+.................................................F...................... [ 70%]
+..............................                                           [100%]
+================================== FAILURES ===================================
+_ test_q_backtest_polls_task_stages_temp_signal_in_private_dir_and_cleans_up __
+tests\unit\test_quant_b2_notebook.py:198: in test_q_backtest_polls_task_stages_temp_signal_in_private_dir_and_cleans_up
+    handle = q.backtest("str_1", {"fast": 5}, temp_signal=signal_wide, timing_rule="closeAt", poll_interval=0)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+modules\quant\quant_api\notebook.py:810: in backtest
+    submitted = _channel()("quant.start_run", payload, timeout=None)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\unit\test_quant_b2_notebook.py:175: in fake_call
+    assert not sig_path.resolve().is_relative_to(Path(tempfile.gettempdir()).resolve())
+E   AssertionError: assert not True
+E    +  where True = is_relative_to(WindowsPath('<USER>/AppData/Local/Temp'))
+E    +    where is_relative_to = WindowsPath('<USER>/AppData/Local/Temp/pytest-of-user/pytest-4/test_q_backtest_polls_task_sta0/data/run-staging/rtok-99/signal-1206441db71449ff.parquet').is_relative_to
+E    +      where WindowsPath('<USER>/AppData/Local/Temp/pytest-of-user/pytest-4/test_q_backtest_polls_task_sta0/data/run-staging/rtok-99/signal-1206441db71449ff.parquet') = resolve()
+E    +        where resolve = WindowsPath('<USER>/AppData/Local/Temp/pytest-of-user/pytest-4/test_q_backtest_polls_task_sta0/data/run-staging/rtok-99/signal-1206441db71449ff.parquet').resolve
+E    +    and   WindowsPath('<USER>/AppData/Local/Temp') = resolve()
+E    +      where resolve = WindowsPath('<USER>/AppData/Local/Temp').resolve
+E    +        where WindowsPath('<USER>/AppData/Local/Temp') = Path('<USER>\\AppData\\Local\\Temp')
+E    +          where '<USER>\\AppData\\Local\\Temp' = <function gettempdir at 0x000001E0CF3E4CC0>()
+E    +            where <function gettempdir at 0x000001E0CF3E4CC0> = tempfile.gettempdir
+============================== warnings summary ===============================
+.venv\Lib\site-packages\starlette\testclient.py:45
+  <REPO>\.venv\Lib\site-packages\starlette\testclient.py:45: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+tests/unit/test_quant_b2_notebook.py::test_real_kernel_wait_expired_808_targeted_interrupt_and_edit_refusal
+tests/unit/test_quant_b2_notebook.py::test_extracted_formal_object_executes_cleanly_after_closing_kernel
+  <REPO>\.venv\Lib\site-packages\zmq\_future.py:718: RuntimeWarning: Proactor event loop does not implement add_reader family of methods required for zmq. Registering an additional selector thread for add_reader support via tornado. Use `asyncio.set_event_loop_policy(WindowsSelectorEventLoopPolicy())` to avoid this warning.
+    self._get_loop()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/unit/test_quant_b2_notebook.py::test_q_backtest_polls_task_stages_temp_signal_in_private_dir_and_cleans_up
+1 failed, 101 passed, 3 warnings in 64.34s (0:01:04)

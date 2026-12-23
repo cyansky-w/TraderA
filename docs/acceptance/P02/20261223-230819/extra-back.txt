@@ -1,0 +1,35 @@
+.......F.F.......                                                        [100%]
+================================== FAILURES ===================================
+_____________ test_500_alerts_keep_the_event_loop_lag_under_20_ms _____________
+tests\unit\chart\test_alert_load.py:99: in test_500_alerts_keep_the_event_loop_lag_under_20_ms
+    asyncio.run(main())
+<USER>\AppData\Roaming\uv\python\cpython-3.13.9-windows-x86_64-none\Lib\asyncio\runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+<USER>\AppData\Roaming\uv\python\cpython-3.13.9-windows-x86_64-none\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<USER>\AppData\Roaming\uv\python\cpython-3.13.9-windows-x86_64-none\Lib\asyncio\base_events.py:725: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests\unit\chart\test_alert_load.py:97: in main
+    assert p99 <= 20
+E   assert 38.7189340160694 <= 20
+---------------------------- Captured stdout call -----------------------------
+
+500 alerts: loop lag p50 1.60 ms, p99 38.72 ms, max 53.99 ms over 380 samples; 500 fired
+___ test_thirty_thousand_bars_project_in_one_pass_within_20_ms[heikin_ashi] ___
+tests\unit\chart\test_projection_cost.py:52: in test_thirty_thousand_bars_project_in_one_pass_within_20_ms
+    assert seconds <= 0.020, f"{kind}: {seconds * 1000:.1f} ms"
+E   AssertionError: heikin_ashi: 32.0 ms
+E   assert 0.03196579997893423 <= 0.02
+============================== warnings summary ===============================
+.venv\Lib\site-packages\starlette\testclient.py:45
+  <REPO>\.venv\Lib\site-packages\starlette\testclient.py:45: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/unit/chart/test_alert_load.py::test_500_alerts_keep_the_event_loop_lag_under_20_ms
+FAILED tests/unit/chart/test_projection_cost.py::test_thirty_thousand_bars_project_in_one_pass_within_20_ms[heikin_ashi]
+2 failed, 15 passed, 1 warning in 60.32s (0:01:00)

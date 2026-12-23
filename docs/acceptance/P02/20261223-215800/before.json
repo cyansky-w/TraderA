@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "commit": "3b46dfd2692801e483fa88cc1bfc7b2df48dd0a4",
+  "command": "python -B -m pytest tests/unit/test_quant_b2_strategy_engine.py -q -o addopts=",
+  "tests": "20 passed in 0.97s",
+  "strategies": [
+    {
+      "market": "CN",
+      "symbol": "CN:600519.SH",
+      "strategy": "RoundTrip",
+      "params": {
+        "initial_capital": 100000,
+        "currency": "CNY",
+        "fill_mode": "nextOpen",
+        "shorting": "off",
+        "qty": 100,
+        "buyBar": 0,
+        "closeBar": 2
+      },
+      "dataDigest": "1b5dfe03e45ead835e64be6a39f6896b62886b76cc090419165a5f061ac90b8a",
+      "orders": 2,
+      "netPnl": -11.49975
+    },
+    {
+      "market": "CRYPTO_PERP",
+      "symbol": "OKX:BTC-USDT-SWAP",
+      "strategy": "RoundTrip",
+      "params": {
+        "initial_capital": 100000,
+        "currency": "USDT",
+        "fill_mode": "nextOpen",
+        "shorting": "off",
+        "qty": 1,
+        "buyBar": 0,
+        "closeBar": 2
+      },
+      "dataDigest": "8d2a14b0b965bdc3a51224d3d2eb30118b576e63dcc6a4b04785771e1149c04f",
+      "orders": 2,
+      "netPnl": 490.32245
+    }
+  ]
+}

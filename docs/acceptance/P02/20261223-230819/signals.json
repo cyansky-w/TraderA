@@ -1,0 +1,104 @@
+{
+  "1m": {
+    "request": {
+      "kind": "signal",
+      "name": "CME · 1m · Sample",
+      "mode": "formula",
+      "formula": "CSRank($close / Ref($close, 5) - 1)",
+      "data": {
+        "symbols": [
+          "xcme:MNQ",
+          "xcme:MES",
+          "xcme:NQ",
+          "xcme:ES"
+        ],
+        "timeframe": "1m",
+        "start": "2025-12-15",
+        "end": "2025-12-23",
+        "adjustment": "raw"
+      },
+      "run": {
+        "groups": 2,
+        "holding": 1,
+        "delay": 1,
+        "filters": {
+          "newListingDays": 0,
+          "illiquidPercentile": 0,
+          "halted": true
+        }
+      }
+    },
+    "result": {
+      "runId": "run-a3df7842ac4c4d99",
+      "objectId": "sig_6cd947e0c54f4c",
+      "workspaceId": "a98e4568ae0645dbaab1e89308c75960",
+      "freezeId": "frz_c679d33d21c431be5997ea9e8ecff71c",
+      "state": "completed",
+      "metrics": {
+        "rankIc": -0.15255327638701432,
+        "icir": -0.24826528745956628,
+        "longShortNet": -8.564164106809093,
+        "turnover": 16227.25112175081
+      },
+      "warnings": [],
+      "startedAt": 1798039628871,
+      "endedAt": 1798039634673,
+      "symbols": {
+        "requested": 4,
+        "used": 4,
+        "dropped": []
+      }
+    }
+  },
+  "5m": {
+    "request": {
+      "kind": "signal",
+      "name": "CME · 5m · Sample",
+      "mode": "formula",
+      "formula": "CSRank($close / Ref($close, 5) - 1)",
+      "data": {
+        "symbols": [
+          "xcme:MNQ",
+          "xcme:MES",
+          "xcme:NQ",
+          "xcme:ES"
+        ],
+        "timeframe": "5m",
+        "start": "2025-12-15",
+        "end": "2025-12-23",
+        "adjustment": "raw"
+      },
+      "run": {
+        "groups": 2,
+        "holding": 1,
+        "delay": 1,
+        "filters": {
+          "newListingDays": 0,
+          "illiquidPercentile": 0,
+          "halted": true
+        }
+      }
+    },
+    "result": {
+      "runId": "run-7199b9b7b1c842a0",
+      "objectId": "sig_13abfb7757be41",
+      "workspaceId": "a98e4568ae0645dbaab1e89308c75960",
+      "freezeId": "frz_e78565e0eca5f30a2f8b31685674b95d",
+      "state": "completed",
+      "metrics": {
+        "rankIc": -0.15359025568116147,
+        "icir": -0.24983159089701545,
+        "longShortNet": -8.625253520487943,
+        "turnover": 16319.472690182029
+      },
+      "warnings": [],
+      "startedAt": 1798039634779,
+      "endedAt": 1798039639237,
+      "symbols": {
+        "requested": 4,
+        "used": 4,
+        "dropped": []
+      }
+    }
+  }
+}

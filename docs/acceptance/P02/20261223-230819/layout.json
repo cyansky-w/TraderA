@@ -1,0 +1,126 @@
+[
+  {
+    "name": "P02 · MES · Sample",
+    "snapshotId": "647ed9c044a843fb80d8778697f46aa0",
+    "workspaceId": "d64dcbce-5256-4ce2-a72c-2c6536faffe7",
+    "savedAt": "2026-12-23T15:25:15.437049+00:00",
+    "layout": {
+      "arrangement": "3l",
+      "charts": [
+        "chart-942539a3d0bd",
+        "chart-35e87349d1b6",
+        "chart-8d47ed7c8882"
+      ],
+      "active": "chart-35e87349d1b6",
+      "sync": {
+        "symbol": true,
+        "interval": false,
+        "crosshair": true,
+        "time": true,
+        "dateRange": false,
+        "drawings": false,
+        "replay": false,
+        "timeZone": false
+      },
+      "favorites": {
+        "timeframes": [
+          "1m",
+          "5m",
+          "15m",
+          "1h",
+          "4h",
+          "1d",
+          "1w"
+        ],
+        "chartTypes": [
+          "candles",
+          "line",
+          "area"
+        ],
+        "indicators": [],
+        "drawingTools": [
+          "trendline",
+          "hline",
+          "rect",
+          "brush"
+        ]
+      },
+      "magnet": "off",
+      "weakRange": 30,
+      "strongRange": 120,
+      "favoriteTools": {
+        "x": 8,
+        "y": 84,
+        "hidden": false
+      }
+    },
+    "symbol": "MES",
+    "periods": [
+      "1m",
+      "15m",
+      "5m"
+    ]
+  },
+  {
+    "name": "P02 · MES · Sample copy",
+    "snapshotId": "8252258271b541a0aac0ed632c140a15",
+    "workspaceId": "5b8a990d4bf74e2fac695a22587ebc57",
+    "savedAt": "2026-12-23T15:30:39.637513+00:00",
+    "layout": {
+      "arrangement": "3l",
+      "charts": [
+        "chart-cb6736e2b461",
+        "chart-86cf1f1508ed",
+        "chart-d23bdc1cf65b"
+      ],
+      "active": "chart-86cf1f1508ed",
+      "sync": {
+        "symbol": true,
+        "interval": false,
+        "crosshair": true,
+        "time": true,
+        "dateRange": false,
+        "drawings": false,
+        "replay": false,
+        "timeZone": false
+      },
+      "favorites": {
+        "timeframes": [
+          "1m",
+          "5m",
+          "15m",
+          "1h",
+          "4h",
+          "1d",
+          "1w"
+        ],
+        "chartTypes": [
+          "candles",
+          "line",
+          "area"
+        ],
+        "indicators": [],
+        "drawingTools": [
+          "trendline",
+          "hline",
+          "rect",
+          "brush"
+        ]
+      },
+      "magnet": "off",
+      "weakRange": 30,
+      "strongRange": 120,
+      "favoriteTools": {
+        "x": 8,
+        "y": 84,
+        "hidden": false
+      }
+    },
+    "symbol": "MES",
+    "periods": [
+      "1m",
+      "1h",
+      "5m"
+    ]
+  }
+]

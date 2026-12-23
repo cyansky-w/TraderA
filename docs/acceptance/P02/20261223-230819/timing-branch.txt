@@ -1,0 +1,3 @@
+500 alerts: loop lag p50 0.92 ms, p99 14.84 ms, max 20.59 ms over 568 samples; 500 fired
+.
+1 passed in 12.35s

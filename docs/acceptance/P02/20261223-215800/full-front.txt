@@ -1,0 +1,13 @@
+modules/market/frontend/board/styles.ts:19: --tx-accent
+modules/market/frontend/panel/ContractDetails.tsx:87: <input
+FAIL  ../modules/agent/frontend/bot/layout.test.ts > Agent narrow Bot/Chat layout
+FAIL  src/design/menuFocus.test.ts > TxContextMenu and TxMenu focus and highlight stability
+FAIL  ../modules/quant/frontend/chart/colours.test.ts > reverses price direction while keeping notebook and status colours stable
+FAIL  src/design/moduleUiRules.test.ts > module market front end > uses only declared tokens or variables it declares itself
+modules/market/frontend/board/styles.ts:19: --tx-accent
+FAIL  src/design/moduleUiRules.test.ts > module market front end > hand-rolls no button, input, select or textarea
+modules/market/frontend/panel/ContractDetails.tsx:87: <input
+Test Files  6 failed | 128 passed (134)
+FAIL  src/design/upColor.test.ts > up colour preference > changes a positive return's colour while a state warning keeps its state colour
+Tests  5 failed | 853 passed (864)
+FAIL  src/shell/workspaceChanges.test.ts > recovers unsaved workspaces once and commits all their drafts together in browser storage

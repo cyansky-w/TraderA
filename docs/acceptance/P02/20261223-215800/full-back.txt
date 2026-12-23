@@ -1,0 +1,17 @@
+KeyError: 'forming'
+KeyError: 'fill'
+KeyError: 'forming'
+FAILED tests/platform/test_transport.py::test_ten_thousand_row_pages_and_quotes_together
+FAILED tests/governance/test_test_startup.py::test_a_pure_unit_test_starts_and_finishes_within_two_seconds
+FAILED tests/unit/chart/test_chart_flow.py::test_a_request_security_feed_reaches_back_to_its_start_within_its_cap
+FAILED tests/platform/test_workspaces.py::test_copying_a_closed_workspace_copies_its_charts_watchlists_and_conversations
+FAILED tests/unit/chart/test_chart_flow.py::test_a_reach_back_while_market_replaces_the_window_keeps_bars_in_order
+FAILED tests/unit/chart/test_chart_flow.py::test_an_older_page_market_could_not_wholly_give_is_read_again_at_its_retry_time
+FAILED tests/unit/chart/test_chart_flow.py::test_a_replace_on_a_scrolled_back_feed_keeps_refill_tasks_created_while_reaching_back
+FAILED tests/unit/chart/test_alert_load.py::test_500_alerts_keep_the_event_loop_lag_under_20_ms
+FAILED tests/platform/test_processes.py::test_market_restart_keeps_chart_alerts
+FAILED tests/unit/chart/test_projection_cost.py::test_thirty_thousand_bars_project_in_one_pass_within_20_ms[heikin_ashi]
+FAILED tests/unit/chart/test_projection_cost.py::test_thirty_thousand_bars_project_in_one_pass_within_20_ms[line_break]
+FAILED tests/unit/chart/test_projection_cost.py::test_thirty_thousand_bars_project_in_one_pass_within_20_ms[range]
+FAILED tests/unit/chart/test_sliding_window.py::test_50k_sliding_window_left_right_smooth_reattach_and_jump_latest
+13 failed, 479 passed, 6 skipped, 10 warnings in 554.89s (0:09:14)

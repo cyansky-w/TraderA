@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**验收状态**　[阶段通过](../../acceptance/P02/20261223-230819/report.md)。实际修复、环境限制和早期失败批次见报告。
+
 **Goal:** 建立可离线复现的期货样例数据源、CME 日历、期货合约条款和三图布局，使 Chart、Quant Notebook 与 Signal 读取同一区间并得到一致结果。
 
 **Architecture:** Market 负责 CME 日历、期货合约条款和 `futures_fixture` 本地数据源；Chart 复用现有 `3l` 排列与 `layoutSync`，并增加可由上层指定的三图初始状态；Quant 继续通过 Market 的公开读取接口工作。P02 不引入 Trading、Review 或实时行情依赖。
@@ -54,7 +56,7 @@
 - Consumes: P01 已有的 `tests/fixtures/tradera/manifest.json` 与 `run_w.py`。
 - Produces: 当前版本的 `before.json`，字段与 P01 基线一致。
 
-- [ ] **Step 1: 记录基线**
+- [x] **Step 1: 记录基线**
 
 在修改 Market/Chart 代码前，运行 `run_w.py`（内部会执行 `pytest tests/unit/test_quant_b2_strategy_engine.py -q -o addopts=` 并复跑 W 股票、加密资产代表性策略），写入 `docs/acceptance/P02/baseline/before.json`：
 
@@ -69,7 +71,7 @@ $w | Set-Content -Encoding utf8 "$base/before.json"
 
 记录基线 commit 和工作树清单。按 [P01 已通过报告](../../acceptance/P01/20261223-180527/report.md) 的启动方法，在独立目录 `output/p02/legacy` 保存名为“P01 · 单图”的看盘工作区，记录图表 ID、周期和分隔位置。关闭该测试实例，保留完整目录给任务 6，不需要安装 P01 Demo。基线已存在时只复用核对通过的同版文件。
 
-- [ ] **Step 2: 提交基线**
+- [x] **Step 2: 提交基线**
 
 ```bash
 git add docs/acceptance/P02/baseline/before.json
@@ -94,7 +96,7 @@ git commit -m "docs: record P02 W baseline before changes"
   - `calendars.sessions("CME", start, end)` 返回交易日、开盘、收盘时间及 `dayStart: "17:00"`。
   - `calendars.bar_times("CME", timeframe, "regular", start, end, after, limit)` 不包含维护窗口和周末，且日线 `open` 对齐交易日开盘（17:00 CT）。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 创建 `tests/unit/market/test_cme_calendar.py`：
 
@@ -139,13 +141,13 @@ def test_cme_has_no_weekend_or_maintenance_bars_and_1d_starts_at_17_ct():
     assert daily["close"][0] == "1765836000000000000"
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `& .\.venv\Scripts\python.exe -B -m pytest tests/unit/market/test_cme_calendar.py -q -o addopts=`
 
 Expected: FAIL，`CME` 日历尚不存在或仍按 24 小时/未知日历处理。
 
-- [ ] **Step 3: 实现 CME 日历**
+- [x] **Step 3: 实现 CME 日历**
 
 - 将 `CME` 加入 `EXCHANGES`、`_KNOWN_TIMEZONES`。保留对外 ID，只有 `_exchange` 映射到 `CMES`。普通日使用前一自然日 17:00 至交易日 16:00 CT。以 Chicago 当地时间构造两端后再转 UTC，不用常数偏移。保留日历中实际的停盘区间。
 - 在 `cme_equity.py` 记录核定年份、来源链接、发布日期、产品组及逐日例外。按股指期货公告覆盖通用表的休市、特殊开盘、提前收市和临时停盘。不能仅靠 `min(CMES.close, 16:00)` 判定提前收市。至少核定 2024、2025 全年及 2026 年 1 月，覆盖 Quant 分钟研究向前 365 天及 Signal 向后 35 天的窗口。按实际请求扩展核定范围，证据不足的区间在 `sessions` 和 `bar_times` 均返回 `unknown`，不得放宽 Quant 的验证。
@@ -161,7 +163,7 @@ def date_starts(calendar_id: str, days: np.ndarray) -> np.ndarray:
 
 - `sessions` 返回 `mode="exchange"`、`dayStart="17:00"` 和真实覆盖区间。内部返回纳秒字符串，公开 `market.calendar.sessions` 延用 ISO 时刻和分页。日内 `bar_grid` 按有效时段切分并截短尾柱。CME 的 `daily_times`、日线网格取该交易日实际开收盘。周、月及多日的 `period_starts/period_ends` 先按交易日标签分组，再取该组首个实际开盘和末个实际收盘，跨假日不可由首个开盘日期直接加一周推导终点。验证 `bars.aggregate` 和直接生成的网格相等。
 
-- [ ] **Step 4: 补齐跨日和节假日断言**
+- [x] **Step 4: 补齐跨日和节假日断言**
 
 ```python
 def test_cme_short_day_holiday_and_weekend():
@@ -183,13 +185,13 @@ def test_cme_date_includes_sunday_evening():
 
 另测春季 3 月 7 日收盘 22:00Z 到 3 月 9 日开盘 22:00Z、秋季 10 月 31 日收盘 21:00Z 到 11 月 2 日开盘 23:00Z（均为 2025 年），中间无柱，开盘归周一。任务 2 用 F 中独立核定的精确假日时刻再断言一次。任务 1 可独立运行，无需提前创建 F。
 
-- [ ] **Step 5: 运行测试确认通过**
+- [x] **Step 5: 运行测试确认通过**
 
 Run: `& .\.venv\Scripts\python.exe -B -m pytest tests/unit/market/test_cme_calendar.py -q -o addopts=`
 
 Expected: PASS。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 git add modules/market/backend/calendars.py modules/market/backend/public_identity.py modules/market/backend/cme_equity.py tests/unit/market/test_cme_calendar.py
@@ -211,7 +213,7 @@ git commit -m "feat: add CME futures calendar"
 
 **接口**　按 `sources/base.py` 实现 `Source`。公开调用 `market.instruments.search`、`market.instruments.get`、`market.instruments.terms`、`market.read_series`，保留原有股票和加密资产请求。内部时间窗均为左闭右开，公开 `read_series` 用排他 `before`，传包含式 `end` 则使用上界减 1 纳秒。展示和计算避免 JS Number 接收纳秒。
 
-- [ ] **Step 1: 创建 F 固定样例**
+- [x] **Step 1: 创建 F 固定样例**
 
 在 `tests/fixtures/tradera/futures_fixture/manifest.json` 写入四品种、合约、条款和预期值。`trades.jsonl` 每条逐笔带唯一 `id`（避免经 `SeriesStore._dedupe_ticks()` 落盘时把同时间戳且 `(price, size, side)` 相同的独立逐笔误去重），至少包含：
 
@@ -239,7 +241,7 @@ git commit -m "feat: add CME futures calendar"
 - F 的 Z2025 → H2026 在周日 17:00 CT 切换。覆盖边界前 1ns、边界、边界后，提供同一时刻新旧两个月都有成交的对照。连续序列只取当时生效的具体合约，保留换月价差。具体合约查询不受连续映射切换影响。F 的换月仅为合成规则，不用于真实供应商。
 - 另建乱序、相同逐笔、跨日、春秋 DST、维护、周末、提前收市、休市和时段内缺口的 cases。空区间记 `count=0` 且首尾为 null，区分休市和开市缺口。记录提前收市日公告时刻以及最后一根柱的开始和结束时间。非法越界成交单独放负例，不污染正常文件。
 
-- [ ] **Step 2: 写 Market 集成测试并确认失败**
+- [x] **Step 2: 写 Market 集成测试并确认失败**
 
 ```python
 import asyncio
@@ -279,7 +281,7 @@ def test_public_bars_and_roll(tmp_path):
 
 在测试中封住外部网络，未注册 F、启用后冷启动、损坏文件分别建目录。运行 `& .\.venv\Scripts\python.exe -B -m pytest tests/unit/market/test_futures_fixture.py -q -o addopts=`，初次预期缺少源或条款。不得注入伪造的 `market.public` 返回。
 
-- [ ] **Step 3: 注册、搜索和历史**
+- [x] **Step 3: 注册、搜索和历史**
 
 在 `_official` 将原返回列表命名为 `sources`，仅存在 `market.root / "futures_fixture" / "manifest.json"` 时追加 `FuturesFixtureSource(market)`，最后返回列表。加载失败明确报告源不可用和原因，不回退到网络。普通环境既无注册项也无样例品种。源实现沿用以下声明。
 
@@ -305,7 +307,7 @@ class FuturesFixtureSource(Source):
 - `async history(self, source_id, target, kind, timeframe, price_basis, start, end, archive=None)` 返回 `History(columns)`。按合约和映射筛选，按时间稳定排序。拒绝缺失或冲突的 ID，重复读同一 ID 不能增量累加。逐笔列为 `time/price/size/side/id`。通过 `SeriesStore` 写库、关闭、重开、重叠补读，断言同纳秒同价量同方向的两个不同 ID 都在，成交量恰计两次。
 - 以 `calendars.bar_grid("CME", timeframe, start, end, "regular")` 定位开盘，用完整柱区间筛逐笔，输出 `time/close_time/open/high/low/close/volume` 数组。先剔除非交易时段再聚合，空柱不造价。源提供原生 1m 和 1d，Market 用 `bars.aggregate` 生成其余周期。测试直接查 5m 与五分钟内 1m 汇总相等，日线含夜盘。对于跨越换月点的多日或月线，在 `data.py` 的计划或渲染路径对该连续序列显式拒绝混合周期并给出具体合约选择提示，不能伪造单合约柱；恰好在边界开盘的周线正常生成。以公开读取回归此限制。
 
-- [ ] **Step 4: 打通公开条款**
+- [x] **Step 4: 打通公开条款**
 
 ```python
 class FuturesExecutionMaterial(Model):
@@ -330,7 +332,7 @@ class FuturesExecutionMaterial(Model):
 3. `Terms.read` 调用 `_terms(record, futures_at=value.get("futuresAt"))`。在现有 v1 源选择后，只有提供期货时点查询的源调用 `registry.call(source_id, "futures_terms", target, futures_at)`。源定义 `async futures_terms(self, source_id, target, futures_at: int | None)`，用 `async terms(self, source_id, target)` 代理默认时刻查询以兼容现有 rank 筛选。其他源仍走 `registry.call(source_id, "terms", target)`。拷贝 FIELDS、unavailable 及可选 futures，不修改加密货币方法签名。
 4. 缺省用 referenceAt，越界令 `futures=None` 并提供 `unavailable.futures`。直接查具体合约始终返回自身，映射区间说明其曾作为连续标的的范围。标准字段 `quantityUnit="contracts"`、`minQuantity=quantityIncrement="1"`、`priceIncrement=tickSize`、`contractMultiplier=multiplier`。每手每边固定费写入 futures，通用 maker/taker 费率为 null 并解释原因。测试混合股票、加密、F 请求、无效时刻、前后月和越界。
 
-- [ ] **Step 5: 生成并检查契约，复跑测试**
+- [x] **Step 5: 生成并检查契约，复跑测试**
 
 ```powershell
 & .\.venv\Scripts\python.exe -B scripts/contracts/generate.py
@@ -340,7 +342,7 @@ class FuturesExecutionMaterial(Model):
 
 检查生成差异只包含预期的可选扩展，所有命令退出码为 0。按清单逐场景比较 count、首尾、缺口、交易日和精确数值。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 git add tests/fixtures/tradera/futures_fixture modules/market/backend/sources/futures_fixture.py modules/market/backend/app.py modules/market/backend/data.py modules/market/backend/public_inputs.py modules/market/backend/public_actions.py modules/market/backend/entry.py modules/market/backend/models/actions.py modules/market/backend/terms.py modules/market/public tests/unit/market/test_futures_fixture.py
@@ -359,7 +361,7 @@ git commit -m "feat: add offline futures history and dated terms"
 
 **接口**　从 `Board.tsx` 的 `LiveFound` 传入实际选中品种，使用 Market 生成客户端读取条款和日历。详情入口留在 Market 内，其他模块嵌入的 `SearchBox.tsx` 接口不变。
 
-- [ ] **Step 1: 写失败测试并运行**
+- [x] **Step 1: 写失败测试并运行**
 
 在 `ContractDetails.test.tsx` 先验证展示逻辑，再用组件测试覆盖点击、Enter、关闭、请求失败重试和切换品种时响应逆序。
 
@@ -382,7 +384,7 @@ it("shows the contract, provenance and dollar amounts", () => {
 
 运行 `npm.cmd --prefix web test -- ../modules/market/frontend/panel/ContractDetails.test.tsx ../modules/market/frontend/board`，先确认组件或入口缺失。中文标题在 zh-CN 模式核对。
 
-- [ ] **Step 2: 接入搜索结果和详情**
+- [x] **Step 2: 接入搜索结果和详情**
 
 ```tsx
 const detailsButton = inst.marketType === "future" && <TxButton size="sm" variant="quiet"
@@ -395,7 +397,7 @@ const detailsButton = inst.marketType === "future" && <TxButton size="sm" varian
 - Board 保存详情选择，显示可关闭的目录和详情区，保留原检索词。通过 `createClient(ctx)["instruments.search"]({venue:"xcme",marketType:"future"})` 翻页筛选连续品种，同屏列出四个根代码。以 `createClient(ctx)["instruments.terms"]({symbols:[inst.instrumentId]})` 获取 `items[0]`，按 `instrumentId` 和请求序号防止旧请求覆盖。展示 `ContractDetails`，其 `futures` 属性取自生成的 `ContractTypes["instruments.terms"]["output"]["items"][number]["futures"]`。非 F 来源不显示样例标识。
 - 显示映射区间、连续与具体代码、到期、乘数、最小跳动、每跳价值、每手每边费用和币种。展示 CME 时区、常规时段及维护时段，使用 `calendar.sessions` 核对选定交易日的提前收市、休市或未核定状态。F 默认日为 2025-12-22。缺字段显示“未提供”及原因，失败可重试。样例标签带 `data-source="futures_fixture"`。补齐中文翻译。股票、加密资产现有详情不受影响。
 
-- [ ] **Step 3: 复跑与提交**
+- [x] **Step 3: 复跑与提交**
 
 ```powershell
 npm.cmd --prefix web test -- ../modules/market/frontend/panel/ContractDetails.test.tsx ../modules/market/frontend/board
@@ -423,7 +425,7 @@ git commit -m "feat: open futures details without switching charts"
   - `threeChartLayout(chartIds: [string, string, string]): Layout`：`arrangement: "3l"`，`active` 为第一张图，`sync.symbol` 和 `sync.crosshair` 为真，其余同步项（`interval`、`time`、`dateRange`、`drawings`、`replay`、`timeZone`）为假。
   - Chart `initialLayout` 识别 `ThreeChartPreset` 时，解析品种并创建三张图，返回三图布局；无 F 时使用可用分钟品种。无合适品种时，在 `ChartStart` 重试或手选，成功后仍建三图。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 创建 `presetLayout.test.ts`：
 
@@ -451,13 +453,13 @@ describe("three chart layout", () => {
 });
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run: `npm.cmd --prefix web test -- ../modules/chart/frontend/chart/presetLayout.test.ts`
 
 Expected: FAIL，模块不存在。
 
-- [ ] **Step 3: 实现三图初始布局与预设入口**
+- [x] **Step 3: 实现三图初始布局与预设入口**
 
 只修改 `watch.panels` 中的 chart 项，保留 `chart.watch`、Market 面板、70/30 比例以及 P01 的 manifest v5 和存档 v6。看盘描述写明“左侧 1 分钟，右上 30 分钟，右下 5 分钟”。不另建期货预设或 Demo 模块。
 
@@ -494,13 +496,13 @@ export function threeChartLayout(charts: [string, string, string]): Layout {
 4. F 数据时间固定，通过现有历史窗口和 `focusChart(id, {at: Date.parse("2025-12-22T14:30:00Z"), instrumentId})` 定位三图。验证冷启动、切 MES、切周期和重开都能由历史读取加载，避免仅移动十字线而图表没数据。复用 `feeds.py` 的历史 span 路径和 `market.read_series`，不依赖实时订阅。普通环境只有本地历史时按最后可读分钟定位，禁止依赖当前日期才能看到数据。只在实际缺少历史加载能力时补充 Chart 历史请求和对应测试。
 5. 覆盖 `acceptChartTarget` 在 symbol 开启时切换所有未锁定图，interval 关闭时保持原周期。分别验证十字线、点击时间、可见范围同步的开和关，保留原 `3l` 网格。用真实 manifest 对 `buildPresetWorkspace` 的 state 透传做测试。另测缺 F、无分钟源、手选恢复、创建第二张失败重试、容量不足、保存时仍未挂载、重新打开及复制隔离。
 
-- [ ] **Step 4: 运行测试确认通过**
+- [x] **Step 4: 运行测试确认通过**
 
 Run: `npm.cmd --prefix web test -- ../modules/chart/frontend/chart/presetLayout.test.ts ../modules/chart/frontend/targets.test.ts ../modules/chart/frontend/engine/sync.test.ts src/shell/workspacePresets.test.ts`
 
 Expected: PASS。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add modules/chart/frontend/chart/presetLayout.ts modules/chart/frontend/chart/presetLayout.test.ts modules/chart/frontend/module.tsx modules/chart/talyx.module.json modules/chart/locales/zh-CN.json modules/chart/frontend/targets.test.ts web/src/shell/workspacePresets.test.ts
@@ -513,7 +515,7 @@ git commit -m "feat: support three-chart initial layout"
 
 **文件**　新增 `tests/unit/quant/test_futures_read.py` 和 `tests/fixtures/tradera/compare_p02.py`。核对 `modules/chart/backend/marketdata.py`、`modules/quant/quant_api/notebook.py`、`modules/quant/backend/{public_objects,data_freeze,market_inputs,research_calendar,signal_runs}.py` 及 `modules/quant/native/signal_engine/panel.py`。跨模块接线只放在测试中，模块间继续使用公开契约。
 
-- [ ] **Step 1: 建立独立预期和负例**
+- [x] **Step 1: 建立独立预期和负例**
 
 对账文件每行固定为 `[openNs, closeNs, open, high, low, close, volume]`。时间以 UTC 纳秒十进制字符串存储。价格和数量用 Decimal 比较。输入附上来源、品种、instrumentId、周期、时间窗、seriesId、revision 和适用的 runId、freezeId。比较器按原始顺序比较并检查重复和漏行，输出首个差异的来源、时间和字段。不能排序后掩盖乱序问题。
 
@@ -550,7 +552,7 @@ def compare(expected, actual, source):
                 raise ValueError(f"{source} {left[0]} {field} {b} expected {a}")
 ```
 
-- [ ] **Step 2: 分别取得四路真实输出**
+- [x] **Step 2: 分别取得四路真实输出**
 
 以 2025-12-15 到 2025-12-23（含交易日）为完整窗口，另截取 12 月 22 日 `[14:30,14:35) UTC` 作精确对照。对 1m 和 5m 分别执行，另核对 30m 网格及夜盘日线。所有路径读取同一版本的 F，保留原始输出和归一化行。
 
@@ -585,7 +587,7 @@ print(signal.run_id, signal.freeze_id)
 show_mnq(signal.data, signal.data.info["timeframe"])
 ```
 
-- [ ] **Step 3: 对账、归档与回归**
+- [x] **Step 3: 对账、归档与回归**
 
 在集成测试中使用临时 Market 与真实 Quant 冻结服务，测试桥只转发模块动作和进行契约序列化。对每一周期先查固定预期，再对其它三路执行 `compare(market_rows, rows, source)`。将逐行值、时区、窗口、交易日和比较结果写入环境变量 `P02_EVIDENCE` 指向目录的 `reconciliation.json`，未设置时只写 pytest 临时目录。任一路为空、漏柱、时间错位或数据不同均失败。另测分段读取、Sunday 夜盘、维护缺口、跨月映射、日期与纳秒窗口一致，以及覆盖不足时 Quant 拒绝未核定日历。不要绕开 `require_clocks` 或引入 CME 撮合。
 
@@ -603,7 +605,7 @@ git commit -m "test: reconcile futures bars across Market Chart Notebook and Sig
 
 **文件**　新增 `tests/fixtures/tradera/seed_p02_normal.py`、`docs/acceptance/P02/<批次>/`。复用 [验收规范与完整性检查](../../acceptance/README.md) 和 [报告模板](../../acceptance/report-template.md)。本阶段验收无需安装 P01 Demo，也无需 Trading、Review、实时行情或密钥。
 
-- [ ] **Step 1: 创建普通环境所需的合成分钟数据脚本**
+- [x] **Step 1: 创建普通环境所需的合成分钟数据脚本**
 
 新增脚本 `tests/fixtures/tradera/seed_p02_normal.py`，只接受尚不存在的测试目录为参数，调用 `scripts.acceptance.harness._seed_offline_fixtures`。它原本只写日线，脚本需追加合成分钟行情。按下列方式写入，Market 由脚本以 `Market(None, data_dir / "modules/market")` 创建并在 finally 关闭。仅供验收，禁止自动写入日常目录。
 
@@ -626,31 +628,35 @@ def add_minutes(market):
     cols = dict(time=times, close_time=times + step, open=px, high=px + 1,
                 low=px - 1, close=px + 0.5, volume=np.ones(len(px)))
     market.store.write(SeriesKey(iid, "ohlcv", "last", "continuous", "1m"), cols,
-                       fetched=[(start, start + len(times) * step)], source="okx")
+                       fetched=[(start, start + len(times) * step)])
 
-async def seed(data_dir):
+async def seed(data_dir, *, empty=False):
     if data_dir.exists():
         raise FileExistsError(data_dir)
     await _seed_offline_fixtures(data_dir)
     market = Market(None, data_dir / "modules/market")
     try:
-        add_minutes(market)
+        market.registry.set_enabled("okx", False)
+        if not empty:
+            add_minutes(market)
     finally:
         await market.close()
 
 if __name__ == "__main__":
-    asyncio.run(seed(Path(sys.argv[1]).resolve()))
+    asyncio.run(seed(Path(sys.argv[1]).resolve(), empty="--empty" in sys.argv))
 ```
 
 脚本以 `git add tests/fixtures/tradera/seed_p02_normal.py` 和 `git commit -m "test: seed local minute bars for normal watch acceptance"` 单独提交。
 
-- [ ] **Step 2: 建立本批次，运行自动检查**
+- [x] **Step 2: 建立本批次，运行自动检查**
 
 从仓库根目录在 PowerShell 7.3 或更高版本中执行。任何一项失败都保留对应日志和批次，修复后使用新批次。测试日志、契约快照、W 前后文件和对账结果均与截图同批存放。
 
 ```powershell
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
+$env:PYTHONUTF8 = "1"
+$env:PYTHONPATH = "$PWD;$PWD/sdk"
 $stage = 'P02'
 $batch = Get-Date -Format 'yyyyMMdd-HHmmss'
 $dir = Join-Path "docs/acceptance/$stage" $batch
@@ -660,12 +666,12 @@ $env:P02_EVIDENCE = (Resolve-Path $dir).Path
 git rev-parse HEAD | Set-Content "$dir/commit.txt"
 git status --short | Set-Content "$dir/worktree.txt"
 $py = '.\.venv\Scripts\python.exe'
-& $py -B -m pytest tests/governance/test_manifests.py tests/governance/test_boundaries.py tests/unit/platform/test_workspace_persistence.py tests/unit/chart/test_workspace_lifecycle.py tests/unit/market/test_cme_calendar.py tests/unit/market/test_futures_fixture.py tests/unit/test_market_terms.py tests/unit/test_market_planner.py tests/unit/quant/test_futures_read.py tests/unit/test_quant_research_calendars.py tests/unit/test_quant_b2_notebook.py tests/unit/test_quant_b2_signal.py tests/unit/test_quant_b2_strategy_engine.py -q -o addopts= --tb=short 2>&1 | Tee-Object "$dir/pytest.txt"
+& $py -B -m pytest tests/governance/test_manifests.py tests/governance/test_boundaries.py tests/unit/platform/test_workspace_persistence.py tests/unit/chart/test_workspace_lifecycle.py tests/unit/market/test_cme_calendar.py tests/unit/market/test_futures_fixture.py tests/unit/test_market_terms.py tests/unit/test_market_planner.py tests/unit/quant/test_futures_read.py tests/unit/test_quant_research_calendars.py tests/unit/test_quant_b2_notebook.py tests/unit/test_quant_b2_signal.py tests/unit/test_quant_b2_strategy_engine.py -q -o addopts= --basetemp="output/p02/pytest-$batch" --tb=short 2>&1 | Tee-Object "$dir/pytest.txt"
 if (!(Test-Path "$dir/reconciliation.json")) { throw '缺少四路对账文件' }
 & $py -B scripts/contracts/generate.py --check 2>&1 | Tee-Object "$dir/contracts.txt"
 Copy-Item modules/market/public/contract.json "$dir/market-contract.json"
 Copy-Item modules/chart/talyx.module.json "$dir/chart-manifest.json"
-npm.cmd --prefix web test -- src/shell/workspacePresets.test.ts src/shell/workspacePersistence.test.ts src/shell/PresetChooser.test.tsx src/shell/workspaceWindowController.test.ts src/shell/dockLayout.test.ts ../modules/market/frontend/panel/ContractDetails.test.tsx ../modules/market/frontend/board ../modules/chart/frontend/chart/presetLayout.test.ts ../modules/chart/frontend/targets.test.ts ../modules/chart/frontend/engine/sync.test.ts ../modules/chart/frontend/store.test.ts 2>&1 | Tee-Object "$dir/frontend.txt"
+npm.cmd --prefix web test -- src/shell/workspacePresets.test.ts src/shell/workspacePersistence.test.ts src/shell/PresetChooser.test.tsx src/shell/workspaceWindowController.test.ts src/shell/dockLayout.test.ts ../modules/market/frontend/panel/ContractDetails.test.tsx ../modules/market/frontend/board ../modules/chart/frontend/chart/presetLayout.test.ts ../modules/chart/frontend/chart/watch.test.ts ../modules/chart/frontend/targets.test.ts ../modules/chart/frontend/engine/sync.test.ts ../modules/chart/frontend/store.test.ts 2>&1 | Tee-Object "$dir/frontend.txt"
 npm.cmd --prefix web run build 2>&1 | Tee-Object "$dir/build.txt"
 Copy-Item docs/acceptance/P02/baseline/before.json "$dir/before.json"
 & $py -B tests/fixtures/tradera/run_w.py | Set-Content -Encoding utf8 "$dir/after.json"
@@ -674,7 +680,7 @@ Copy-Item docs/acceptance/P02/baseline/before.json "$dir/before.json"
 
 W 比较两组完整 strategies，包括参数、数据摘要、订单数和净盈亏。commit、测试耗时只留档。记录全部命令结果、数据版本与跳过原因。
 
-- [ ] **Step 3: 准备独立 F 和普通目录**
+- [x] **Step 3: 准备独立 F 和普通目录**
 
 普通目录仅用合成分钟数据，断开外部行情并定位到 2025-12-22。检查历史缓存的 5m、30m 由 1m 聚合。另用无数据目录断网测试失败提示、重试、手选恢复，不把空图算作成功。
 
@@ -691,7 +697,7 @@ if (Test-Path "$normal/modules/market/futures_fixture") { throw '普通环境混
 Write-Output $trial
 ```
 
-- [ ] **Step 4: 分次启动真实应用**
+- [x] **Step 4: 分次启动真实应用**
 
 沿用 P01 的开发启动方式。先用 `$f`，再换 `$normal`，最后检查任务 0 的 `output/p02/legacy`。每次切换在对应终端停止本批启动的 Host 和 Vite，确认端口已释放。日常实例保持原状。若端口被占用，选空闲端口并同时调整两个终端的地址，报告记录实际值。
 
@@ -713,7 +719,7 @@ node node_modules/vite/bin/vite.js --port 15175 --strictPort
 
 用独立浏览器配置打开 [本批前端](http://127.0.0.1:15175/)。从首页“新建工作区 → 看盘”进入。F 在 Market 列表与详情标明样例，截图保留工作区名称和数据模式。普通环境核对没有 F 数据源、样例标签、专用预设。不能通过重复运行默认 `-m host` 切换目录。
 
-- [ ] **Step 5: 逐项核对并截图**
+- [x] **Step 5: 逐项核对并截图**
 
 | 文件 | 操作与通过标准 |
 | --- | --- |
@@ -727,7 +733,7 @@ node node_modules/vite/bin/vite.js --port 15175 --strictPort
 
 对任务 0 的 P01 存档复核单图不变，另测预设选择、复制隔离及独立窗口。附单图重开、复制前后、独立窗口等补图和状态记录。用 `extra-01-说明.png` 格式依序编号。保存脱敏的真实应用日志、对账文件和 Signal 运行材料摘要，检查无未处理异常。
 
-- [ ] **Step 6: 核验证据和阶段状态**
+- [x] **Step 6: 核验证据和阶段状态**
 
 按模板填写批次报告，逐项写明预期、实际、证据相对路径和结论。用独立 Markdown 图片行内嵌七张必拍图和补图。执行[归档完整性检查](../../acceptance/README.md)时保留本批 `$stage`、`$batch`，从 `$dir = Join-Path` 开始，必须检出七张可读 PNG，再人工逐张比对。缺图、对账不符、测试未通过或任一必测项未完成时写“未通过”，新批次复验。全部通过才更新设计文档 P02 状态和开发总览报告链接，解锁 P03。
 

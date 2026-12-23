@@ -1,0 +1,1 @@
+python -B scripts/contracts/generate.py --check    PASS (exit 0)

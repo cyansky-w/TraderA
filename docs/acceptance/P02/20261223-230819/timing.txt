@@ -1,0 +1,21 @@
+500 alerts: loop lag p50 1.36 ms, p99 42.49 ms, max 44.07 ms over 401 samples; 500 fired
+F.
+================================== FAILURES ===================================
+_____________ test_500_alerts_keep_the_event_loop_lag_under_20_ms _____________
+tests\unit\chart\test_alert_load.py:99: in test_500_alerts_keep_the_event_loop_lag_under_20_ms
+    asyncio.run(main())
+<USER>\AppData\Roaming\uv\python\cpython-3.13.9-windows-x86_64-none\Lib\asyncio\runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+<USER>\AppData\Roaming\uv\python\cpython-3.13.9-windows-x86_64-none\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<USER>\AppData\Roaming\uv\python\cpython-3.13.9-windows-x86_64-none\Lib\asyncio\base_events.py:725: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests\unit\chart\test_alert_load.py:97: in main
+    assert p99 <= 20
+E   assert 42.48517998959869 <= 20
+=========================== short test summary info ===========================
+FAILED tests/unit/chart/test_alert_load.py::test_500_alerts_keep_the_event_loop_lag_under_20_ms
+1 failed, 1 passed in 13.72s

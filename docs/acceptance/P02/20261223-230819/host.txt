@@ -1,0 +1,61 @@
+checkEmpty-host-err.txt
+2026-12-23 23:43:35,807 host INFO talyx.host: Platform data brought up to format 2
+2026-12-23 23:43:36,367 host INFO mcp.server.streamable_http_manager: StreamableHTTP session manager started
+2026-12-23 23:43:36,952 quant INFO talyx.module: Data brought up to format 2
+2026-12-23 23:43:36,952 quant INFO talyx.module: Data brought up to format 3
+2026-12-23 23:43:36,952 quant INFO talyx.module: Data brought up to format 4
+2026-12-23 23:43:36,952 quant INFO talyx.module: Data brought up to format 5
+2026-12-23 23:43:36,952 quant INFO talyx.module: Data brought up to format 6
+2026-12-23 23:43:37,095 developer INFO talyx.module: Data brought up to format 2
+2026-12-23 23:43:37,651 market INFO talyx.module: Data brought up to format 2
+2026-12-23 23:43:37,651 market INFO talyx.module: Data brought up to format 3
+2026-12-23 23:43:37,652 market INFO talyx.module: Data brought up to format 4
+2026-12-23 23:43:37,652 market INFO talyx.module: Data brought up to format 5
+2026-12-23 23:43:37,652 market INFO talyx.module: Data brought up to format 6
+2026-12-23 23:43:37,652 market INFO talyx.module: Data brought up to format 7
+2026-12-23 23:43:38,335 chart INFO talyx.module: Data brought up to format 2
+2026-12-23 23:43:45,474 agent INFO httpx2: HTTP Request: GET https://api.frankfurter.dev/v2/providers/ECB/rates "HTTP/1.1 200 OK"
+checkF-host-err.txt
+2026-12-23 23:09:37,944 host INFO talyx.host: Platform data brought up to format 2
+2026-12-23 23:09:38,895 host INFO mcp.server.streamable_http_manager: StreamableHTTP session manager started
+2026-12-23 23:09:39,808 quant INFO talyx.module: Data brought up to format 2
+2026-12-23 23:09:39,808 quant INFO talyx.module: Data brought up to format 3
+2026-12-23 23:09:39,809 quant INFO talyx.module: Data brought up to format 4
+2026-12-23 23:09:39,809 quant INFO talyx.module: Data brought up to format 5
+2026-12-23 23:09:39,809 quant INFO talyx.module: Data brought up to format 6
+2026-12-23 23:09:40,005 developer INFO talyx.module: Data brought up to format 2
+2026-12-23 23:09:40,629 market INFO talyx.module: Data brought up to format 2
+2026-12-23 23:09:40,629 market INFO talyx.module: Data brought up to format 3
+2026-12-23 23:09:40,629 market INFO talyx.module: Data brought up to format 4
+2026-12-23 23:09:40,629 market INFO talyx.module: Data brought up to format 5
+2026-12-23 23:09:40,629 market INFO talyx.module: Data brought up to format 6
+2026-12-23 23:09:40,629 market INFO talyx.module: Data brought up to format 7
+2026-12-23 23:09:41,753 chart INFO talyx.module: Data brought up to format 2
+2026-12-23 23:09:57,292 agent INFO httpx2: HTTP Request: GET https://api.frankfurter.dev/v2/providers/ECB/rates "HTTP/1.1 200 OK"
+<REPO>\.venv\Lib\site-packages\zmq\_future.py:718: RuntimeWarning: Proactor event loop does not implement add_reader family of methods required for zmq. Registering an additional selector thread for add_reader support via tornado. Use `asyncio.set_event_loop_policy(WindowsSelectorEventLoopPolicy())` to avoid this warning.
+  self._get_loop()
+checkLegacy-host-err.txt
+2026-12-23 23:55:44,283 host INFO mcp.server.streamable_http_manager: StreamableHTTP session manager started
+checkNormal-host-err.txt
+2026-12-23 23:51:52,926 host INFO talyx.host: Platform data brought up to format 2
+2026-12-23 23:51:53,923 host INFO mcp.server.streamable_http_manager: StreamableHTTP session manager started
+2026-12-23 23:51:54,725 quant INFO talyx.module: Data brought up to format 2
+2026-12-23 23:51:54,725 quant INFO talyx.module: Data brought up to format 3
+2026-12-23 23:51:54,725 quant INFO talyx.module: Data brought up to format 4
+2026-12-23 23:51:54,725 quant INFO talyx.module: Data brought up to format 5
+2026-12-23 23:51:54,725 quant INFO talyx.module: Data brought up to format 6
+2026-12-23 23:51:54,940 developer INFO talyx.module: Data brought up to format 2
+2026-12-23 23:51:55,537 market INFO talyx.module: Data brought up to format 2
+2026-12-23 23:51:55,537 market INFO talyx.module: Data brought up to format 3
+2026-12-23 23:51:55,537 market INFO talyx.module: Data brought up to format 4
+2026-12-23 23:51:55,537 market INFO talyx.module: Data brought up to format 5
+2026-12-23 23:51:55,537 market INFO talyx.module: Data brought up to format 6
+2026-12-23 23:51:55,537 market INFO talyx.module: Data brought up to format 7
+2026-12-23 23:51:56,434 chart INFO talyx.module: Data brought up to format 2
+2026-12-23 23:52:10,142 agent INFO httpx2: HTTP Request: GET https://api.frankfurter.dev/v2/providers/ECB/rates "HTTP/1.1 200 OK"
+checkSignals-host-err.txt
+2026-12-23 23:39:13,507 host INFO mcp.server.streamable_http_manager: StreamableHTTP session manager started
+2026-12-23 23:39:16,030 chart INFO talyx.module: Data brought up to format 2
+2026-12-23 23:39:32,126 agent INFO httpx2: HTTP Request: GET https://api.frankfurter.dev/v2/providers/ECB/rates "HTTP/1.1 200 OK"
+<REPO>\.venv\Lib\site-packages\zmq\_future.py:718: RuntimeWarning: Proactor event loop does not implement add_reader family of methods required for zmq. Registering an additional selector thread for add_reader support via tornado. Use `asyncio.set_event_loop_policy(WindowsSelectorEventLoopPolicy())` to avoid this warning.
+  self._get_loop()

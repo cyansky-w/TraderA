@@ -1,0 +1,29 @@
+> talyx-web@0.2.1 test
+> node scripts/test.mjs src/shell/workspacePresets.test.ts src/shell/workspacePersistence.test.ts src/shell/PresetChooser.test.tsx src/shell/workspaceWindowController.test.ts src/shell/dockLayout.test.ts ../modules/market/frontend/panel/ContractDetails.test.tsx ../modules/market/frontend/board ../modules/chart/frontend/chart/presetLayout.test.ts ../modules/chart/frontend/chart/watch.test.ts ../modules/chart/frontend/targets.test.ts ../modules/chart/frontend/engine/sync.test.ts ../modules/chart/frontend/store.test.ts
+
+
+ RUN  v1.6.1 <REPO>/web
+
+ ✓ src/shell/dockLayout.test.ts  (7 tests) 7ms
+ ✓ ../modules/market/frontend/board/events.test.ts  (7 tests) 4ms
+ ✓ ../modules/market/frontend/panel/ContractDetails.test.tsx  (1 test) 6ms
+ ✓ ../modules/market/frontend/board/sourceHealth.test.ts  (7 tests) 10ms
+ ✓ ../modules/market/frontend/board/screener.test.ts  (9 tests) 9ms
+ ✓ ../modules/market/frontend/board/watchlists.test.ts  (13 tests) 13ms
+ ✓ src/shell/workspacePersistence.test.ts  (3 tests) 7ms
+ ✓ ../modules/market/frontend/board/DataSourcesTab.test.tsx  (9 tests) 6ms
+ ✓ ../modules/chart/frontend/chart/presetLayout.test.ts  (2 tests) 3ms
+ ✓ ../modules/market/frontend/board/Detail.test.ts  (4 tests) 8ms
+ ✓ ../modules/market/frontend/board/boardUtils.test.ts  (13 tests) 13ms
+ ✓ src/shell/workspacePresets.test.ts  (9 tests) 13ms
+ ✓ src/shell/PresetChooser.test.tsx  (1 test) 7ms
+ ✓ src/shell/workspaceWindowController.test.ts  (11 tests) 680ms
+ ✓ ../modules/chart/frontend/engine/sync.test.ts  (14 tests) 48ms
+ ✓ ../modules/chart/frontend/targets.test.ts  (4 tests) 3ms
+ ✓ ../modules/chart/frontend/chart/watch.test.ts  (5 tests) 8ms
+ ✓ ../modules/chart/frontend/store.test.ts  (16 tests) 150ms
+
+ Test Files  18 passed (18)
+      Tests  135 passed (135)
+   Start at  21:58:51
+   Duration  3.84s (transform 3.54s, setup 1ms, collect 28.75s, tests 995ms, environment 4ms, prepare 3.17s)

@@ -1,0 +1,59 @@
+{
+  "name": "W",
+  "description": "沿用 Quant C3 主板与 C2 永续合约参数的固定合成样本，时间均为 UTC，OHLC 同价。",
+  "samples": [
+    {
+      "spec": {
+        "symbol": "CN:600519.SH",
+        "market": "CN",
+        "currency": "CNY",
+        "timezone": "Asia/Shanghai",
+        "calendar_id": "SSE",
+        "min_qty": 100,
+        "qty_step": 100,
+        "commission_min": 5,
+        "commission_rate": 0.0003,
+        "half_spread_bps": 5
+      },
+      "start": "2025-03-03T01:00:00Z",
+      "intervalHours": 24,
+      "barHours": 6,
+      "prices": [
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "volume": 1000000,
+      "qty": 100
+    },
+    {
+      "spec": {
+        "symbol": "OKX:BTC-USDT-SWAP",
+        "market": "CRYPTO_PERP",
+        "asset_class": "swap",
+        "currency": "USDT",
+        "min_qty": 0.001,
+        "qty_step": 0.001,
+        "price_tick": 0.1,
+        "leverage": 5,
+        "maintenance_margin_rate": 0.005,
+        "taker_fee": 0.0005,
+        "maker_fee": 0.0005
+      },
+      "start": "2025-01-01T00:00:00Z",
+      "intervalHours": 1,
+      "barHours": 1,
+      "prices": [
+        50000,
+        50307.1,
+        50595.3,
+        50848,
+        51049.8
+      ],
+      "volume": 500,
+      "qty": 1
+    }
+  ]
+}

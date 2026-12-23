@@ -53,7 +53,7 @@ def instant(text, calendar, *, inclusive_end=False):
     try:
         if len(text) == 10:
             day = date.fromisoformat(text) + timedelta(days=int(inclusive_end))
-            return int(calendars.local_midnight(calendar, np.asarray([day], dtype="datetime64[D]"))[0])
+            return int(calendars.date_starts(calendar, np.asarray([day], dtype="datetime64[D]"))[0])
         return _parse_zoned_iso_ns(text) + int(inclusive_end)
     except (ValueError, OverflowError) as error:
         raise MarketError(

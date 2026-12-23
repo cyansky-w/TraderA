@@ -19,15 +19,17 @@ from talyx_sdk.i18n import t
 from vocabulary.identity import normalize_timeframe, timeframe_nanoseconds
 from vocabulary.trading_day import parse_day_start, trading_day_start_utc
 
-from . import calendar_cache
+from . import calendar_cache, cme_equity
 from .common import DAY_NS, NS, MarketError
 
 CONTINUOUS = "24_7"
 FX_24_5 = "FX_24_5"
-EXCHANGES = ("XNYS", "XSHG", "XHKG")
+CME = "CME"
+EXCHANGES = ("XNYS", "XSHG", "XHKG", CME)
 _ALIASES = {"XNAS": "XNYS", "XASE": "XNYS", "ARCX": "XNYS", "BATS": "XNYS", "OTCM": "XNYS", "XSHE": "XSHG",
             "XBSE": "XSHG", "ROCO": "XTAI"}
 _KNOWN_TIMEZONES = {
+    CME: cme_equity.ZONE,
     "XNYS": "America/New_York",
     "XSHG": "Asia/Shanghai",
     "XHKG": "Asia/Hong_Kong",
@@ -74,7 +76,7 @@ def _rule_spec(calendar_id: str) -> dict | None:
     return None
 # XSHG: Shanghai sessions start in 1991. XTAI (lazy-loaded on demand, not in EXCHANGES): Taiwan kept daylight
 # saving until 1979 so 1960-1979 summer midnights do not exist in Asia/Taipei; 1980 is the first year without it.
-_STARTS = {"XSHG": "1991-01-01", "XTAI": "1980-01-01"}
+_STARTS = {CME: "2023-01-01", "XSHG": "1991-01-01", "XTAI": "1980-01-01"}
 # US extended hours (pre-market 04:00, after hours until 20:00 New York time).
 _EXTENDED = {"XNYS": (4 * 3600, 20 * 3600)}
 # A-share closures published after the bundled exchange_calendars: the weekdays of the State Council's
@@ -101,6 +103,8 @@ def _bundle_lock(name: str) -> threading.Lock:
 
 def _fingerprint(name: str) -> str:
     extra = _XSHG_PUBLISHED_DATES if name == "XSHG" else ()
+    if name == CME:
+        extra = cme_equity.FINGERPRINT
     return calendar_cache.fingerprint(name, _STARTS.get(name, "1960-01-01"), extra)
 
 
@@ -137,7 +141,7 @@ def _exchange(name: str):
     try:
         # From 1960: Yahoo's US and Hong Kong histories reach back past 1990, and dividend adjustment needs the
         # session before each ex-date.
-        return xcals.get_calendar(name, start=_STARTS.get(name, "1960-01-01"))
+        return xcals.get_calendar("CMES" if name == CME else name, start=_STARTS.get(name, "1960-01-01"))
     except xcals.errors.InvalidCalendarName as exc:
         raise MarketError("unsupported", t("Unknown trading calendar {name}", name=name)) from exc
 
@@ -150,7 +154,7 @@ def _bundle(name: str) -> calendar_cache.CalendarBundle:
         if cached is not None:
             return cached
         cal = _exchange(name)
-        frame = cal.schedule
+        frame = cme_equity.schedule(cal.schedule) if name == CME else cal.schedule
         days = frame.index.values.astype("datetime64[D]")
         opens = frame["open"].values.astype("datetime64[ns]").astype(np.int64)
         closes = frame["close"].values.astype("datetime64[ns]").astype(np.int64)
@@ -160,6 +164,8 @@ def _bundle(name: str) -> calendar_cache.CalendarBundle:
         midnights = calendar_cache.local_midnight_zoneinfo(tz_name, days)
         close_t = cal.close_times[-1][1]
         close_offset_ns = (close_t.hour * 3600 + close_t.minute * 60) * NS
+        if name == CME:
+            close_offset_ns = 16 * 3600 * NS
         regular_length = int(np.median(closes - opens))
         bundle = calendar_cache.CalendarBundle(
             calendar_id=name,
@@ -210,6 +216,8 @@ def timezone(calendar_id: str) -> str:
 
 
 def day_start(calendar_id: str) -> str | None:
+    if canonical(calendar_id) == CME:
+        return "17:00"
     spec = _rule_spec(canonical(calendar_id))
     return spec["day_start"] if spec is not None else None
 
@@ -236,6 +244,12 @@ def _rule_day_starts(spec: dict, days: np.ndarray) -> np.ndarray:
         dt = trading_day_start_utc(d, tz, cutoff)
         out[idx] = calendar_cache.to_utc_ns(dt)
     return out
+
+
+def date_starts(calendar_id: str, days: np.ndarray) -> np.ndarray:
+    if canonical(calendar_id) == "CME":
+        return _rule_day_starts({"timezone": "America/Chicago", "day_start": "17:00"}, days)
+    return local_midnight(calendar_id, days)
 
 
 def local_midnight(calendar_id: str, days: np.ndarray) -> np.ndarray:
@@ -272,7 +286,7 @@ def trading_day(calendar_id: str, times: np.ndarray) -> np.ndarray:
         cutoff = parse_day_start(spec["day_start"])
         cutoff_sec = cutoff.hour * 3600 + cutoff.minute * 60 + cutoff.second if cutoff != time(0, 0, 0) else 0
         return calendar_cache.trading_day_zoneinfo(spec["timezone"], times, cutoff_sec=cutoff_sec)
-    return calendar_cache.trading_day_zoneinfo(timezone(cid), times)
+    return calendar_cache.trading_day_zoneinfo(timezone(cid), times, cutoff_sec=61200 if cid == CME else 0)
 
 
 def trading_day_iso(calendar_id: str, value_ns: int) -> str:
@@ -285,7 +299,7 @@ def trading_day_iso(calendar_id: str, value_ns: int) -> str:
         cutoff = parse_day_start(spec["day_start"])
         cutoff_sec = cutoff.hour * 3600 + cutoff.minute * 60 + cutoff.second if cutoff != time(0, 0, 0) else 0
         return calendar_cache.trading_day_iso_zoneinfo(spec["timezone"], value_ns, cutoff_sec=cutoff_sec)
-    return calendar_cache.trading_day_iso_zoneinfo(timezone(cid), value_ns)
+    return calendar_cache.trading_day_iso_zoneinfo(timezone(cid), value_ns, cutoff_sec=61200 if cid == CME else 0)
 
 
 def session_closes(calendar_id: str, days: np.ndarray) -> np.ndarray:
@@ -310,13 +324,15 @@ def session_closes(calendar_id: str, days: np.ndarray) -> np.ndarray:
 
 
 def daily_times(calendar_id: str, days: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    return local_midnight(calendar_id, days), session_closes(calendar_id, days)
+    return date_starts(calendar_id, days), session_closes(calendar_id, days)
 
 
 def coverage(calendar_id: str) -> tuple[date | None, date | None]:
     cid = canonical(calendar_id)
     if cid == CONTINUOUS or _rule_spec(cid) is not None:
         return None, None
+    if cid == CME:
+        return cme_equity.FIRST, cme_equity.LAST
     bundle = _bundle(cid)
     return bundle.days[0].astype(object), bundle.days[-1].astype(object)
 
@@ -357,7 +373,7 @@ def sessions(calendar_id: str, start: date, end: date) -> dict:
         items.append({"date": str(days[i]), "open": str(int(opens[i])), "close": str(int(closes[i])),
                       "breaks": breaks, "short": int(closes[i] - opens[i]) < regular})
     evidence = "verified" if first <= start and end <= last else "unknown"
-    return {"calendarId": cid, "timezone": timezone(cid), "dayStart": None, "mode": "exchange",
+    return {"calendarId": cid, "timezone": timezone(cid), "dayStart": day_start(cid), "mode": "exchange",
             "evidence": evidence, "coveredFrom": first.isoformat(), "coveredUntil": last.isoformat(),
             "sessions": items}
 
@@ -394,7 +410,10 @@ def bar_times(calendar_id: str, timeframe: str, scope: str, start: int, end: int
                 "next": str(int(opens[-1])) if more and len(opens) else None,
                 "reason": None if evidence == "verified" else t("Broker server timezone rule not verified yet")}
     first, last = coverage(cid)
-    evidence = "verified" if continuous or (first and _date(start) >= first and _date(end - 1) <= last) else "unknown"
+    lower, upper = _date(start), _date(end - 1)
+    if cid == CME:
+        lower, upper = trading_day(cid, np.array([start, end - 1], dtype=np.int64)).astype(object)
+    evidence = "verified" if continuous or (first and lower >= first and upper <= last) else "unknown"
     return {"timezone": timezone(cid), "evidence": evidence,
             "coveredFrom": None if continuous else first.isoformat(),
             "coveredUntil": None if continuous else last.isoformat(),
@@ -462,7 +481,7 @@ def bar_grid(calendar_id: str, timeframe: str, start: int, end: int, scope: str 
     lo = max(np.searchsorted(days, np.datetime64(_date(start))) - 1, 0)
     hi = min(np.searchsorted(days, np.datetime64(_date(end - 1)), side="right") + 1, len(days))
     if step is None or step >= DAY_NS:
-        mids = _session_midnights(calendar_id)[lo:hi]
+        mids = (s_open if cid == CME else _session_midnights(calendar_id))[lo:hi]
         if step == DAY_NS:
             opens, closes = mids, s_close[lo:hi]
         else:
@@ -512,6 +531,12 @@ def period_starts(calendar_id: str, timeframe: str, times: np.ndarray) -> np.nda
     else:
         years = days.astype("datetime64[Y]").astype(np.int64)
         start = (years - years % count).astype("datetime64[Y]").astype("datetime64[D]")
+    if canonical(calendar_id) == CME:
+        sessions, opens, *_ = _schedule(CME)
+        idx = np.searchsorted(sessions, start)
+        if np.any(idx >= len(sessions)):
+            raise MarketError("unavailable", t("Outside the bundled exchange calendar"))
+        return opens[idx]
     return local_midnight(calendar_id, start.astype("datetime64[D]"))
 
 
@@ -526,6 +551,10 @@ def period_ends(calendar_id: str, timeframe: str, starts: np.ndarray) -> np.ndar
     count = int(timeframe.rstrip("dwmoy"))
     unit = timeframe[len(str(count)):]
     days = trading_day(calendar_id, starts)
+    if canonical(calendar_id) == CME and unit in ("d", "w"):
+        epoch = days.astype(np.int64)
+        offset = epoch % count if unit == "d" else (epoch + 3) % 7 + 7 * (((epoch + 3) // 7 - 1) % count)
+        days = days - offset.astype("timedelta64[D]")
     if unit == "d":
         nxt = days + np.timedelta64(count, "D")
     elif unit == "w":

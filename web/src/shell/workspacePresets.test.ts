@@ -132,5 +132,9 @@ describe("workspace presets", () => {
     expect(restored.activePanelId).toBe(built.panels[0].id);
     expect(restored.panels[0].state).toEqual({ panelType: "chart.main", state: { interval: 15 } });
     expect(() => restoreWorkspace({ ...saved, layout: { ...saved.layout, grid: {} } })).toThrow();
+    for (const data of [[], [null], [{ type: "leaf", data: { id: "g", views: ["unknown"] } }]]) {
+      const grid = { ...saved.layout.grid, root: { type: "branch", data } };
+      expect(() => restoreWorkspace({ ...saved, layout: { ...saved.layout, grid } })).toThrow();
+    }
   });
 });

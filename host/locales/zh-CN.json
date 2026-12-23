@@ -701,7 +701,6 @@
   "Specify either path or stagingToken.": "请提供 path 或 stagingToken 中的一项。",
   "Split {side} of {target}. Arrows to change, Enter to confirm, Escape to go back.": "在{target}{side}拆分。按方向键更改，按 Enter 确认，按 Esc 返回。",
   "Start TALYX when you sign in": "登录 Windows 时启动 TALYX",
-  "Start with an empty layout": "从空白布局开始",
   "Start {name} to delete this workspace.": "启动 {name} 以删除此工作区。",
   "Starting": "正在启动",
   "Starting automatic backup…": "正在开始自动备份…",

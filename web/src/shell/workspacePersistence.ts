@@ -72,12 +72,30 @@ export function composeWorkspace(workspace: WorkspaceState, layout: SerializedDo
   })) as Workspace;
 }
 
+// 先核对布局树，避免 Dockview 回退到默认布局并覆盖损坏存档。
+function validGrid(layout: SerializedDockview) {
+  const { root, orientation } = layout.grid;
+  if (root?.type !== "branch" || !["HORIZONTAL", "VERTICAL"].includes(orientation)) return false;
+  const remaining = new Set(Object.keys(layout.panels));
+  const groups = new Set<string>();
+  const visit = (node: unknown): boolean => {
+    if (!isRecord(node)) return false;
+    const data = node.data;
+    if (node.type === "branch") return Array.isArray(data) && data.every(visit);
+    if (node.type !== "leaf" || !isRecord(data) || typeof data.id !== "string" || groups.has(data.id)) return false;
+    groups.add(data.id);
+    return Array.isArray(data.views) && data.views.length > 0 && data.views.every(id => remaining.delete(id))
+      && (data.activeView === undefined || data.views.includes(data.activeView));
+  };
+  // 浮动组和边栏另存于主网格之外。
+  return visit(root) && (!remaining.size || Boolean(layout.floatingGroups?.length || layout.edgeGroups));
+}
+
 export function restoreWorkspace(loaded: unknown): Pick<WorkspaceState, "panels" | "activePanelId" | "dockLayout"> {
   if (!isRecord(loaded) || loaded.version !== WORKSPACE_VERSION) throw new Error(`Workspace isn't a v${WORKSPACE_VERSION} workspace; save a new one.`);
   if (!Array.isArray(loaded.panels) || !isRecord(loaded.layout) || !isRecord(loaded.layout.grid) || !isRecord(loaded.layout.panels)) throw new Error(t("Workspace is damaged."));
   const layout = loaded.layout as unknown as SerializedDockview;
-  if (layout.grid.root?.type !== "branch" || !Array.isArray(layout.grid.root.data)
-    || !["HORIZONTAL", "VERTICAL"].includes(layout.grid.orientation)) throw new Error(t("Workspace is damaged."));
+  if (!validGrid(layout)) throw new Error(t("Workspace is damaged."));
   const panels: ShellPanel[] = loaded.panels.map((saved: unknown) => {
     if (!isRecord(saved) || typeof saved.id !== "string" || typeof saved.kind !== "string" || !saved.kind.startsWith("module:")) throw new Error(t("Workspace has a damaged panel."));
     const title = isRecord(layout.panels[saved.id]) ? (layout.panels[saved.id] as { title?: unknown }).title : undefined;

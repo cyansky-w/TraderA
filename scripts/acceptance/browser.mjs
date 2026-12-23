@@ -101,10 +101,10 @@ async function openNewWorkspaceFromUi(page) {
   if (currentFrame) {
     await dismissPopovers(page, currentFrame);
     const prevUrl = currentFrame.url();
-    const addWs = currentFrame.getByRole("button", { name: /New or saved workspace|新建或已保存的工作区/i }).first();
+    const addWs = currentFrame.locator(".talyx-ws-add");
     await addWs.waitFor({ state: "visible", timeout: 20000 });
     await addWs.click();
-    const blankBtn = currentFrame.getByRole("button", { name: "空白", exact: true });
+    const blankBtn = currentFrame.locator(".talyx-preset-list").getByRole("button", { name: "空白", exact: true });
     await blankBtn.waitFor({ state: "visible", timeout: 10000 });
     await blankBtn.click();
     return await findVisibleWorkspaceFrame(page, 30000, prevUrl);

@@ -241,8 +241,9 @@ export function Board({ start, initialRoute = null, registerRoute, onStateChange
 
   useEffect(() => {
     const element = root.current!, focused = element.ownerDocument.activeElement;
-    if (!focused || focused === element.ownerDocument.body) element.focus({ preventScroll: true });
-  }, [place.area]);
+    // 恢复布局时，后台行情面板不能抢走已保存的活动标签。
+    if (ctx.active.get() && (!focused || focused === element.ownerDocument.body)) element.focus({ preventScroll: true });
+  }, [ctx, place.area]);
 
   useEffect(() => {
     const close = (event: PointerEvent) => { if (!(event.target as Element).closest?.(".mkb-find")) setFound(false); };

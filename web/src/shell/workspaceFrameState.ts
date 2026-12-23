@@ -52,6 +52,7 @@ export function useWorkspaceFrameState(
 ) {
   const kernel = platformRuntime().kernel;
   const [workspace, setWorkspace] = useState<WorkspaceState | null>(null);
+  const [openingError, setOpeningError] = useState<string | null>(null);
   const ref = useRef<WorkspaceState | null>(null);
   const pendingStashClear = useRef(false);
   const rolledBackSaves = useRef(new Set<string>());
@@ -83,9 +84,11 @@ export function useWorkspaceFrameState(
       await platformRuntime().ready();
       if (!disposed) await workspaceWindowCommand({ kind: "ready", id: workspaceId });
     }).catch(reason => {
+      if (disposed) return;
       const message = detail(reason);
-      say(t("Workspace not opened: {reason}", { reason: message }), true);
-      if (!disposed) void workspaceWindowCommand({ kind: "failed", id: workspaceId, reason: message }).catch(() => undefined);
+      if (ref.current) say(t("Workspace not opened: {reason}", { reason: message }), true);
+      else setOpeningError(message);
+      void workspaceWindowCommand({ kind: "failed", id: workspaceId, reason: message }).catch(() => undefined);
     });
     return () => { disposed = true; };
   }, [workspaceId, kernel, say]);
@@ -200,5 +203,5 @@ export function useWorkspaceFrameState(
     return () => window.removeEventListener("beforeunload", beforeUnload);
   }, [kernel]);
 
-  return { workspace, ref, commit, readers, live, flush, syncDirty, rolledBackSaves };
+  return { workspace, openingError, ref, commit, readers, live, flush, syncDirty, rolledBackSaves };
 }

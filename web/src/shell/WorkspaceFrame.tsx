@@ -1,7 +1,7 @@
 import { t } from "./i18n";
 import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { SerializedDockview } from "dockview-react";
-import { failure, translator, useTxToast, type Platform } from "@talyx/sdk";
+import { failure, translator, TxButton, TxEmpty, useTxToast, type Platform } from "@talyx/sdk";
 import type { JsonValue } from "@talyx/sdk-ui";
 import { platformRuntime } from "../kernel/runtime";
 import { RegisteredPanelHost } from "../kernel/RegisteredPanelHost";
@@ -41,7 +41,7 @@ export function WorkspaceFrame() {
   const layoutReader = useRef<(() => SerializedDockview) | null>(null);
   const dockControllerRef = useRef<DockController | null>(null);
   const dirtyRef = useRef(false);
-  const { workspace, ref, commit, readers, live, flush, syncDirty, rolledBackSaves } = useWorkspaceFrameState(workspaceId, say, layoutReader, dirtyRef);
+  const { workspace, openingError, ref, commit, readers, live, flush, syncDirty, rolledBackSaves } = useWorkspaceFrameState(workspaceId, say, layoutReader, dirtyRef);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [openWorkspaces, setOpenWorkspaces] = useState<OpenWorkspace[]>([]);
@@ -294,7 +294,12 @@ export function WorkspaceFrame() {
     setModuleMenu(anchor ?? document.querySelector<HTMLElement>(".talyx-ws-tab[aria-pressed='true']"));
   }, []);
 
-  if (!workspace) return <ExperienceShellStyles />;
+  if (!workspace) return openingError
+    ? <div role="alert" style={{ display: "grid", placeItems: "center", height: "100dvh" }}>
+        <TxEmpty title={t("Workspace not opened: {reason}", { reason: openingError })}
+          action={<TxButton onClick={() => command({ kind: "home" })}>{t("All workspaces")}</TxButton>} />
+      </div>
+    : <ExperienceShellStyles />;
   const currentSavedAt = workspace.snapshotId
     ? (workspace.lastSavedAt ?? catalog.saved.find(entry => entry.snapshotId === workspace.snapshotId)?.savedAt ?? null)
     : null;

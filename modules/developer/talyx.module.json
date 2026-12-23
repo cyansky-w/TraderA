@@ -11,6 +11,13 @@
     "backend": "backend.entry",
     "frontend": "frontend/module.tsx"
   },
+  "presets": [{
+    "id": "development",
+    "title": "开发",
+    "description": "打开开发工作台。",
+    "panels": [{"id": "main", "type": "developer.main"}],
+    "layout": {"panel": "main"}
+  }],
   "panels": {
     "main": {
       "title": "Developer",

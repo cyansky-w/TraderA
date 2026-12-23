@@ -35,6 +35,13 @@
       "optional": true
     }
   },
+  "presets": [{
+    "id": "research",
+    "title": "量化研究",
+    "description": "打开量化工作台，继续信号、配置、策略和 Notebook 研究。",
+    "panels": [{"id": "quant", "type": "quant.workspace"}],
+    "layout": {"panel": "quant"}
+  }],
   "panels": {
     "workspace": {
       "title": "Quant",

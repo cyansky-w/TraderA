@@ -19,6 +19,22 @@
     "market": {},
     "developer": {"optional": true}
   },
+  "presets": [{
+    "id": "watch",
+    "title": "看盘",
+    "description": "图表与行情列表并排，适合看盘和图表分析。",
+    "panels": [
+      {"id": "chart", "type": "chart.main"},
+      {"id": "market", "type": "market.main"}
+    ],
+    "layout": {
+      "orientation": "horizontal",
+      "children": [
+        {"panel": "chart", "weight": 0.7},
+        {"panel": "market", "weight": 0.3}
+      ]
+    }
+  }],
   "panels": {
     "main": {
       "title": "Chart",

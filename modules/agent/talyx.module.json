@@ -10,6 +10,13 @@
     "backend": "backend.entry",
     "frontend": "frontend/module.ts"
   },
+  "presets": [{
+    "id": "ai",
+    "title": "AI",
+    "description": "打开 Agent 对话面板。",
+    "panels": [{"id": "chat", "type": "agent.chat"}],
+    "layout": {"panel": "chat"}
+  }],
   "panels": {
     "chat": {
       "title": "Agent",

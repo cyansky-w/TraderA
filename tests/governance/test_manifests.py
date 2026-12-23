@@ -24,6 +24,26 @@ def test_manifest_presets_schema_accepts_valid_and_rejects_invalid():
     with pytest.raises(ValidationError):
         schema.validate({**base, "presets": [{k: v for k, v in preset.items() if k != "layout"}]})
 
+
+def test_official_presets_reference_only_own_or_required_modules():
+    expected = {"chart": "watch", "quant": "research", "agent": "ai", "developer": "development"}
+    manifests = {p.parent.name: json.loads(p.read_text(encoding="utf-8"))
+                 for p in ROOT.glob("modules/*/talyx.module.json")}
+    assert expected.keys() <= manifests.keys()
+    for owner, manifest in manifests.items():
+        presets = manifest.get("presets", [])
+        ids = {preset["id"] for preset in presets}
+        assert len(ids) == len(presets)
+        if owner in expected:
+            assert expected[owner] in ids, owner
+        allowed = {owner, *manifest.get("requires", {})}
+        for preset in presets:
+            for panel in preset["panels"]:
+                target, local = panel["type"].split(".", 1)
+                assert target in allowed, (owner, panel)
+                assert local in manifests[target].get("panels", {}), (owner, panel)
+
+
 _MANIFEST_PATTERNS = (
     "modules/*/talyx.module.json",
     "examples/*/talyx.module.json",

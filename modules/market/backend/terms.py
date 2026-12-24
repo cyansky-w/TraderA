@@ -988,7 +988,12 @@ class Terms:
         target = self.market.data.target(record, "production", sources[0])
         source = self.market.registry.entry(sources[0]).source
         if record["marketType"] == "future" and hasattr(source, "futures_terms"):
-            found = await self.market.registry.call(sources[0], "futures_terms", target, futures_at)
+            # A local mapping lookup must not queue behind a historical download.
+            if sources[0] == "tickstream" and source.contracts.recent(source.clock()):
+                now = source.clock()
+                found = source.contracts.terms(record, futures_at or now, now=now)
+            else:
+                found = await self.market.registry.call(sources[0], "futures_terms", target, futures_at)
             item["futures"] = found.get("futures")
         else:
             found = await self.market.registry.call(sources[0], "terms", target)

@@ -7,7 +7,7 @@ export function OrderPanel(p:Props) {
   const [side,setSide]=useState<"buy"|"sell">("buy"), [kind,setKind]=useState<"market"|"limit">("market");
   const [qty,setQty]=useState("1"), [limit,setLimit]=useState("21000");
   const b=a.books.find(x=>x.positionId===a.target), s=a.selection, last=a.fills.at(-1);
-  const ready=canSubmit({selected:s?.revision??null,termsRevision:a.termsRevision,active:b?.status==="active"&&!a.paused,pending:busy});
+  const ready=canSubmit({selected:s?.revision??null,termsRevision:a.termsRevision,active:b?.status==="active"&&!a.paused,pending:busy,reason:a.reason});
   const symbol=b?.terms.contractId || s?.symbol || "未选中图表", action=side==="buy"?"买入":"卖出";
   const why=a.reason || (a.paused?"暂停等待新行情":!b?"请选择支持的期货图表":b.status!=="active"?labels[b.status]:
     !/^[1-9]\d{0,5}$/.test(qty)?"请输入正整数手数":kind==="limit"&&(!(Number(limit)>0)||Number(limit)%Number(b.terms.tickSize)!==0)?"限价须符合最小跳动":"");
@@ -23,8 +23,18 @@ export function OrderPanel(p:Props) {
   };
   return <>
     <section className="stack">
-      <div className="row spread"><h3>{a.demo?"演示账户":"实时模拟"} <span className="tag">{a.demo?"F · 离线":"无实时源"}</span></h3>
-        <span className={ready?"up":"warn"}>● {!a.demo?"未连接":a.paused?"暂停等待新行情":b?labels[b.status]:"未连接"}</span></div>
+      <div className="row spread"><h3>{a.demo?"演示账户":"本地模拟"} <span className="tag">{a.demo?"F · 离线":"Tick-Stream"}</span></h3>
+        <span className={ready?"up":"warn"}>● {a.reason|| (a.paused?"暂停等待新行情":b?labels[b.status]:"未连接")}</span></div>
+      {!a.demo&&<div className="row spread">
+        <small>{b ? b.terms.continuousSymbol+" · "+(a.tradingDay||"等待首笔") : "CME 股指期货"}
+          {b?.status==="active"&&a.latencyMs!=null&&" · "+a.latencyMs+" ms"}</small>
+        {a.reason&&<button disabled={busy} onClick={()=>void run(async()=>{
+          const res=await ctx.routes.fetch("/selection/refresh",{method:"POST"});
+          if(!res.ok) throw new Error("刷新失败，请核对图表和数据源");
+        },"")}>立即刷新</button>}
+        <button onClick={()=>void run(async()=>{await ctx.platform.panels.openTarget({
+          module:"market",panelType:"main",objectId:"source:tickstream"});},"")}>配置数据源</button>
+      </div>}
       <div className="pair">
         <div><small>账户权益</small><div className="num">{money(a.equity)}</div></div>
         <div><small>当日盈亏</small><div className={"num "+tone(a.dailyPnl)}>{money(a.dailyPnl,true)}</div></div>

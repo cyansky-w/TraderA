@@ -80,6 +80,8 @@ class Contracts:
 
     def update(self, payload, now):
         self.confirmed.clear()
+        if not isinstance(payload.get("futures"),list):
+            raise MarketError("source_unavailable","Tick-Stream 合约目录格式无效")
         for root in PRODUCTS:
             found = [r for r in payload.get("futures", []) if isinstance(r, dict)
                      and r.get("symbol") == root and r.get("exchange") == "CME"]
@@ -104,8 +106,11 @@ class Contracts:
                 prev["reviewUntil"] = str(now + 2 * SECOND)
             item = self.months.setdefault(code, dict(root=root, start=since or now, expiry=expiry,
                                                     end=expiry, risk=risk, since=since))
-            if since and item["since"] and since != item["since"]:
+            if since and ((item["since"] and since != item["since"]) or
+                          (not item["since"] and since > item["start"])):
                 continue
+            if since and not item["since"]:
+                item["since"] = since
             item["seen"] = now
             self.register(root, code, expiry)
             self.current[root] = code
@@ -132,10 +137,11 @@ class Contracts:
         elapsed = now - self.confirmed[root]
         return (0 <= elapsed < 2 * self.interval(root, now) and item["start"] <= now < item["end"])
 
-    def terms(self, record, at):
+    def terms(self, record, at, *, now=None):
         root = record["underlyingSymbol"]
         code = self.current.get(root)
-        if not self.valid(root, at) or record["symbol"] not in (root, code):
+        if (not self.valid(root, at if now is None else now) or record["symbol"] not in (root, code)
+                or not self.months[code]["start"] <= at < self.months[code]["end"]):
             raise MarketError("source_unavailable", "合约月份待核实或已换月")
         m = self.months[code]
         multiplier = PRODUCTS[root]

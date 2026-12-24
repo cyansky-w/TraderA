@@ -912,7 +912,8 @@ export function DataSourcesTab({
       {s ? <>
         <div className="mkb-f-head">
           <h2>{t(s.source.name)}</h2><span className="where" />
-          {s.tickstream ? <TxButton size="sm" disabled={busy || !s.keyConfigured}
+          {s.tickstream ? <TxButton size="sm" disabled={busy || !s.keyConfigured ||
+            (!s.enabled && s.tickstream.credentialOrigin === "env")}
             onClick={() => void writeSource({ op: s.enabled ? "disable" : "enable", source: s.source.sourceId })}>
             <span>{s.enabled ? t("Disconnect") : t("Reconnect")}</span>
           </TxButton> : <>

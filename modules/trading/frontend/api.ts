@@ -1,14 +1,15 @@
 import type { ModuleContext } from "@talyx/sdk";
 import { createClient } from "../public/ts/types";
 
-export function canSubmit(x: { selected: number | null; termsRevision: number; active: boolean; pending: boolean }) {
-  return x.selected !== null && x.selected === x.termsRevision && x.active && !x.pending;
+export function canSubmit(x: { selected: number | null; termsRevision: number; active: boolean; pending: boolean; reason?:string }) {
+  return x.selected !== null && x.selected === x.termsRevision && x.active && !x.pending && !x.reason;
 }
 export interface Order {
   side: "buy" | "sell"; orderId: string; version: number; kind: string; limitPrice: string | null;
   remainingQty: number; filledQty: number; qty: number; status: string; reduceOnly: boolean; received: string;
 }
 export interface Book {
+  review?: {start:string;end:string;fills:string[];qty:number;mark:string;realized:string;unrealized:string};
   positionId: string; terms: {contractId: string; continuousSymbol: string; tickSize: string; multiplier: string; feePerSide: string};
   mark: string; average: string; netQty: number; status: string; unrealizedPnl: string; realizedPnl: string; received: string;
   lastTrade: { side: string; size: string } | null; sequence: number; orders: Order[]; version: number;
@@ -18,6 +19,8 @@ export interface Fill {
   contractId: string; fee: string; realizedPnl: string; source: string;
 }
 export interface Desk {
+  latencyMs?: number | null;
+  tradingDay?: string;
   sessionId: string; clock: string; revision: number; mode: string; books: Book[]; fills: Fill[];
   equity: string; balance: string; fees: string; realizedPnl: string; unrealizedPnl: string; dailyPnl: string;
   selection?: {panelId:string; mountId:string; chartId:string; revision:number; instrumentId:string; symbol:string};

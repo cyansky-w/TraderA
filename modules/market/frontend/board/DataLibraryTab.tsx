@@ -358,6 +358,17 @@ export function DataLibraryTab({
             <div><span>{t("Source")}</span><span>{chosen.source}</span></div>
           </div>
           {chosen.recording?.error && <div className="mkb-dp-fail"><span className="mkb-fixing">{t("Failed")}</span><p>{chosen.recording.error}</p></div>}
+          {chosen.dataset?.sources.includes("tickstream") && <section className="mkb-f-sec">
+            <strong>Tick-Stream · 最近请求分片</strong>
+            <p>连续合约保留换月价差。当前分钟为临时值，收盘后校正。</p>
+            {sources.find(s => s.tickstream)?.tickstream?.history?.map(h => <div key={h.symbol}>
+              <p>{h.symbol} · 请求 {h.requested}</p>
+              <p>实际 {h.actual} · {h.minutes} 根 · {h.gaps} 处缺口 {h.reasons.join(" / ")}</p>
+            </div>)}
+            {autoUpdate && <TxButton size="sm" disabled={busyUpdate} onClick={onUpdateAll}>
+              <span>重试全部数据集缺口</span>
+            </TxButton>}
+          </section>}
           {chosen.dataset && <div className="mkb-f-sec">
             <div className="mkb-dp-acts">
               <TxButton size="sm" onClick={() => onExport(chosen.dataset!)}><span>{t("Export")}</span></TxButton>

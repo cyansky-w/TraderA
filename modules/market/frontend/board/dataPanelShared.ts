@@ -47,6 +47,7 @@ export type LiveSourceRow = SourceRow & {
     volatile: boolean;
     connections: number;
     subscriptions: string[];
+    history?: {symbol:string;requested:string;actual:string;minutes:number;gaps:number;reasons:string[]}[];
   };
   usageBilled?: boolean;
   held?: number;

@@ -1425,6 +1425,8 @@ class Data:
         return out
 
     def waiting_text(self, problem: dict, retry: int) -> dict:
+        if problem.get("sourceId") == "tickstream":
+            return {**problem,"retryAt":str(retry)}
         if problem["status"] in (403, 451):
             name = self.market.source_ref(problem["sourceId"])["name"]
             message = t("{Source} isn't available in your region. Change your proxy, then retry.", Source=name)

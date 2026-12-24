@@ -55,6 +55,7 @@ async def minutes(source, instrument, start, end):
     retry = now + 30 * SECOND
     epoch = source.epoch
     boundary = (now - 7 * calendars.DAY_NS + SECOND - 1) // SECOND * SECOND
+    boundary_ok = True
     for recent in (False, True):
         # Split the boundary minute at the same second for both endpoints.
         if not allowed.any():
@@ -62,12 +63,15 @@ async def minutes(source, instrument, start, end):
         lo, hi = int(opens[allowed][0]), int(closes[allowed][-1])
         if recent:
             lo = max(lo, boundary)
+            if not boundary_ok and lo == boundary:
+                lo = (lo + MINUTE - 1) // MINUTE * MINUTE
         else:
             hi = min(hi, boundary)
         if hi <= lo:
             continue
         path, limit, cap = ("ticks", 10000, 100000) if recent else ("history/ticks", 50000, 500000)
         cursor, until = request_seconds(lo, hi)
+        first_cursor = cursor
         while cursor <= until:
             try:
                 payload = await source.rest(path, dict(symbol=root, start=cursor, end=until, limit=limit))
@@ -80,6 +84,12 @@ async def minutes(source, instrument, start, end):
                     reason = "history_clamped"
                 if payload.get("snapshot_until"):
                     reason = "snapshot_until"
+                if cursor == first_cursor and rows and (payload.get("history_clamped") or payload.get("window") or payload.get("note")):
+                    first = tick_ns(rows[0], history=True)
+                    if first > cursor * SECOND:
+                        allowed &= (closes <= lo) | (opens >= first)
+                if rows and not payload.get("truncated") and payload.get("snapshot_until"):
+                    allowed &= closes <= tick_ns(rows[-1],history=True)+1000
                 next_cursor = until + 1
                 if payload.get("truncated"):
                     if not rows:
@@ -121,6 +131,9 @@ async def minutes(source, instrument, start, end):
                 reason = "invalid_page"
                 pending.clear()
                 break
+        if not recent and cursor <= until:
+            boundary_ok = False
+            pending.clear()
     times, rows, gaps = [], [], []
     for left, right, ok in zip(opens, closes, allowed, strict=True):
         t, b = int(left), int(right)
@@ -128,12 +141,12 @@ async def minutes(source, instrument, start, end):
             times.append(t)
             rows.append(complete[t])
         else:
-            why = reason if ok else "unclosed" if b > now else "contract_unverified"
-            if gaps and gaps[-1][1] == t and gaps[-1][3]["reason"] == why:
+            why = reason if ok or reason in ("history_clamped","snapshot_until") else "unclosed" if b > now else "contract_unverified"
+            if gaps and gaps[-1][1] == t and gaps[-1][3]["message"] == "Tick-Stream " + why:
                 t = gaps.pop()[0]
             problem = MarketError("no_data", "Tick-Stream " + why, source_id="tickstream",
                                   retry_at=retry, details={"reason": why}).problem()
-            gaps.append((t, b, retry, {**problem, "reason": why}))
+            gaps.append((t, b, retry, problem))
     cols = bars.empty()
     if rows:
         times = np.asarray(times, dtype=np.int64)

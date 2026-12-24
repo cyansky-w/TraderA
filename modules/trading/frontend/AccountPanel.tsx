@@ -54,7 +54,7 @@ export function AccountPanel({ctx,view:a,run,busy}:Props) {
   return <>
     <nav>{["持仓 "+books.length,"挂单 "+pending.length,"成交 "+a.fills.length,"账户"].map((x,i)=>
       <button key={i} onClick={()=>setTab(i)} className={tab===i?"on":""}>{x}</button>)}
-      <span className="grow"/><small>{a.demo?"演示":"实时模拟"} · {a.sessionId.slice(0,8)} · {a.panels} 面板 · {a.upstream} 行情订阅</small>
+      <span className="grow"/><small>{a.demo?"演示":"本地模拟"} · {a.sessionId.slice(0,8)} · {a.windows} 工作区 · {a.panels} 面板 · {a.upstream} 行情订阅</small>
       <span className="tag">{a.paused?"暂停等待新行情":"已保存 · "+a.revision}</span>
       {tab===1&&<button disabled={busy||!pending.length} onClick={()=>{
         if(window.confirm("撤销全部 "+pending.length+" 笔挂单？")) void run(async()=>{const failures:string[]=[];
@@ -64,6 +64,12 @@ export function AccountPanel({ctx,view:a,run,busy}:Props) {
           if(failures.length) throw Error(failures.join(" / "));});
       }}>全部撤单</button>}
     </nav>
+    {a.books.filter(b=>b.review).map(b=><details key={b.positionId} className="notice warn">
+      <summary>{b.terms.contractId} · 换月核查 · {b.review!.fills.length} 笔成交</summary>
+      <p>核查时段 {time(b.review!.start)} 至 {time(b.review!.end)} · 持仓 {b.review!.qty} 手 · 标价 {b.review!.mark}</p>
+      <p>已实现 {money(b.review!.realized)} · 浮动 {money(b.review!.unrealized)}</p>
+      <p>{b.review!.fills.join(" / ")}</p>
+    </details>)}
     {tab===0&&(books.length?<table><thead><tr>{["具体合约","方向","手数","开仓均价","标记价","浮动盈亏","已实现","状态","操作"].map(x=><th key={x}>{x}</th>)}</tr></thead>
       <tbody>{books.map(b=>{
         const closing=b.orders.some(o=>o.reduceOnly&&o.remainingQty);

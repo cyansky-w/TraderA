@@ -4,6 +4,7 @@ import { canSubmit } from "./api";
 it("rejects stale terms and blocks a second submit", () => {
   const ready = { selected: 7, termsRevision: 7, active: true, pending: false };
   expect(canSubmit(ready)).toBe(true);
+  expect(canSubmit({ ...ready, reason:"行情中断" })).toBe(false);
   expect(canSubmit({ ...ready, termsRevision: 6 })).toBe(false);
   expect(canSubmit({ ...ready, pending: true })).toBe(false);
   expect(canSubmit({ ...ready, selected: null })).toBe(false);

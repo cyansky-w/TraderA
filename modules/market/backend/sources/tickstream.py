@@ -26,6 +26,7 @@ class TickStreamSource(Source):
         self.origin = "none"
         self.lock = asyncio.Lock()
         self.verified = []
+        self.history_status = {}
         self.epoch = 0
         self.contracts = Contracts(market)
         self.refresh_lock = asyncio.Lock()
@@ -60,9 +61,13 @@ class TickStreamSource(Source):
 
     def summary(self):
         feeds = self.pool.feeds.values() if self.pool else ()
-        return dict(credentialOrigin=self.origin, symbols=self.verified,
+        labels = {"permission_unknown":"实时权限待确认", "permission_revoked":"无实时权限",
+                  "delayed":"延迟行情", "market_closed":"CME 休市", "no_trade":"行情已陈旧",
+                  "mapping_uncertain":"合约月份待核实", "awaiting_trade":"等待首笔",
+                  "network_error":"连接中断","clock_skew":"请核对系统时间","rollover":"换月隔离"}
+        return dict(credentialOrigin=self.origin, symbols=self.verified, history=list(self.history_status.values()),
                     volatile=sys.platform != "win32", connections=int(bool(self.pool and self.pool.ws)),
-                    subscriptions=[f"{f.code} · {f.reason if f.state != 'connected' or not f.sequence else '实时'}"
+                    subscriptions=[f"{f.code} · {labels.get(f.reason,f.reason) if f.state != 'connected' or not f.sequence else '实时'}"
                                    f" · {f.sequence} 笔 · {f.lag/1000000:.1f} ms · {len(f.listeners)} 订阅"
                                    for f in feeds])
 
@@ -108,7 +113,9 @@ class TickStreamSource(Source):
                 raise MarketError("invalid_input", "请输入 API Key")
             epoch = self.epoch
             payload = await self.rest("symbols", key=key)
-            roots = sorted({r["symbol"] for r in payload.get("futures", []) if isinstance(r, dict)
+            if not isinstance(payload.get("futures"),list):
+                raise MarketError("source_unavailable","Tick-Stream 合约目录格式无效")
+            roots = sorted({r["symbol"] for r in payload["futures"] if isinstance(r, dict)
                             and r.get("exchange") == "CME" and r.get("symbol") in ("MNQ", "MES", "NQ", "ES")})
             if not roots or epoch != self.epoch:
                 raise MarketError("source_unavailable", "没有可用 CME 品种或数据源状态已改变")
@@ -140,7 +147,12 @@ class TickStreamSource(Source):
             payload = await self.rest("symbols")
             if epoch != self.epoch:
                 raise MarketError("source_unavailable", "Tick-Stream session changed")
+            previous = dict(self.contracts.current)
             self.contracts.update(payload, self.clock())
+            if self.contracts.current != previous:
+                from ..routing import in_worker
+                rows = [{"type":"contract","instrument":record} for record in self.contracts.records.values()]
+                await in_worker(self.market.instruments.ingest, rows, self.id)
             self.verified = sorted(self.contracts.confirmed)
 
     async def catalog(self, source_id, scope, environment, cursor):
@@ -161,7 +173,8 @@ class TickStreamSource(Source):
 
     async def futures_terms(self, source_id, target, futures_at):
         await self.refresh()
-        return self.contracts.terms(target.instrument, futures_at or self.clock())
+        now = self.clock()
+        return self.contracts.terms(target.instrument, futures_at or now, now=now)
 
     def check_periods(self, instrument, opens, closes):
         self.contracts.check_periods(instrument, opens, closes)
@@ -170,7 +183,17 @@ class TickStreamSource(Source):
         from .tickstream_history import minutes
         if (kind, timeframe, price_basis) != ("bars", "1m", "last"):
             raise MarketError("unsupported", "Tick-Stream only stores one-minute bars")
-        return await minutes(self, target.instrument, start, end)
+        from .tickstream_contracts import iso
+        page = await minutes(self, target.instrument, start, end)
+        name = target.instrument["symbol"]
+        rows = page.columns
+        def period(left, right):
+            return iso(int(left))[:16]+" – "+iso(int(right))[:16]+" UTC"
+        actual = period(rows["time"][0],rows["close_time"][-1]) if len(rows["time"]) else "无完整分钟"
+        gaps = {item[3]["message"].removeprefix("Tick-Stream ") for item in page.unavailable}
+        self.history_status[name] = dict(symbol=name,requested=period(start,page.next or end),
+            actual=actual,minutes=len(rows["time"]),gaps=len(page.unavailable),reasons=sorted(gaps))
+        return page
 
     async def rest(self, path, params=None, *, key=None):
         if self.demo or path not in ("symbols", "ticks", "history/ticks"):

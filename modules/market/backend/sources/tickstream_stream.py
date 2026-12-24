@@ -1,5 +1,6 @@
 """A single supervised transport per source. Each listener owns its bounded queue."""
 import asyncio
+from contextlib import aclosing
 import random
 import time
 from dataclasses import dataclass, field
@@ -176,12 +177,18 @@ class Pool:
 
     async def monitor(self, ws):
         last_refresh = self.clock()
+        was_open = is_open(last_refresh)
         while self.ws is ws:
             await asyncio.sleep(.5)
             now = self.clock()
+            opened = is_open(now)
+            reopening = opened and not was_open
+            was_open = opened
+            if reopening:
+                self.contracts.confirmed.clear()
             for f in tuple(self.feeds.values()):
                 self.check(f,now)
-            if not any(now-last_refresh >= self.contracts.interval(r,now) for r in self.sent):
+            if not reopening and not any(now-last_refresh >= self.contracts.interval(r,now) for r in self.sent):
                 continue
             last_refresh = now
             try:
@@ -189,6 +196,8 @@ class Pool:
             except MarketError as exc:
                 if exc.status in (401,403):
                     self.permission = "permission_revoked"
+                if exc.retry_at:
+                    last_refresh = max(now,exc.retry_at-10*SECOND)
                 for root in self.sent:
                     if self.contracts.interval(root,now) == 10*SECOND:
                         self.contracts.confirmed.pop(root,None)
@@ -224,6 +233,9 @@ class Pool:
                     self.check(f,self.clock())
                 monitor = asyncio.create_task(self.monitor(ws))
                 while True:
+                    if monitor.done():
+                        monitor.result()
+                        raise ConnectionError()
                     msg = await asyncio.wait_for(ws.receive_json(), 45)
                     now = self.clock()
                     kind = msg.get("type")
@@ -275,31 +287,34 @@ class Pool:
 async def display(pool, record, kind):
     bar = None
     while True:
-        async for msg in pool.listen(record):
-            if msg["type"] == "status":
-                bar = None
-                if msg["state"] == "connected":
-                    yield {"type":"subscribed"}
-                else:
-                    yield {"type":"gap"}
-                if msg["state"] == "contract_changed" and record["symbol"] == record["underlyingSymbol"]:
-                    break
-                continue
-            at = int(msg["exchangeTime"])
-            if kind == "trades":
-                yield dict(type="trades",rows=[dict(time=str(at),price=msg["price"],
-                           amount=msg["size"],side=msg["aggressorSide"],id=None)])
-                continue
-            t = at // MINUTE * MINUTE
-            p, v = float(msg["price"]), int(msg["size"])
-            if bar and t < bar["time"]:
-                continue
-            if bar and bar["time"] != t:
-                yield dict(type="bar", row=bar, closed=True)
-                bar = None
-            if not bar:
-                bar = dict(time=t,close_time=t+MINUTE,open=p,high=p,low=p,close=p,volume=0)
-            bar.update(high=max(bar["high"],p),low=min(bar["low"],p),close=p,volume=bar["volume"]+v)
-            yield dict(type="bar",row=bar.copy(),closed=False)
-        else:
-            return
+        async with aclosing(pool.listen(record)) as events:
+            async for msg in events:
+                if msg["type"] == "status":
+                    if bar and bar["close_time"] <= pool.clock():
+                        yield dict(type="bar", row=bar, closed=True)
+                    bar = None
+                    if msg["state"] == "connected":
+                        yield {"type":"subscribed"}
+                    else:
+                        yield {"type":"gap"}
+                    if msg["state"] == "contract_changed" and record["symbol"] == record["underlyingSymbol"]:
+                        break
+                    continue
+                at = int(msg["exchangeTime"])
+                if kind == "trades":
+                    yield dict(type="trades",rows=[dict(time=str(at),price=msg["price"],
+                               amount=msg["size"],side=msg["aggressorSide"],id=None)])
+                    continue
+                t = at // MINUTE * MINUTE
+                p, v = float(msg["price"]), int(msg["size"])
+                if bar and t < bar["time"]:
+                    continue
+                if bar and bar["time"] != t:
+                    yield dict(type="bar", row=bar, closed=True)
+                    bar = None
+                if not bar:
+                    bar = dict(time=t,close_time=t+MINUTE,open=p,high=p,low=p,close=p,volume=0)
+                bar.update(high=max(bar["high"],p),low=min(bar["low"],p),close=p,volume=bar["volume"]+v)
+                yield dict(type="bar",row=bar.copy(),closed=False)
+            else:
+                return

@@ -1,4 +1,7 @@
 {
+  "POST /selection/refresh": {
+    "userOnly": "Rechecks the active chart selection for this user's local simulated account."
+  },
   "POST /demo/control": {
     "userOnly": "Advances an isolated user-operated exercise."
   },

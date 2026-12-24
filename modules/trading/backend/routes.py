@@ -15,6 +15,20 @@ class Control(Model):
 def router(service):
     routes = FastAPI()
 
+    @routes.post("/selection/refresh")
+    async def refresh(request: Request):
+        ws = request.headers.get("x-talyx-workspace")
+        if ws not in service.windows() or ws not in service.selected or service.current.mode != "live_sim":
+            return JSONResponse({"error":"请选择期货图表"}, status_code=409)
+        await service.resolve(ws,service.selected[ws])
+        async with service.lock:
+            target = service.targets.get(ws)
+            if target in service.streams and service.streams[target][2].status=="disconnected":
+                service.stop_stream(target)
+                service.failures.pop(target,None)
+                await service.reconcile()
+        return {}
+
     @routes.post("/demo/control")
     async def control(body: Control, request: Request):
         try:

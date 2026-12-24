@@ -12,7 +12,7 @@ export function Personal({view:a}:{view:Desk}) {
 }
 
 export function FillsPanel({view:a}:Props) {
-  return <><section className="stack"><h3>市场逐笔 · 各合约最新成交</h3>
+  return <><section className="stack"><h3>市场逐笔 · {a.demo?"演示":"Tick-Stream · 本地模拟"}</h3>
     {a.books.map(b=><div key={b.positionId} className="row tape">
       <b>{b.terms.contractId}</b><span>{labels[b.status]}</span>
       {b.lastTrade&&<><span className="num">{price(b.mark)}</span> × {b.lastTrade.size} 手

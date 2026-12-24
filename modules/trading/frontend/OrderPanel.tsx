@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { canSubmit,confirmed,client,identity,labels,money,price,show,time,tone,type Props } from "./api";
+import { canSubmit,captureLag,confirmed,client,identity,labels,money,price,show,time,tone,type Props } from "./api";
 import { DemoControls } from "./DemoControls";
 
 export function OrderPanel(p:Props) {
@@ -27,7 +27,7 @@ export function OrderPanel(p:Props) {
         <span className={ready?"up":"warn"}>● {a.reason|| (a.paused?"暂停等待新行情":b?labels[b.status]:"未连接")}</span></div>
       {!a.demo&&<div className="row spread">
         <small>{b ? b.terms.continuousSymbol+" · "+(a.tradingDay||"等待首笔") : "CME 股指期货"}
-          {b?.status==="active"&&a.latencyMs!=null&&" · "+a.latencyMs+" ms"}</small>
+          {b?.status==="active"&&a.latencyMs!=null&&<span title="本机接收时间减去供应商采集时间，受两端时钟误差影响"> · {captureLag(a.latencyMs)}</span>}</small>
         {a.reason&&<button disabled={busy} onClick={()=>void run(async()=>{
           const res=await ctx.routes.fetch("/selection/refresh",{method:"POST"});
           if(!res.ok) throw new Error("刷新失败，请核对图表和数据源");

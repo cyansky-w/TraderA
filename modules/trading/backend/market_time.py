@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
+import asyncio
+from talyx_sdk import ContractError
 from .matching import check
 from .models import Terms
 
@@ -23,3 +25,18 @@ async def get_terms(ctx, iid, at, workspace=None):
     return Terms(item["contractId"],Decimal(item["tickSize"]),Decimal(item["multiplier"]),
                  Decimal(item["feePerSide"]),item["contractInstrumentId"],item["continuousSymbol"],
                  item["validFrom"],item["validUntil"],item["sourceId"])
+
+
+async def closed_reason(ctx, at):
+    try:
+        request = dict(calendarId="CME", startDate=iso(at)[:10],
+                       endDate=iso(int(at)+7*86400*10**9)[:10])
+        async with asyncio.timeout(2):
+            page = await ctx.call("market.calendar.sessions", request)
+        if page["evidence"] == "verified":
+            for session in page["sessions"]:
+                if nanos(session["open"]) > int(at):
+                    return "CME 休市 · 下次开市 " + session["open"][:16].replace("T", " ") + " UTC"
+    except (ContractError, TimeoutError, ValueError, KeyError):
+        pass
+    return "CME 休市 · 下次开市待核实"

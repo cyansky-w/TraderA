@@ -941,6 +941,10 @@ class Data:
                             for a, b, retry, prob in unavailable
                             for lo, hi in Spans.missing(have_spans, a, b)
                         ]
+        if plan.source_id == "tickstream":
+            source = self.market.registry.entry(plan.source_id).source
+            return source.write_minutes(plan, columns, fetched=fetched, none=none,
+                                        unavailable=unavailable, revision=revision, repaired=repaired)
         self.store.write(plan.key, columns, fetched=fetched, none=none, unavailable=unavailable,
                          source=plan.source_id, revision=revision, repaired=repaired)
         return columns

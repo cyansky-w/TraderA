@@ -56,7 +56,7 @@ class Pool:
         self.task = self.ws = None
         self.permission = "permission_unknown"
         self.sent = set()
-        self.blocked = set()
+        self.blocked = {}
         self.send_lock = asyncio.Lock()
 
     def generation(self):
@@ -76,7 +76,7 @@ class Pool:
             review = {k:old[k] for k in ("reviewFrom","reviewUntil") if k in old}
             self.state(f, "contract_changed", "rollover", previousContractId=f.code, **review)
         elif self.permission or f.root in self.blocked:
-            self.state(f, "disconnected", self.permission or "permission_revoked")
+            self.state(f, "disconnected", self.permission or self.blocked[f.root])
         elif not self.contracts.valid(f.root, now):
             self.state(f, "gap", "mapping_uncertain")
         elif not is_open(now):
@@ -256,7 +256,7 @@ class Pool:
                             delay = 45 if code == "too_many_connections" else 60
                             raise ConnectionError()
                         if root and code in ("unknown_symbol","symbol_limit_reached","plan_required"):
-                            self.blocked.add(root)
+                            self.blocked[root] = "permission_revoked" if code == "plan_required" else code
                         else:
                             self.permission = "permission_revoked"
                         for f in self.feeds.values():

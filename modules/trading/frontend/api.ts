@@ -1,6 +1,10 @@
 import type { ModuleContext } from "@talyx/sdk";
 import { createClient } from "../public/ts/types";
 
+export function captureLag(ms?: number | null) {
+  return ms == null ? "" : `采集至本机 ${ms} ms`;
+}
+
 export function canSubmit(x: { selected: number | null; termsRevision: number; active: boolean; pending: boolean; reason?:string }) {
   return x.selected !== null && x.selected === x.termsRevision && x.active && !x.pending && !x.reason;
 }

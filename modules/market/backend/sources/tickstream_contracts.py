@@ -44,6 +44,15 @@ def is_open(now):
     return start <= now < end
 
 
+def closed_label(now):
+    day = datetime.fromtimestamp(now // SECOND, ZoneInfo("UTC")).date()
+    for offset in range(8):
+        opening, _ = trading_session(day + timedelta(days=offset))
+        if opening > now:
+            return "CME 休市 · 下次开市 " + iso(opening)[:16].replace("T", " ") + " UTC"
+    return "CME 休市 · 下次开市待核实"
+
+
 def resolve_code(root, raw, now):
     if not isinstance(raw, str) or not raw.startswith(root):
         raise ValueError("missing contract")

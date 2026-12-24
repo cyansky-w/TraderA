@@ -4,6 +4,18 @@ from modules.trading.backend.models import Terms
 from modules.trading.backend.sessions import Sessions
 
 
+def test_closed_reason_uses_verified_market_calendar():
+    import asyncio
+    from unittest.mock import AsyncMock
+    from modules.trading.backend.market_time import closed_reason, nanos
+    ctx = AsyncMock()
+    ctx.call.return_value = {"evidence":"verified","sessions":[{"open":"2026-12-27T23:00:00Z"}]}
+    at = nanos("2026-12-24T18:15:00Z")
+    assert "2026-12-27 23:00 UTC" in asyncio.run(closed_reason(ctx,at))
+    ctx.call.return_value["evidence"] = "unknown"
+    assert "待核实" in asyncio.run(closed_reason(ctx,at))
+
+
 def test_buffered_print_and_reconnect(tmp_path):
     s = Sessions(tmp_path/"db")
     sid = s.open("live_sim").sessionId

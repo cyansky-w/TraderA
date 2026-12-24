@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { canSubmit } from "./api";
+import { canSubmit, captureLag } from "./api";
+
+it("identifies local receive time relative to provider capture, including clock skew", () => {
+  expect(captureLag(0)).toBe("采集至本机 0 ms");
+  expect(captureLag(-1.5)).toBe("采集至本机 -1.5 ms");
+  expect(captureLag(null)).toBe("");
+});
 
 it("rejects stale terms and blocks a second submit", () => {
   const ready = { selected: 7, termsRevision: 7, active: true, pending: false };

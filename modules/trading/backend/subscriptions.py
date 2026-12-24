@@ -16,7 +16,7 @@ from .sessions import Sessions
 from .matching import check
 from .ingress import Ingress
 from .demo import Demo
-from .market_time import iso, nanos, get_terms
+from .market_time import iso, nanos, get_terms, closed_reason
 
 log = logging.getLogger(__name__)
 
@@ -27,6 +27,8 @@ def reason_text(reason):
             "permission_unknown":"实时权限待确认","mapping_uncertain":"合约月份待核实",
             "clock_skew":"请核对系统时间","no_trade":"行情已陈旧","slow_consumer":"行情积压",
             "ticks_lagged":"上游行情缺失","rollover":"旧合约已隔离",
+            "symbol_limit_reached":"已达订阅上限，请减少品种后重连",
+            "unknown_symbol":"该品种不可用，请核对代码",
             "awaiting_trade":"等待本合约新成交"}.get(reason,"")
 
 
@@ -301,13 +303,16 @@ class Service:
                             ingress.connect(row["generation"],row["sequence"])
                         else:
                             ingress.reject(state)
+                        message = reason_text(row.get("reason"))
+                        if live and row.get("reason") == "market_closed":
+                            message = await closed_reason(self.ctx, row["at"])
                         async with self.lock:
                             if key not in self.streams or self.streams[key][2] is not ingress:
                                 return
                             self.current = await self.db(self.sessions.status,self.current.sessionId,key,state,
                                                          row["generation"],row["sequence"],row if live else None)
                             if live:
-                                self.reasons[key] = reason_text(row.get("reason"))
+                                self.reasons[key] = message
                                 if state == "contract_changed":
                                     for workspace,target in list(self.targets.items()):
                                         if target==key:

@@ -1005,6 +1005,10 @@ class Upstream:
         spans = [(int(a), int(b)) for a, b in zip(rows["time"][~provisional], rows["close_time"][~provisional], strict=True)]
         def write():  # the revision lists the instrument's stored series (a directory): in the worker too
             revision = self.market.next_revision(self.instrument["instrumentId"])
+            if self.source_id == "tickstream":
+                source = self.market.registry.entry(self.source_id).source
+                source.write_minutes(self.plan, rows, fetched=[], revision=revision, provisional=True)
+                return
             self.market.store.write(self.plan.key, rows, fetched=spans, none=[], source=self.source_id,
                                     revision=revision)
         await in_worker(write)

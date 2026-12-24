@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from ..common import MarketError
 from ..network import retry_at_of
 from .base import Source, coverage, row
-from .tickstream_contracts import Contracts
+from .tickstream_contracts import Contracts, closed_label
 
 
 class TickStreamSource(Source):
@@ -42,6 +42,8 @@ class TickStreamSource(Source):
         ], concurrency=2, rpm=60)
 
     async def load_secrets(self, source_id):
+        if self.contracts.months:
+            await asyncio.to_thread(self.trim_expired, tuple(self.contracts.months))
         self.origin = "none"
         for name, origin in (("apiKey", "stored"), ("devApiKey", "env")):
             if await super().secret(source_id, name):
@@ -64,7 +66,11 @@ class TickStreamSource(Source):
         labels = {"permission_unknown":"实时权限待确认", "permission_revoked":"无实时权限",
                   "delayed":"延迟行情", "market_closed":"CME 休市", "no_trade":"行情已陈旧",
                   "mapping_uncertain":"合约月份待核实", "awaiting_trade":"等待首笔",
-                  "network_error":"连接中断","clock_skew":"请核对系统时间","rollover":"换月隔离"}
+                  "network_error":"连接中断","clock_skew":"请核对系统时间","rollover":"换月隔离",
+                  "symbol_limit_reached":"已达订阅上限，请减少品种后重连",
+                  "unknown_symbol":"该品种不可用，请核对代码"}
+        if any(f.reason == "market_closed" for f in feeds):
+            labels["market_closed"] = closed_label(self.clock())
         return dict(credentialOrigin=self.origin, symbols=self.verified, history=list(self.history_status.values()),
                     volatile=sys.platform != "win32", connections=int(bool(self.pool and self.pool.ws)),
                     subscriptions=[f"{f.code} · {labels.get(f.reason,f.reason) if f.state != 'connected' or not f.sequence else '实时'}"
@@ -125,7 +131,7 @@ class TickStreamSource(Source):
                 await self.disconnect()
                 await self.load_secrets(self.id)
                 self.verified = roots
-                self.contracts.update(payload, self.clock())
+                await self.apply_catalog(payload)
                 self.market.registry.set_rejected(self.id, None)
                 await self.market.admin.write({"operation": {"op": "enable", "source": self.id}})
             return {"changed": action == "save", "symbols": roots}
@@ -138,6 +144,65 @@ class TickStreamSource(Source):
             raise MarketError("source_unavailable", "Tick-Stream API Key required")
         return key
 
+    def trim_expired(self, codes):
+        from .. import bars
+        store = self.market.store
+        for code in codes:
+            month = self.contracts.months[code]
+            if self.contracts.current.get(month["root"]) == code:
+                continue
+            cutoff = month["end"] // 60_000_000_000 * 60_000_000_000
+            for key in store.keys(self.contracts.records[code]["instrumentId"]):
+                if key.capability != "ohlcv":
+                    continue
+                with store.lock(key):
+                    ptr = store.pointer(key)
+                    if not ptr or ptr["source"] != self.id:
+                        continue
+                    if (ptr["last"] is None or ptr["last"] < cutoff) and all(
+                            b <= cutoff for a,b,state in ptr["spans"]):
+                        continue
+                    rows = store.read(key)
+                    kept = bars.take(rows, rows["close_time"] <= cutoff)
+                    spans = [[a,min(b,cutoff),state] for a,b,state in ptr["spans"] if a < cutoff]
+                    store.replace(key, kept, spans, self.id)
+
+    def write_minutes(self, plan, rows, *, provisional=False, **kwargs):
+        # A late response or a queued chart flush may straddle a newly learned roll.
+        from .. import bars
+        store = self.market.store
+        symbol = plan.instrument["symbol"]
+        with store.lock(plan.key):
+            month = self.contracts.months.get(symbol)
+            if month:
+                lo, hi = month["start"], month["end"]
+                rows = bars.take(rows, (rows["time"] >= lo) & (rows["close_time"] <= hi))
+                cutoff = hi // 60_000_000_000 * 60_000_000_000
+                kwargs["fetched"] = [(max(a,lo), min(b,cutoff))
+                                     for a,b in kwargs["fetched"] if max(a,lo) < min(b,cutoff)]
+            if provisional and bars.length(rows):
+                # Final REST minutes take precedence over delayed provisional writes.
+                ptr = store.pointer(plan.key) or {}
+                if ptr.get("source") == self.id:
+                    import numpy as np
+                    held = [(a,b) for a,b,state in ptr["spans"] if state=="have"]
+                    if held:
+                        starts, ends = map(np.asarray, zip(*held))
+                        indices = np.searchsorted(starts, rows["time"], side="right")-1
+                        rows = bars.take(rows, (indices < 0) | (rows["time"] >= ends[indices]))
+            store.write(plan.key, rows, source=self.id, **kwargs)
+            return rows
+
+    async def apply_catalog(self, payload):
+        previous = set(self.contracts.current.values())
+        self.contracts.update(payload, self.clock())
+        retired = previous - set(self.contracts.current.values())
+        if self.pool and (self.pool.ws or retired):
+            for feed in tuple(self.pool.feeds.values()):
+                self.pool.check(feed, self.clock())
+        if retired:
+            await asyncio.to_thread(self.trim_expired, retired)
+
     async def refresh(self, force=False):
         async with self.refresh_lock:
             await self.active_key()
@@ -148,7 +213,7 @@ class TickStreamSource(Source):
             if epoch != self.epoch:
                 raise MarketError("source_unavailable", "Tick-Stream session changed")
             previous = dict(self.contracts.current)
-            self.contracts.update(payload, self.clock())
+            await self.apply_catalog(payload)
             if self.contracts.current != previous:
                 from ..routing import in_worker
                 rows = [{"type":"contract","instrument":record} for record in self.contracts.records.values()]

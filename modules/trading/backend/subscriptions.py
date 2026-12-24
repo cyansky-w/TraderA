@@ -6,6 +6,8 @@ from functools import partial
 import json
 import logging
 import sqlite3
+import time
+from decimal import Decimal
 from uuid import uuid4
 
 from talyx_sdk import ContractError
@@ -13,9 +15,19 @@ from .ledger import encode
 from .sessions import Sessions
 from .matching import check
 from .ingress import Ingress
-from .demo import Demo, iso, nanos, get_terms
+from .demo import Demo
+from .market_time import iso, nanos, get_terms
 
 log = logging.getLogger(__name__)
+
+
+def reason_text(reason):
+    return {"market_closed":"CME 休市","manual_disconnect":"行情已手动断开",
+            "network_error":"连接中断","permission_revoked":"无实时权限","delayed":"延迟行情",
+            "permission_unknown":"实时权限待确认","mapping_uncertain":"合约月份待核实",
+            "clock_skew":"请核对系统时间","no_trade":"行情已陈旧","slow_consumer":"行情积压",
+            "ticks_lagged":"上游行情缺失","rollover":"旧合约已隔离",
+            "awaiting_trade":"等待本合约新成交"}.get(reason,"")
 
 
 def summary(a):
@@ -29,7 +41,7 @@ def summary(a):
 def describe(a, fills):
     books = []
     for key,b in a.books.items():
-        orders = [dict(asdict(o), received=str(o.received)) for o in b.orders]
+        orders = [o.public() for o in b.orders]
         books.append(dict(asdict(b), positionId=key, unrealizedPnl=b.unrealizedPnl,
                           received=str(b.received), orders=orders))
     fills = [dict(f, time=str(f["time"])) for f in fills]
@@ -60,6 +72,9 @@ class Service:
         self.awaiting = {}
         self.calendar = {}
         self.tasks = set()
+        self.clock = time.time_ns
+        self.reasons = {}
+        self.retrying = {}
 
     def spawn(self, coro):
         task = asyncio.create_task(coro)
@@ -71,7 +86,7 @@ class Service:
         return await asyncio.get_running_loop().run_in_executor(self.worker,partial(fn,*args,**kwargs))
 
     async def start(self):
-        self.live = await self.db(self.sessions.open,"live_sim")
+        self.live = await self.db(self.sessions.open,"live_sim",clock=self.clock())
         self.current = self.live
         if self.demo.cases and await self.ctx.call("market.fixture_trades_ready", {}):
             latest = await self.db(self.latest_demo)
@@ -157,7 +172,8 @@ class Service:
                     view = describe(a,await self.db(self.store.fills,a.sessionId))
                     view.update(selection=self.selected.get(ws),target=self.targets.get(ws),
                                 termsRevision=self.selected.get(ws,{}).get("revision") if ws in self.targets else None,
-                                reason=self.fault or self.errors.get(ws,""),windows=len(self.windows()),
+                                reason=self.fault or self.errors.get(ws,"") or self.reasons.get(self.targets.get(ws),""),
+                                windows=len(self.windows()),
                                 panels=sum(v[2] for v in self.refs.values()), upstream=len(self.streams))
                     if active and a.scenario:
                         view["demo"] = dict(scenario=a.scenario,cases=list(self.demo.cases),cursor=a.cursor,
@@ -189,11 +205,12 @@ class Service:
     async def resolve(self,ws,value):
         sid = self.current.sessionId
         try:
-            check(self.current.mode=="demo","暂无实时逐笔数据源")
+            live = self.current.mode == "live_sim"
+            check(live or self.current.mode=="demo","当前账户不接收实时行情")
             check(value.get("instrumentId"),"请选择期货图表")
             await self.ctx.call("market.instruments.get",{"symbols":[value["instrumentId"]]},workspace=ws)
-            terms = await get_terms(self.ctx,value["instrumentId"],self.current.clock,ws)
-            check(terms.sourceId == "futures_fixture" and self.current.mode=="demo","无适用的行情源")
+            terms = await get_terms(self.ctx,value["instrumentId"],self.clock() if live else self.current.clock,ws)
+            check(terms.sourceId == ("tickstream" if live else "futures_fixture"),"无适用的行情源")
             async with self.lock:
                 if self.selected.get(ws)!=value or sid!=self.current.sessionId or ws not in self.windows():
                     return
@@ -206,6 +223,19 @@ class Service:
             if self.selected.get(ws)==value and sid==self.current.sessionId:
                 self.errors[ws] = str(err)
                 self.notify()
+                if self.current.mode=="live_sim" and ws in self.windows() and ws not in self.retrying:
+                    self.retrying[ws] = self.spawn(self.retry_resolution(ws,sid))
+
+    async def retry_resolution(self,ws,sid):
+        delay = 2
+        try:
+            while ws in self.windows() and ws not in self.targets and sid == self.current.sessionId:
+                await asyncio.sleep(delay)
+                if ws in self.selected and ws in self.windows() and ws not in self.targets:
+                    await self.resolve(ws,self.selected[ws])
+                delay = min(delay*2,30)
+        finally:
+            self.retrying.pop(ws,None)
 
     def stop_stream(self,key):
         reader,writer,_,_ = self.streams.pop(key)
@@ -215,6 +245,8 @@ class Service:
     async def reconcile(self):
         windows = self.windows()
         for ws in set(self.charts)-windows:
+            if ws in self.retrying:
+                self.retrying[ws].cancel()
             self.charts.pop(ws).cancel()
             self.selected.pop(ws,None)
             self.targets.pop(ws,None)
@@ -235,7 +267,7 @@ class Service:
             self.stop_stream(key)
         for key in needed-set(self.streams):
             self.current = await self.db(self.sessions.status,a.sessionId,key,"waiting")
-            ingress = Ingress()
+            ingress = Ingress(max_age_ns=2_000_000_000) if a.mode=="live_sim" else Ingress()
             wake = asyncio.Event()
             self.streams[key] = (self.spawn(self.read(key,ingress,wake)),
                                  self.spawn(self.consume(key,ingress,wake)),ingress,wake)
@@ -246,6 +278,13 @@ class Service:
             feed = await self.ctx.subscribe("market.live_trades",{"instrumentId":key})
             try:
                 async for row in feed:
+                    live = self.current.mode == "live_sim"
+                    if key not in self.streams or self.streams[key][2] is not ingress:
+                        return
+                    if live and (row["contractInstrumentId"] != key or
+                                 row["contractId"] != self.current.books[key].terms.contractId or
+                                 row["generation"] < ingress.generation):
+                        continue
                     if row["type"]=="status":
                         state = row["state"]
                         if state=="connected":
@@ -256,12 +295,19 @@ class Service:
                             if key not in self.streams or self.streams[key][2] is not ingress:
                                 return
                             self.current = await self.db(self.sessions.status,self.current.sessionId,key,state,
-                                                         row["generation"],row["sequence"])
+                                                         row["generation"],row["sequence"],row if live else None)
+                            if live:
+                                self.reasons[key] = reason_text(row.get("reason"))
+                                if state == "contract_changed":
+                                    for workspace,target in list(self.targets.items()):
+                                        if target==key:
+                                            self.targets.pop(workspace)
+                                            self.spawn(self.resolve(workspace,self.selected[workspace]))
                             self.confirm(key,row["generation"],row["sequence"],state)
                             self.notify()
-                    elif row["sourceKind"]=="fixture" and self.current.mode=="demo":
+                    elif (row["sourceKind"]=="fixture" and self.current.mode=="demo") or (live and row["sourceKind"]=="live"):
                         if ingress.offer(row["generation"], row["sequence"],int(row["receivedAt"]),
-                                         max(int(self.current.clock),int(row["receivedAt"])),row):
+                                         self.clock() if live else max(int(self.current.clock),int(row["receivedAt"])),row):
                             wake.set()
                         elif ingress.status in ("gap","overflow","stale"):
                             wake.set()
@@ -292,16 +338,31 @@ class Service:
 
     async def consume(self,key,ingress,wake):
         while True:
-            await wake.wait()
+            live = self.current.mode=="live_sim"
+            try:
+                await asyncio.wait_for(wake.wait(),1 if live else None)
+            except TimeoutError:
+                if ingress.status=="active" and self.clock()-self.current.books[key].received > 10_000_000_000:
+                    ingress.reject("stale")
+                else:
+                    continue
             wake.clear()
             async with self.lock:
                 while ingress.depth:
-                    row = ingress.take(int(self.current.clock))
+                    row = ingress.take(self.clock() if live else int(self.current.clock))
                     if not row:
                         break
                     try:
                         day = await self.day_for(row["exchangeTime"])
+                        if live and (self.fault or key not in self.streams or self.streams[key][2] is not ingress
+                                     or ingress.status!="active" or ingress.generation!=row["generation"]):
+                            continue
+                        if live and not 0 <= self.clock()-int(row["receivedAt"]) <= 2_000_000_000:
+                            ingress.reject("stale")
+                            break
                         self.current = await self.db(self.sessions.tick,self.current.sessionId,row,day)
+                        if live:
+                            self.reasons.pop(key,None)
                         if self.current.paused:
                             self.current = await self.db(self.store.save,replace(self.current,paused=False))
                         self.confirm(key,row["generation"],row["sequence"],"trade")
@@ -341,11 +402,28 @@ class Service:
                 check(current==self.selected.get(ws) and all(current.get(k)==data.get(k)
                     for k in ("panelId","mountId","chartId","instrumentId")) and current["revision"]==data.get("selectionRevision")
                     and key==self.targets.get(ws),"图表选择已变化，请重新确认")
-                terms = await get_terms(self.ctx,current["instrumentId"],a.clock,ws)
+                now = self.clock() if a.mode=="live_sim" else a.clock
+                terms = await get_terms(self.ctx,current["instrumentId"],now,ws)
                 check(terms==a.books[key].terms and not self.fault,"条款或行情已变化")
-                await self.day_for(a.clock)
+                await self.day_for(now)
                 check(current==self.selected.get(ws) and self.streams[key][2].status=="active","行情或选图已变化")
-            result = await self.db(self.sessions.command,sid,rid,method,data)
+            boundary = {}
+            if a.mode=="live_sim":
+                b = a.books[key]
+                ingress = self.streams[key][2] if key in self.streams else None
+                now = self.clock()
+                risk = method=="submit" and not data.get("reduceOnly")
+                if method=="amend":
+                    order = next((o for o in b.orders if o.orderId==data["orderId"]),None)
+                    risk = order and (int(data["remainingQty"])>order.remainingQty or
+                            (data.get("limitPrice") is not None and order.limitPrice!=Decimal(data["limitPrice"])))
+                if risk:
+                    check(not self.fault and ingress and ingress.status=="active" and b.status=="active"
+                          and ingress.generation==b.generation and 0 <= now-b.received < 10_000_000_000
+                          and (not ingress.depth or now-ingress.queue[0][0] <= 2_000_000_000),"等待有效行情")
+                boundary = dict(at=now,watermark=(ingress.generation,ingress.sequence)
+                                if ingress and ingress.generation else (b.generation,b.sequence))
+            result = await self.db(self.sessions.command,sid,rid,method,data,**boundary)
             if not replay:
                 self.current = await self.db(self.store.load,sid)
                 await self.reconcile()

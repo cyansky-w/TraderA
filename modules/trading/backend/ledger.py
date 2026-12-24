@@ -101,7 +101,7 @@ class LedgerStore:
             raise ValueError("账本版本已更新")
         rev = a.revision + 1
         a = replace(a, revision=rev)
-        data = ACCOUNT.dump_json(a)
+        data = ACCOUNT.dump_json(a, exclude={"books":{"__all__":{"lastTrade"}}} if a.mode=="live_sim" else None)
         sql("INSERT OR REPLACE INTO accounts VALUES (?,?,?)", (sid,rev,data))
         if a.mode != "live_sim":
             sql("INSERT INTO events VALUES (?,?,?,?)", (sid,rev,int(a.clock),data))
@@ -148,9 +148,12 @@ class LedgerStore:
         orders = dict(self.db.execute("SELECT id,data FROM orders WHERE sid=?", (sid,)))
         for b in a.books.values():
             for o in b.orders:
+                saved = json.loads(orders.pop(o.orderId, "{}"))
+                saved.setdefault("acceptedGeneration", None)
+                saved.setdefault("acceptedSequence", None)
                 if (quantities.pop(o.orderId,0) != o.filledQty or
                         o.qty != o.filledQty + o.remainingQty + o.cancelledQty or
-                        orders.pop(o.orderId,None) != encode(asdict(o))):
+                        encode(saved) != encode(asdict(o))):
                     raise ValueError("委托余量或成交不一致")
             qty, avg, fees = 0, D(0), D(0)
             for f in fills:

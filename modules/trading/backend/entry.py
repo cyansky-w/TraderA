@@ -9,7 +9,7 @@ from talyx_sdk.declare import Module, Model
 from talyx_sdk.process import Context, Call
 
 from .subscriptions import Service, describe, summary
-from .demo import get_terms
+from .market_time import get_terms
 from .matching import check
 from .routes import router
 
@@ -138,7 +138,7 @@ async def perform(name, body, call):
             if body.mode=="replay":
                 a = await db(s.open,body.mode,body.sessionId,body.clock,ws)
             else:
-                a = service.live if body.mode=="live_sim" else service.current
+                a = await db(s.store.load,service.live.sessionId) if body.mode=="live_sim" else service.current
                 check(a.mode==body.mode and body.sessionId in (None,a.sessionId),"演示账户不可用")
                 if a.sessionId==service.current.sessionId:
                     service.binding[ws]=a.sessionId

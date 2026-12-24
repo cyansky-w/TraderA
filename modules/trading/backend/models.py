@@ -33,6 +33,16 @@ class Order:
     status: str = "pending"
     version: int = 1
     cancelledQty: int = 0
+    acceptedGeneration: int | None = None
+    acceptedSequence: int | None = None
+
+    def public(self):
+        from dataclasses import asdict
+        data = asdict(self)
+        data.pop("acceptedGeneration")
+        data.pop("acceptedSequence")
+        data["received"] = str(self.received)
+        return data
 
 
 @dataclass(frozen=True)
@@ -64,6 +74,7 @@ class State:
     received: int = 0
     version: int = 0
     lastTrade: dict | None = None
+    review: dict | None = None
 
     @property
     def unrealizedPnl(self):

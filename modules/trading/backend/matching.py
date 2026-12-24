@@ -24,6 +24,12 @@ def _opposite(s, side):
     return s.netQty > 0 if side == "sell" else s.netQty < 0
 
 
+def follows_order(tick, order):
+    gen = order.acceptedGeneration
+    return tick.received > order.received and (gen is None or tick.generation > gen or (
+        tick.generation == gen and tick.sequence > (order.acceptedSequence or 0)))
+
+
 def _fill(s, order, qty, price, at, source):
     delta = qty if order.side == "buy" else -qty
     new_qty = s.netQty + delta
@@ -48,7 +54,7 @@ def _cancel(o):
 
 class MatchingEngine:
     def submit_order(self, s, side, qty, kind, limitPrice=None, reduceOnly=False, received=None,
-                     instrumentId="", orderId=None):
+                     instrumentId="", orderId=None, watermark=None):
         _quantity(qty)
         check(side in ("buy", "sell") and kind in ("market", "limit"), "委托类型错误")
         if kind == "limit":
@@ -61,7 +67,9 @@ class MatchingEngine:
         else:
             check(s.status == "active", "等待有效行情，暂停开仓")
         order = Order(orderId or uuid4().hex, side, qty, kind, limitPrice, qty, reduceOnly,
-                      s.received if received is None else received, instrumentId)
+                      s.received if received is None else received, instrumentId,
+                      acceptedGeneration=watermark[0] if watermark else None,
+                      acceptedSequence=watermark[1] if watermark else None)
         return ChangeSet(replace(s, orders=(*s.orders, order)))
 
     def _find(self, s, orderId, expectedVersion):
@@ -74,7 +82,7 @@ class MatchingEngine:
         o = self._find(s, orderId, expectedVersion)
         return ChangeSet(replace(s, orders=tuple(_cancel(x) if x == o else x for x in s.orders)))
 
-    def amend_order(self, s, orderId, remainingQty, limitPrice=None, expectedVersion=None, received=None):
+    def amend_order(self, s, orderId, remainingQty, limitPrice=None, expectedVersion=None, received=None, watermark=None):
         o = self._find(s, orderId, expectedVersion)
         _quantity(remainingQty)
         check(o.kind == "limit", "只能修改限价委托")
@@ -83,6 +91,8 @@ class MatchingEngine:
         requeue = remainingQty > o.remainingQty or price != o.limitPrice
         check(not requeue or s.status == "active", "当前仅可减量或撤单")
         new = replace(o, remainingQty=remainingQty, qty=o.filledQty + remainingQty, limitPrice=price,
+                      acceptedGeneration=watermark[0] if requeue and watermark else o.acceptedGeneration,
+                      acceptedSequence=watermark[1] if requeue and watermark else o.acceptedSequence,
                       received=(s.received if received is None else received) if requeue else o.received,
                       version=o.version + 1)
         orders = (tuple(x for x in s.orders if x != o) + (new,) if requeue else
@@ -108,7 +118,7 @@ class MatchingEngine:
                     lastTrade=dict(tradeId=tick.tradeId, size=str(tick.size), side=tick.side))
         left, orders, fills = tick.size, [], []
         for o in s.orders:
-            if not o.remainingQty or tick.received <= o.received:
+            if not o.remainingQty or not follows_order(tick, o):
                 orders.append(o)
                 continue
             if o.reduceOnly and not _opposite(s, o.side):

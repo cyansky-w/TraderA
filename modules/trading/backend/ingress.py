@@ -32,7 +32,7 @@ class Ingress:
         if sequence != self.sequence + 1:
             return self.reject("gap")
         self.delay = now_ns - received_ns
-        if self.delay > self.max_age_ns:
+        if self.delay < 0 or self.delay > self.max_age_ns:
             return self.reject("stale")
         if self.depth >= self.capacity:
             return self.reject("overflow")

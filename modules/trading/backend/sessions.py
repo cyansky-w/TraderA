@@ -45,9 +45,15 @@ class Sessions:
             return a
         return self.store.save(replace(a, books={**a.books,key:State(terms)}))
 
-    def status(self, sid, key, status, gen=None, seq=None):
+    def status(self, sid, key, status, gen=None, seq=None, review=None):
         a = self.store.load(sid)
         b = self.engine.apply_status(a.books[key], status, gen, seq).state
+        if status == "contract_changed" and review is not None and b.status == "isolated":
+            lo, hi = int(review.get("reviewFrom") or 0), int(review.get("reviewUntil") or 2**63)
+            ids = [f["fillId"] for f in self.store.fills(sid)
+                   if f["contractId"] == b.terms.contractId and lo <= int(f["time"]) < hi]
+            b = replace(b, review=dict(start=str(lo), end=str(hi), fills=ids, qty=b.netQty,
+                        mark=str(b.mark), realized=str(b.realizedPnl), unrealized=str(b.unrealizedPnl)))
         return self.store.save(replace(a,books={**a.books,key:b}))
 
     def tick(self, sid, row, day="", cursor=None):
@@ -71,7 +77,7 @@ class Sessions:
             return self.status(sid,key,"gap")
         return self.store.apply_tick_atomic(sid,tick,change,account=a)
 
-    def command(self, sid, rid, method, data, at=None):
+    def command(self, sid, rid, method, data, at=None, watermark=None):
         payload = dict(method=method,data=data)
         cached = self.store.receipt(sid,rid,payload)
         if cached is not None:
@@ -91,10 +97,11 @@ class Sessions:
             if data.get("reduceOnly"):
                 check(data.get("positionId") == key and data.get("expectedVersion") == b.version, "仓位已变化")
             change = self.engine.submit_order(b,data["side"],int(data["qty"]),data["kind"],price,
-                                              data.get("reduceOnly",False),when,data.get("instrumentId",""))
+                                              data.get("reduceOnly",False),when,data.get("instrumentId",""),
+                                              watermark=watermark)
         elif method == "amend":
             change = self.engine.amend_order(b,data["orderId"],int(data["remainingQty"]),price,
-                                             data["expectedVersion"],when)
+                                             data["expectedVersion"],when,watermark)
         elif method == "cancel":
             change = self.engine.cancel_order(b,data["orderId"],data["expectedVersion"])
         elif method == "settle":
@@ -104,7 +111,7 @@ class Sessions:
             raise ValueError("未知操作")
         orders = change.state.orders
         o = next((o for o in orders if o.orderId == data.get("orderId")), orders[-1])
-        result = json.loads(encode(dict(asdict(o), received=str(o.received))))
+        result = json.loads(encode(o.public()))
         if method == "settle":
             fill = change.fills[0]
             result["fill"] = json.loads(encode(dict(asdict(fill),time=str(fill.time))))

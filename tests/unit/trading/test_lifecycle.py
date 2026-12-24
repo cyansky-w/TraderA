@@ -92,3 +92,29 @@ def test_late_cleanup_does_not_remove_replacement(tmp_path):
         s.sessions.close()
         s.worker.shutdown()
     asyncio.run(run())
+
+
+def test_stale_selection_rejected_before_stream_catches_up(tmp_path):
+    import pytest
+    from modules.trading.backend.models import Terms
+    from decimal import Decimal as D
+    async def run():
+        async def call(name, *args, **kwargs):
+            assert name=="chart.selection_current"
+            return {"revision": 2,"instrumentId":"NQ"}
+        s=Service(SimpleNamespace(call=call),tmp_path)
+        sid=s.sessions.open("demo",clock="10").sessionId
+        s.current=s.sessions.ensure(sid,Terms("MNQ",D(".25"),D(2),D(".6"),"m"))
+        s.selected["A"]={"revision":1,"instrumentId":"MNQ"}
+        s.targets["A"]="m"
+        s.binding["A"]=sid
+        s.refs[("A","panel","mount")]=("token",asyncio.Queue(1),True)
+        s.streams["m"]=(None,None,SimpleNamespace(status="active"),None)
+        before=s.store.load(sid)
+        with pytest.raises(ValueError,match="图表选择"):
+            await s.command("A","submit",dict(sessionId=sid,requestId="1",instrumentId="MNQ",
+                selectionRevision=1,contractInstrumentId="m",side="buy",qty="1",kind="market"))
+        assert before==s.store.load(sid)
+        s.sessions.close()
+        s.worker.shutdown()
+    asyncio.run(run())

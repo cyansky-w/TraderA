@@ -160,3 +160,14 @@ it("builds the day desk with one launcher, hides it when Chart is missing", () =
   kernel.definitions.delete("chart");
   expect(presetCatalog(kernel).issues.join(" ")).toContain("日内交易");
 });
+
+it.each(["disabled","failed","starting"])("hides day trading for a %s chart", state=>{
+  const kernel=makeKernel();
+  kernel.definitions.set("trading",{enabled:true,state:"ready",manifest:tradingManifest});
+  kernel.modules.set("trading",{ready:true});
+  kernel.definitions.get("chart").enabled=state!=="disabled";
+  kernel.definitions.get("chart").state=state;
+  kernel.modules.get("chart").ready=false;
+  expect(availablePresets(kernel).some(p=>p.key==="trading.day-trading")).toBe(false);
+  expect(presetCatalog(kernel).issues.join(" ")).toContain("chart");
+});

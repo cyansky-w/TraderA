@@ -4,7 +4,8 @@
   "name": "Trading",
   "version": "0.1.0",
   "entries": {
-    "backend": "backend.entry"
+    "backend": "backend.entry",
+    "frontend": "frontend/module.tsx"
   },
   "requires": {
     "market": {},

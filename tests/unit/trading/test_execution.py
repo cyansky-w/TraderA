@@ -50,3 +50,48 @@ def test_reverse_and_emergency():
     s = engine.apply_status(s, "connected").state
     s = engine.process_tick(s, Tick.at(s,3,"100",2,"sell")).state
     assert s.netQty == 0 and not any(o.remainingQty for o in s.orders)
+
+@pytest.mark.parametrize("side,aggressor,mark", [("buy","sell","99.75"),("sell","buy","100.25")])
+def test_fifo_across_aliases_and_changes(side,aggressor,mark):
+    s = State.ready(terms)
+    for name in ("MNQ","MNQH2026"):
+        s = engine.submit_order(s,side,3,"limit",D(100),instrumentId=name).state
+    a,b = s.orders
+    s = engine.amend_order(s,a.orderId,2).state
+    assert s.orders[0].orderId==a.orderId
+    s = engine.amend_order(s,a.orderId,4,received=1).state
+    assert s.orders[0]==b
+    for i,px,direction in [(1,"100",aggressor),(2,mark,side),(3,mark,"unknown")]:
+        result = engine.process_tick(s,Tick.at(s,i,px,4,direction))
+        assert not result.fills
+        s = result.state
+    result = engine.process_tick(s,Tick.at(s,4,mark,4,aggressor))
+    assert [(f.price,f.qty) for f in result.fills]==[(D(100),3),(D(100),1)]
+    assert abs(result.state.netQty)==4
+    with pytest.raises(ValueError):
+        engine.cancel_order(result.state,a.orderId,1)
+
+
+@pytest.mark.parametrize("health",["disconnected","stale","overflow","gap"])
+def test_degraded_reductions_and_cancel(health):
+    s = engine.submit_order(State.ready(terms),"buy",3,"limit",D(100)).state
+    s = engine.apply_status(s,health).state
+    order=s.orders[0].orderId
+    for qty,price in [(4,100),(2,101)]:
+        with pytest.raises(ValueError):
+            engine.amend_order(s,order,qty,D(price))
+    s = engine.amend_order(s,order,2).state
+    assert engine.cancel_order(s,order).state.orders[0].cancelledQty==2
+
+
+def test_isolated_settlement_no_slippage():
+    s = engine.submit_order(State.ready(terms),"buy",2,"market").state
+    s = engine.process_tick(s,Tick.at(s,1,"101",2,"sell")).state
+    s = engine.submit_order(s,"buy",1,"limit",D(99)).state
+    s = engine.apply_status(s,"contract_changed").state
+    assert engine.process_tick(s,Tick.at(s,2,"98",3,"sell")).state==s
+    with pytest.raises(ValueError):
+        engine.settle_isolated_position(s,D("100.01"),2,3)
+    result = engine.settle_isolated_position(s,D(100),2,3)
+    assert result.fills[0].source=="settlement" and result.fills[0].price==100
+    assert result.state.balance==D("-7.40") and not any(o.remainingQty for o in result.state.orders)

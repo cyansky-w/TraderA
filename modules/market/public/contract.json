@@ -271,6 +271,23 @@
     "$ref": "#/$defs/LiveTradeStatusMessage"
    }
   },
+  "fixture_trades_ready": {
+   "description": "Check that the offline incremental source and explicit control marker are installed.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "type": "object",
+    "additionalProperties": true
+   },
+   "output": {
+    "type": "boolean"
+   }
+  },
   "instruments.get": {
    "description": "Instrument records for up to 500 symbols or instrumentIds, one item each in input order: found, redirect\n(the ID was merged into another; previousId is the one given), ambiguous (with candidates; qualify the code,\ne.g. US:DASH) or not_found. at reads a code as it was on that date. include [\"codes\"] adds the code history.\nrecords is for modules moving saved instrument records between data directories.",
    "effects": [

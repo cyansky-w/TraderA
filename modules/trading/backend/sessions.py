@@ -82,6 +82,10 @@ class Sessions:
         when = int(at if at is not None else a.clock)
         price = D(data["limitPrice"]) if data.get("limitPrice") is not None else None
         if method == "submit":
+            if data.get("positionId") and not data.get("reduceOnly"):
+                check(data["positionId"] == key and data.get("expectedVersion") == b.version
+                      and int(data["qty"]) == abs(b.netQty)*2 and
+                      (data["side"] == "sell") == (b.netQty > 0), "反手仓位已变化")
             check(not a.paused or data.get("reduceOnly"), "账户暂停")
             if data.get("reduceOnly"):
                 check(data.get("positionId") == key and data.get("expectedVersion") == b.version, "仓位已变化")
@@ -99,10 +103,20 @@ class Sessions:
             raise ValueError("未知操作")
         orders = change.state.orders
         o = next((o for o in orders if o.orderId == data.get("orderId")), orders[-1])
-        result = json.loads(encode(asdict(o)))
+        result = json.loads(encode(dict(asdict(o), received=str(o.received))))
+        if method == "settle":
+            fill = change.fills[0]
+            result["fill"] = json.loads(encode(dict(asdict(fill),time=str(fill.time))))
         updated = replace(a,books={**a.books,key:change.state})
         self.store.apply_command_atomic(sid,rid,payload,(updated,change.fills,result))
         return result
+
+    def retry_submit(self, sid):
+        row = self.store.db.execute(
+            "SELECT id,payload FROM requests WHERE sid=? AND json_extract(payload,'$.method')='submit' "
+            "AND id NOT LIKE 'seed%' ORDER BY rev DESC LIMIT 1", (sid,)).fetchone()
+        check(row, "本账户没有可重试的请求")
+        return self.command(sid, row[0], "submit", json.loads(row[1])["data"])
 
     def feed_tick(self, sid, tick):
         a = self.store.load(sid)

@@ -2,12 +2,10 @@
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace, asdict
-from decimal import Decimal
 from functools import partial
 import json
 import logging
 import sqlite3
-import time
 from uuid import uuid4
 
 from talyx_sdk import ContractError
@@ -31,7 +29,10 @@ def summary(a):
 def describe(a, fills):
     books = []
     for key,b in a.books.items():
-        books.append(dict(asdict(b), positionId=key, unrealizedPnl=b.unrealizedPnl))
+        orders = [dict(asdict(o), received=str(o.received)) for o in b.orders]
+        books.append(dict(asdict(b), positionId=key, unrealizedPnl=b.unrealizedPnl,
+                          received=str(b.received), orders=orders))
+    fills = [dict(f, time=str(f["time"])) for f in fills]
     return json.loads(encode(dict(summary(a),books=books,fills=fills)))
 
 
@@ -54,7 +55,7 @@ class Service:
         self.alert = None
         self.binding = {}
         self.fault = ""
-        self.last = {}
+        self.acknowledged = {}
         self.current = None
         self.awaiting = {}
         self.calendar = {}
@@ -72,7 +73,7 @@ class Service:
     async def start(self):
         self.live = await self.db(self.sessions.open,"live_sim")
         self.current = self.live
-        if self.demo.cases:
+        if self.demo.cases and await self.ctx.call("market.fixture_trades_ready", {}):
             latest = await self.db(self.latest_demo)
             if latest:
                 self.current = await self.db(self.store.save,replace(latest,paused=True))
@@ -94,6 +95,7 @@ class Service:
             self.stop_stream(key)
         self.current = await self.db(self.demo.begin,self.sessions,name,terms,uuid4().hex)
         self.targets.clear()
+        self.acknowledged.clear()
         self.fault = ""
         for ws in self.windows():
             self.binding[ws] = self.current.sessionId
@@ -154,6 +156,7 @@ class Service:
                     a = self.current if active else await self.db(self.store.load,params.sessionId)
                     view = describe(a,await self.db(self.store.fills,a.sessionId))
                     view.update(selection=self.selected.get(ws),target=self.targets.get(ws),
+                                termsRevision=self.selected.get(ws,{}).get("revision") if ws in self.targets else None,
                                 reason=self.fault or self.errors.get(ws,""),windows=len(self.windows()),
                                 panels=sum(v[2] for v in self.refs.values()), upstream=len(self.streams))
                     if active and a.scenario:
@@ -186,7 +189,9 @@ class Service:
     async def resolve(self,ws,value):
         sid = self.current.sessionId
         try:
+            check(self.current.mode=="demo","暂无实时逐笔数据源")
             check(value.get("instrumentId"),"请选择期货图表")
+            await self.ctx.call("market.instruments.get",{"symbols":[value["instrumentId"]]},workspace=ws)
             terms = await get_terms(self.ctx,value["instrumentId"],self.current.clock,ws)
             check(terms.sourceId == "futures_fixture" and self.current.mode=="demo","无适用的行情源")
             async with self.lock:
@@ -260,11 +265,24 @@ class Service:
                             wake.set()
                         elif ingress.status in ("gap","overflow","stale"):
                             wake.set()
+                            self.spawn(self.reconnect(key,ingress))
             finally:
                 await feed.close()
         except ContractError as err:
-            self.fault = str(err)
-            self.notify()
+            log.warning("Market subscription ended: %s",err)
+        async with self.lock:
+            if key in self.streams and self.streams[key][2] is ingress:
+                ingress.reject("disconnected")
+                self.current = await self.db(self.sessions.status,self.current.sessionId,key,"disconnected")
+                self.notify()
+                self.spawn(self.reconnect(key,ingress))
+
+    async def reconnect(self,key,ingress):
+        await asyncio.sleep(.5)
+        async with self.lock:
+            if key in self.streams and self.streams[key][2] is ingress:
+                self.stop_stream(key)
+                await self.reconcile()
 
     def confirm(self,key,gen,seq,state):
         waiter = self.awaiting.get(key)
@@ -318,6 +336,7 @@ class Service:
             key = data["contractInstrumentId"]
             check(key in a.books, "合约不存在")
             if method=="submit" and not data.get("reduceOnly") and not replay:
+                check(key in self.streams and self.streams[key][2].status=="active","等待有效行情")
                 current = await self.ctx.call("chart.selection_current",{},workspace=ws)
                 check(current==self.selected.get(ws) and all(current.get(k)==data.get(k)
                     for k in ("panelId","mountId","chartId","instrumentId")) and current["revision"]==data.get("selectionRevision")
@@ -325,10 +344,10 @@ class Service:
                 terms = await get_terms(self.ctx,current["instrumentId"],a.clock,ws)
                 check(terms==a.books[key].terms and not self.fault,"条款或行情已变化")
                 await self.day_for(a.clock)
+                check(current==self.selected.get(ws) and self.streams[key][2].status=="active","行情或选图已变化")
             result = await self.db(self.sessions.command,sid,rid,method,data)
             if not replay:
                 self.current = await self.db(self.store.load,sid)
-                self.last[ws] = (sid,rid,method,data)
                 await self.reconcile()
             return result
 
@@ -338,25 +357,33 @@ class Service:
             check(a.mode=="demo" and ws in self.windows() and a.sessionId==self.binding.get(ws)==body.sessionId,
                   "仅供当前演示账户使用")
             if body.command=="status":
-                return dict(cursor=a.cursor,upstream=len(self.streams),panels=len(self.refs),
-                            watermarks={k:b.sequence for k,b in a.books.items()})
+                return self.status()
             if body.command=="reset":
                 async with self.lock:
                     await self.reset(body.scenario)
                 return dict(sessionId=self.current.sessionId)
             if body.command=="retry":
-                check(ws in self.last and self.last[ws][0]==a.sessionId,"本窗口没有可重试的请求")
-                sid,rid,method,data=self.last[ws]
-                return await self.command(ws,method,dict(data,sessionId=sid,requestId=rid))
+                return await self.db(self.sessions.retry_submit,a.sessionId)
+            if body.stepId in self.acknowledged:
+                return self.acknowledged[body.stepId]
             check(body.stepId==f"{a.sessionId}:{a.cursor}","步骤已更新")
             step = self.demo.step(a)
             if step.get("wait"):
-                check(any(o.received>=int(a.clock) for b in a.books.values() for o in b.orders)
-                      or "撤" in step["wait"],"请先完成提示操作")
+                orders = [o for b in a.books.values() for o in b.orders]
+                new = [o for o in orders if o.received>=int(a.clock)]
+                hint = step["wait"]
+                if "撤" in hint:
+                    ok = any(o.cancelledQty and o.filledQty for o in orders)
+                elif "平仓" in hint:
+                    ok = any(o.reduceOnly and o.qty == 1 for o in new)
+                elif "限价" in hint:
+                    qty, count = (2,2) if "先后" in hint else (3,1)
+                    ok = sum(o.side=="buy" and o.remainingQty==qty and o.limitPrice==21000 for o in new)>=count
+                else:
+                    ok = any(o.kind=="market" and o.side=="buy" and o.remainingQty==1 for o in new)
+                check(ok,"请先完成提示操作")
             elif step.get("retry"):
-                check(ws in self.last,"请先下单")
-                sid,rid,method,data = self.last[ws]
-                await self.command(ws,method,dict(data,sessionId=sid,requestId=rid))
+                await self.db(self.sessions.retry_submit,a.sessionId)
             elif step:
                 await self.advance(a,step,body.stepId)
             else:
@@ -364,7 +391,16 @@ class Service:
             async with self.lock:
                 self.current = await self.db(self.store.save,replace(self.current,cursor=a.cursor+1))
                 self.notify()
-            return dict(cursor=self.current.cursor)
+            self.acknowledged[body.stepId] = self.status()
+            return self.acknowledged[body.stepId]
+
+    def status(self):
+        a = self.current
+        return dict(cursor=a.cursor, revision=a.revision, clock=a.clock, upstream=len(self.streams),
+                    panels=sum(v[2] for v in self.refs.values()), windows=len(self.windows()),
+                    watermarks={b.terms.contractId:b.sequence for b in a.books.values()},
+                    feeds={a.books[k].terms.contractId:q.metrics(int(a.clock))
+                           for k,(_,_,q,_) in self.streams.items()})
 
     async def advance(self,a,step,stepid):
         key = next((k for k,b in a.books.items() if b.terms.continuousSymbol=="MNQ" and b.status!="isolated"),None)

@@ -42,6 +42,10 @@ class MarketClient:
         """Advance the explicitly enabled offline feed by one idempotent step. Returns the result."""
         return await self.ctx.call("market.fixture_trades_control", input, workspace=workspace)
 
+    async def fixture_trades_ready(self, input: dict, *, workspace: str | None = None) -> Any:
+        """Check that the offline incremental source and explicit control marker are installed. Returns the result."""
+        return await self.ctx.call("market.fixture_trades_ready", input, workspace=workspace)
+
     async def instruments_get(self, input: dict, *, workspace: str | None = None) -> Any:
         """Instrument records for up to 500 symbols or instrumentIds, one item each in input order: found, redirect Returns the result."""
         return await self.ctx.call("market.instruments.get", input, workspace=workspace)

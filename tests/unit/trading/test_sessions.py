@@ -39,3 +39,52 @@ def test_branch_contains_open_order_not_its_future_cancel(tmp_path):
     with pytest.raises(ValueError):
         s.feed_tick(s.open("live_sim").sessionId,row)
     s.close()
+
+def test_retry_after_cancel_and_restart(tmp_path):
+    from modules.trading.backend.models import Terms
+    from decimal import Decimal as D
+    s = Sessions(tmp_path/"db")
+    sid = s.open("demo",clock="100").sessionId
+    s.ensure(sid,Terms("MNQ",D(".25"),D(2),D(".6"),"m"))
+    s.status(sid,"m","active")
+    p = dict(contractInstrumentId="m",side="buy",qty="3",kind="limit",limitPrice="21000")
+    first = s.command(sid,"first","submit",p)
+    s.command(sid,"cancel","cancel",dict(contractInstrumentId="m",orderId=first["orderId"],expectedVersion=1))
+    s.close()
+    s = Sessions(tmp_path/"db")
+    assert s.retry_submit(sid) == first
+    assert s.store.load(sid).books["m"].orders[0].status == "cancelled"
+    s.close()
+
+def test_branch_at_0942_new_york(tmp_path):
+    from modules.trading.backend.demo import nanos
+    from modules.trading.backend.models import Terms
+    from decimal import Decimal as D
+    s = Sessions(tmp_path/"db")
+    def at(m):
+        return str(nanos(f"2025-12-22T14:{m}:00Z"))
+    sid = s.open("replay",clock=at(30)).sessionId
+    s.ensure(sid,Terms("MNQ",D(".25"),D(2),D(".6"),"m"))
+    def advance(i,m):
+        s.feed_tick(sid,dict(contractInstrumentId="m",contractId="MNQ",exchangeTime=at(m),
+                    price="21000",size="2",aggressorSide="buy",generation=1,sequence=i))
+        return s.advance_to(sid,at(m))
+    buy = dict(contractInstrumentId="m",side="buy",qty="1",kind="market")
+    advance(1,30)
+    s.command(sid,"open","submit",buy)
+    advance(2,31)
+    s.advance_to(sid,at(35))
+    s.command(sid,"add","submit",buy)
+    advance(3,36)
+    s.advance_to(sid,at(40))
+    o=s.command(sid,"limit","submit",dict(buy,kind="limit",limitPrice="20999"))
+    s.advance_to(sid,at(45))
+    s.command(sid,"cancel","cancel",dict(contractInstrumentId="m",orderId=o["orderId"],expectedVersion=1))
+    s.advance_to(sid,at(50))
+    s.command(sid,"close","submit",dict(buy,side="sell",qty="2"))
+    assert advance(4,51).books["m"].netQty==0
+    fork=s.branch(sid,at(42))
+    assert fork.books["m"].netQty==2 and fork.books["m"].orders[-1].remainingQty==1
+    assert len(s.store.fills(fork.sessionId))==2
+    assert not s.store.receipt(fork.sessionId,"cancel",{})
+    s.close()

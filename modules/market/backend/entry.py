@@ -903,3 +903,15 @@ async def fixture_trades_control(input: trade_models.FixtureCommand, call: Call)
     if call.caller.module != "trading":
         raise ContractError("permission_denied", "Only the demo controller can drive the fixture")
     return market.live_trades.control(_value(input))
+
+
+@module.action("fixture_trades_ready", effects=["read"], callers=["module"])
+async def fixture_trades_ready(input: dict, call: Call) -> bool:
+    """Check that the offline incremental source and explicit control marker are installed."""
+    if call.caller.module != "trading":
+        raise ContractError("permission_denied", "Only the demo controller can probe the fixture")
+    try:
+        market.live_trades.source()
+        return True
+    except ContractError:
+        return False

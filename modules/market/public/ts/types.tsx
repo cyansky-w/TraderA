@@ -140,6 +140,12 @@ fixture_trades_control: {
 input: FixtureCommand
 output: LiveTradeStatusMessage
 }
+fixture_trades_ready: {
+input: {
+[k: string]: unknown
+}
+output: boolean
+}
 "instruments.get": {
 input: Get
 output: Matches
@@ -2556,7 +2562,7 @@ default?: (string | number | boolean | null)
 }
 
 export const MODULE = "market";
-export const ACTIONS = ["calendar.bar_times", "calendar.sessions", "downloads", "estimate_fetch", "export", "fetch", "fixture_trades_control", "instruments.get", "instruments.search", "instruments.terms", "launch_source", "read_coverage", "read_data", "read_derived_catalog", "read_event_body", "read_events", "read_footprint", "read_option_chain", "read_quotes", "read_research", "read_screen", "read_series", "read_source", "read_watchlist", "scan_import", "screen", "write_data", "write_screen", "write_source", "write_watchlist"] as const;
+export const ACTIONS = ["calendar.bar_times", "calendar.sessions", "downloads", "estimate_fetch", "export", "fetch", "fixture_trades_control", "fixture_trades_ready", "instruments.get", "instruments.search", "instruments.terms", "launch_source", "read_coverage", "read_data", "read_derived_catalog", "read_event_body", "read_events", "read_footprint", "read_option_chain", "read_quotes", "read_research", "read_screen", "read_series", "read_source", "read_watchlist", "scan_import", "screen", "write_data", "write_screen", "write_source", "write_watchlist"] as const;
 /** Actions that answer with a task id at once; read the result with platform.tasks. */
 export const TASKS = ["export", "fetch", "write_data", "write_source"] as const;
 export type Actions = { [K in (typeof ACTIONS)[number]]: ContractTypes[K] };

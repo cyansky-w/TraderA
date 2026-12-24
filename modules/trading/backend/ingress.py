@@ -50,3 +50,8 @@ class Ingress:
             return None
         self.last_processed = now_ns
         return value
+
+    def metrics(self, now):
+        return dict(generation=self.generation,depth=self.depth,peak=self.peak,dropped=self.dropped,
+                    delay=str(self.delay),lastProcessed=str(self.last_processed),
+                    oldest=str(max(0,now-self.queue[0][0]) if self.queue else 0))

@@ -3235,6 +3235,7 @@ dev = [
     { name = "pyright" },
     { name = "pytest" },
     { name = "pytest-timeout" },
+    { name = "python-dotenv" },
     { name = "pytest-xdist" },
     { name = "ruff" },
 ]
@@ -3315,6 +3316,7 @@ dev = [
     { name = "pyright", specifier = ">=1.1.411,<2" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "pytest-timeout", specifier = ">=2.3,<3" },
+    { name = "python-dotenv", specifier = ">=1.0" },
     { name = "pytest-xdist", specifier = ">=3.6,<4" },
     { name = "ruff", specifier = ">=0.15,<1" },
 ]

@@ -562,6 +562,40 @@
         }
       },
       {
+        "id": "tickstream",
+        "descriptor": {
+          "name": "Tick-Stream",
+          "sourceIds": [
+            "tickstream"
+          ],
+          "kinds": [
+            "bars",
+            "trades"
+          ],
+          "assetClasses": [
+            "index"
+          ],
+          "credentials": "required",
+          "paid": true,
+          "supports": [
+            "search",
+            "catalog",
+            "history",
+            "live",
+            "configure"
+          ],
+          "settings": [
+            {
+              "name": "apiKey",
+              "label": "API Key",
+              "type": "string",
+              "secret": true,
+              "required": true
+            }
+          ]
+        }
+      },
+      {
         "id": "databento",
         "descriptor": {
           "name": "Databento",

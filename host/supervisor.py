@@ -133,6 +133,7 @@ class ModuleProcess:
                "TALYX_MODULE": self.module_id, "TALYX_PACKAGE": self.package, "TALYX_ENTRY": self.entry,
                "TALYX_MODULE_DATA": str(self.supervisor.module_data / self.module_id),
                i18n.LANGUAGE_ENV: i18n.language(), **self.supervisor.environment}
+        env.pop("TICKSTREAM_API_KEY", None)
         self.started_at = time.monotonic()
         self.process, self.job = await spawn(
             [self.python, "-B", "-X", "utf8", "-m", "talyx_sdk.process"], allow_breakaway=True, env=env, cwd=str(root),

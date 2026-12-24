@@ -6,7 +6,7 @@ ROOTS = ("MNQ", "MES", "NQ", "ES")
 
 
 def symbols(month="H7", since="2026-12-14T23:00:00Z"):
-    return {"symbols": [
+    return {"futures": [
         dict(symbol=root, name=f"Synthetic {root}", exchange="CME", contract=root + month,
              contractSince=since, subscribed=True, streaming=True) for root in ROOTS
     ]}

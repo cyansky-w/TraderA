@@ -10,6 +10,7 @@ from pathlib import Path
 
 from host.app import ROOT, Host, HostConfig
 from host.server import HostServer, create_app
+from scripts.tickstream_dev import DevStore, take_dev_key
 
 log = logging.getLogger("talyx.dev_host")
 
@@ -23,7 +24,10 @@ def main():
     parser.add_argument("--ui-url", default="http://127.0.0.1:5174/")
     parser.add_argument("--workspace", help="Open this disposable workspace for backend-only MCP trials")
     parser.add_argument("--dev", action="store_true", help="every process reports where its event loop gets stuck")
+    parser.add_argument("--tickstream-env", action="store_true",
+                        help="Allow Market to read TICKSTREAM_API_KEY from this process or project .env")
     args = parser.parse_args()
+    key = take_dev_key(ROOT, enabled=args.tickstream_env)
     root = args.data_dir.resolve()
     if root == (ROOT / "data" / "store").resolve():
         parser.error("Choose a disposable data directory, not the daily data root")
@@ -35,6 +39,7 @@ def main():
         asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
 
     config = HostConfig(
+        secrets_store=DevStore(root, key) if args.tickstream_env else None,
         data_dir=root,
         user_dir=root,
         port=args.port,

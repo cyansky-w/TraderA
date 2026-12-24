@@ -259,7 +259,7 @@ class Registry:
         return entry
 
     def enabled(self, source_id: str) -> bool:
-        return self.saved.get(source_id, {}).get("enabled", True)
+        return self.saved.get(source_id, {}).get("enabled", source_id != "tickstream")
 
     def set_enabled(self, source_id: str, value: bool, call=None) -> None:
         self.entry(source_id)

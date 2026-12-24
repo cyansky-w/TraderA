@@ -397,10 +397,19 @@ class Egress:
                     public_only=True,
                 )
             return self._public_session
-        if source_id and source_id in self._source_policies:
+        if source_id and (source_id in self._source_policies or source_id == "tickstream"):
             existing = self._source_sessions.get(source_id)
             if existing is None or existing.closed:
+                traces = []
+                if source_id == "tickstream":
+                    async def reject_redirect(session, context, params):
+                        raise MarketError("source_unavailable", "Tick-Stream redirect denied",
+                                          source_id="tickstream", status=params.response.status)
+                    trace = aiohttp.TraceConfig()
+                    trace.on_request_redirect.append(reject_redirect)
+                    traces.append(trace)
                 existing = system_client_session(
+                    trace_configs=traces,
                     timeout=aiohttp.ClientTimeout(total=None),
                     route_resolver=self.resolver_for(source_id),
                 )
@@ -442,6 +451,9 @@ class Egress:
             return False
 
     async def transport_failure(self, source_id: str, url: str, exc: BaseException) -> MarketError:
+        if source_id == "tickstream":
+            return MarketError("source_unavailable", "Tick-Stream connection failed",
+                               source_id=source_id, details={"reason": "network_error"})
         proxy_kind = classify_proxy_error(exc)
         if proxy_kind == "proxy_auth_failed":
             return MarketError(
@@ -523,6 +535,8 @@ class Egress:
                 details={"reason": "non_public_target"},
             ) from exc
         except NetworkConfigurationError as exc:
+            if source_id == "tickstream":
+                raise await self.transport_failure(source_id, url, exc) from None
             raise MarketError(
                 "source_unavailable",
                 t("Invalid proxy configuration for {Source}. Check Settings → Network.", Source=source_name(source_id)),
@@ -530,6 +544,8 @@ class Egress:
                 details={"reason": str(exc)[:280], "kind": "config_error"},
             ) from exc
         except (aiohttp.ClientError, OSError, TimeoutError, ssl.SSLError) as exc:
+            if source_id == "tickstream":
+                raise await self.transport_failure(source_id, url, exc) from None
             raise await self.transport_failure(source_id, url, exc) from exc
         self.reachability.succeeded(url)
         if status >= 400 and status not in set(accept_status):
@@ -594,8 +610,14 @@ class Egress:
                                                             timeout=aiohttp.ClientWSTimeout(ws_close=5),
                                                             max_msg_size=64 * 1024 * 1024)
         except aiohttp.WSServerHandshakeError as exc:
+            if source_id == "tickstream":
+                raise MarketError("source_unavailable", "Tick-Stream handshake failed",
+                                  source_id=source_id, status=exc.status,
+                                  retry_at=retry_at_of(exc.headers) if exc.status == 429 else None) from None
             raise status_error(source_id, exc.status, exc.message, exc.headers, url) from exc
         except NetworkConfigurationError as exc:
+            if source_id == "tickstream":
+                raise await self.transport_failure(source_id, url, exc) from None
             raise MarketError(
                 "source_unavailable",
                 t("Invalid proxy configuration for {Source}. Check Settings → Network.", Source=source_name(source_id)),
@@ -603,6 +625,8 @@ class Egress:
                 details={"reason": str(exc)[:280], "kind": "config_error"},
             ) from exc
         except (aiohttp.ClientError, OSError, TimeoutError) as exc:
+            if source_id == "tickstream":
+                raise await self.transport_failure(source_id, url, exc) from None
             raise await self.transport_failure(source_id, url, exc) from exc
 
 

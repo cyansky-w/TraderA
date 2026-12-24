@@ -826,6 +826,7 @@ def _official(market: Market) -> list:
     from .sources.sharadar import SharadarSource
     from .sources.sina import SinaSource
     from .sources.tardis import TardisSource
+    from .sources.tickstream import TickStreamSource
     from .sources.tencent import TencentSource
     from .sources.tushare import TushareSource
     from .sources.yahoo import YahooSource
@@ -835,7 +836,7 @@ def _official(market: Market) -> list:
             BaostockSource(market), TushareSource(market), FugleSource(market), HkexListings(market),
             AlpacaSource(market),
             SharadarSource(market), DatabentoSource(market), IbSource(market), FutuSource(market),
-            FutuOpenApiSource(market)]
+            FutuOpenApiSource(market), TickStreamSource(market)]
     if (market.root / "futures_fixture" / "manifest.json").is_file():
         from .sources.futures_fixture import FuturesFixtureSource
         sources.append(FuturesFixtureSource(market))

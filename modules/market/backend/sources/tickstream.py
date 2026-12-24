@@ -30,6 +30,7 @@ class TickStreamSource(Source):
         self.contracts = Contracts(market)
         self.refresh_lock = asyncio.Lock()
         self.clock = time.time_ns
+        self.pool = None
         self.demo = (market.root / "futures_fixture" / "manifest.json").is_file()
 
     async def describe(self, source_id):
@@ -58,11 +59,34 @@ class TickStreamSource(Source):
         raise MarketError("invalid_input", "Use the Tick-Stream settings panel")
 
     def summary(self):
+        feeds = self.pool.feeds.values() if self.pool else ()
         return dict(credentialOrigin=self.origin, symbols=self.verified,
-                    volatile=sys.platform != "win32", connections=0, subscriptions=[])
+                    volatile=sys.platform != "win32", connections=int(bool(self.pool and self.pool.ws)),
+                    subscriptions=[f"{f.code} · {f.reason if f.state != 'connected' or not f.sequence else '实时'}"
+                                   f" · {f.sequence} 笔 · {f.lag/1000000:.1f} ms · {len(f.listeners)} 订阅"
+                                   for f in feeds])
+
+    def shared(self):
+        from .tickstream_stream import Pool
+        if self.pool is None:
+            self.pool = Pool(self)
+        return self.pool
+
+    def live(self, source_id, target, kind, timeframe, price_basis, depth=None):
+        from .tickstream_stream import display
+        return display(self.shared(), target.instrument, kind)
+
+    async def close(self):
+        if self.pool:
+            pool, self.pool = self.pool, None
+            await pool.close()
+
+    async def reset_network(self, source_id):
+        await self.disconnect()
 
     async def disconnect(self):
         self.epoch += 1
+        await self.close()
         self.verified = []
         self.contracts.confirmed.clear()
 

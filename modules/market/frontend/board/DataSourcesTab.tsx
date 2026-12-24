@@ -783,6 +783,11 @@ export function DataSourcesTab({
   const effectiveId = resolveSelectedSourceId(sources, chosenId, null, !narrow);
   const s = effectiveId ? sources.find(x => x.source.sourceId === effectiveId) ?? null : null;
   const showSide = !narrow || (drawerOpen && Boolean(s));
+  useEffect(() => {
+    if (!showSide || !s?.tickstream || !s.enabled || busy) return;
+    const timer = window.setInterval(onRefresh, 3000);
+    return () => window.clearInterval(timer);
+  }, [showSide, s?.source.sourceId, s?.enabled, busy, onRefresh]);
 
   useEffect(() => { setProblem(null); }, [s?.source.sourceId]);
 

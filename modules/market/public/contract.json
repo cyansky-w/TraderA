@@ -6688,6 +6688,30 @@
      "title": "Sequence",
      "type": "integer"
     },
+    "reviewFrom": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Reviewfrom"
+    },
+    "reviewUntil": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Reviewuntil"
+    },
     "type": {
      "const": "status",
      "title": "Type",

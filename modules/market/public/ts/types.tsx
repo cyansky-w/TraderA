@@ -729,6 +729,8 @@ contractInstrumentId: string
 contractId: string
 generation: number
 sequence: number
+reviewFrom?: (string | null)
+reviewUntil?: (string | null)
 type: "status"
 state: ("connected" | "disconnected" | "gap" | "overflow" | "stale" | "contract_changed")
 at: string

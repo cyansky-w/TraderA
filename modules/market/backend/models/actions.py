@@ -675,6 +675,8 @@ class LiveTradeMessage(TradeKey):
 
 
 class LiveTradeStatusMessage(TradeKey):
+    reviewFrom: str | None = None
+    reviewUntil: str | None = None
     type: Literal["status"]
     state: TradeState
     at: str

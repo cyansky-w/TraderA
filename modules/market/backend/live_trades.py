@@ -58,6 +58,18 @@ class LiveTradesHub:
         return entry.source
 
     async def open(self, params):
+        entry = self.market.registry.entries.get("tickstream")
+        if entry and self.market.registry.usable(entry) and not entry.source.demo:
+            from contextlib import aclosing
+            if bool(params.get("instrumentId")) == bool(params.get("symbol")):
+                raise ContractError("invalid_input", "Select one instrument")
+            record = await self.market.public.record(params.get("instrumentId") or params["symbol"])
+            if record.get("venueId") != "xcme":
+                raise ContractError("unavailable", "Select a CME future")
+            async with aclosing(entry.source.shared().listen(record,params.get("contractId"))) as events:
+                async for event in events:
+                    yield event
+            return
         source = self.source()
         if bool(params.get("instrumentId")) == bool(params.get("symbol")):
             raise ContractError("invalid_input", "Select one instrument")

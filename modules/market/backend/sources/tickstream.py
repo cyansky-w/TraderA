@@ -142,6 +142,12 @@ class TickStreamSource(Source):
     def check_periods(self, instrument, opens, closes):
         self.contracts.check_periods(instrument, opens, closes)
 
+    async def history(self, source_id, target, kind, timeframe, price_basis, start, end, archive=None):
+        from .tickstream_history import minutes
+        if (kind, timeframe, price_basis) != ("bars", "1m", "last"):
+            raise MarketError("unsupported", "Tick-Stream only stores one-minute bars")
+        return await minutes(self, target.instrument, start, end)
+
     async def rest(self, path, params=None, *, key=None):
         if self.demo or path not in ("symbols", "ticks", "history/ticks"):
             raise MarketError("invalid_input", "Invalid Tick-Stream request")

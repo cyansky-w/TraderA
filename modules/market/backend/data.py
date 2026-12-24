@@ -883,7 +883,24 @@ class Data:
         unavailable = list(getattr(history, "unavailable", ()) or ())
         raw_holes = getattr(history, "partial_holes", ()) or ()
         eff_end = late if late is not None else end
-        if raw_holes and not history.empty_reason and not unavailable:
+        if plan.source_id == "tickstream":
+            # Only complete minute bars are positive coverage. Never promote repeated
+            # recording gaps to no-trade evidence through the generic gap tracker.
+            unavailable = [(max(a, start), min(b, end), retry, problem)
+                           for a, b, retry, problem in unavailable if a < end and b > start]
+            excluded = [*clipped_ex, *none, *raw_holes, *((a, b) for a,b,_,_ in unavailable)]
+            fetched = []
+            if bars.length(columns):
+                for a, b in zip(columns["time"], columns["close_time"], strict=True):
+                    left, right = max(int(a), start), min(int(b), eff_end)
+                    if left >= right:
+                        continue
+                    if fetched and fetched[-1][1] == left:
+                        left = fetched.pop()[0]
+                    fetched.append((left, right))
+                if excluded:
+                    fetched = [span for a,b in fetched for span in bar_gaps.split_covered_spans(a,b,excluded)]
+        elif raw_holes and not history.empty_reason and not unavailable:
             clipped_holes = [
                 (max(a, start, 0), min(b, eff_end))
                 for a, b in raw_holes

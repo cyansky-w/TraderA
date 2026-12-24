@@ -1000,7 +1000,7 @@ class Upstream:
         # Coinbase WebSocket builds 1m from trades (may start mid-minute); Dukascopy live builds 1m from
         # Swissquote BBO (volume=0). Keep both provisional so official REST / daily .bi5 archives always replace them.
         provisional = rows["close_time"] > cutoff
-        if (self.source_id == "coinbase" or self.source_id == "dukascopy") and self.plan.base == "1m":
+        if self.source_id in ("coinbase", "dukascopy", "tickstream") and self.plan.base == "1m":
             provisional[:] = True
         spans = [(int(a), int(b)) for a, b in zip(rows["time"][~provisional], rows["close_time"][~provisional], strict=True)]
         def write():  # the revision lists the instrument's stored series (a directory): in the worker too
@@ -1037,7 +1037,13 @@ class Upstream:
         fill = await data.fill(self.plan, start, end, limit=None)
         if fill.problem is not None:
             return fill.problem
-        self.provisional = bars.take(self.provisional, ~np.isin(self.provisional["time"], sent["time"]))
+        if self.source_id == "tickstream":
+            pointer = await in_worker(self.market.store.pointer, self.plan.key)
+            have = [(a,b) for a,b,state in (pointer or {}).get("spans", []) if state == "have"]
+            settled = [t for t in sent["time"] if any(a <= t < b for a,b in have)]
+        else:
+            settled = sent["time"]
+        self.provisional = bars.take(self.provisional, ~np.isin(self.provisional["time"], settled))
         final = await in_worker(self.market.store.read, self.plan.key, start, end)
         if not _same_rows(sent, final):
             for session in tuple(self.sessions):

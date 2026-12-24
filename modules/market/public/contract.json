@@ -255,6 +255,22 @@
     "payment_required"
    ]
   },
+  "fixture_trades_control": {
+   "description": "Advance the explicitly enabled offline feed by one idempotent step.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/FixtureCommand"
+   },
+   "output": {
+    "$ref": "#/$defs/LiveTradeStatusMessage"
+   }
+  },
   "instruments.get": {
    "description": "Instrument records for up to 500 symbols or instrumentIds, one item each in input order: found, redirect\n(the ID was merged into another; previousId is the one given), ambiguous (with candidates; qualify the code,\ne.g. US:DASH) or not_found. at reads a code as it was on that date. include [\"codes\"] adds the code history.\nrecords is for modules moving saved instrument records between data directories.",
    "effects": [
@@ -1134,6 +1150,24 @@
      },
      {
       "$ref": "#/$defs/FootprintSessionItem3"
+     }
+    ]
+   }
+  },
+  "live_trades": {
+   "description": "New trades and health for one contract, starting at the subscription watermark.",
+   "cursor": false,
+   "trigger": false,
+   "params": {
+    "$ref": "#/$defs/LiveTradesParams"
+   },
+   "item": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/LiveTradeMessage"
+     },
+     {
+      "$ref": "#/$defs/LiveTradeStatusMessage"
      }
     ]
    }
@@ -4830,6 +4864,130 @@
    "title": "Fill",
    "type": "object"
   },
+  "FixtureCommand": {
+   "additionalProperties": false,
+   "properties": {
+    "command": {
+     "enum": [
+      "step",
+      "status",
+      "clock",
+      "reset"
+     ],
+     "title": "Command",
+     "type": "string"
+    },
+    "stepId": {
+     "title": "Stepid",
+     "type": "string"
+    },
+    "contractId": {
+     "title": "Contractid",
+     "type": "string"
+    },
+    "generation": {
+     "title": "Generation",
+     "type": "integer"
+    },
+    "at": {
+     "title": "At",
+     "type": "string"
+    },
+    "tradeId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Tradeid"
+    },
+    "price": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Decimal"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "size": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Size"
+    },
+    "aggressorSide": {
+     "anyOf": [
+      {
+       "enum": [
+        "buy",
+        "sell",
+        "unknown"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Aggressorside"
+    },
+    "state": {
+     "anyOf": [
+      {
+       "enum": [
+        "connected",
+        "disconnected",
+        "gap",
+        "overflow",
+        "stale",
+        "contract_changed"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "State"
+    },
+    "nextContractId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nextcontractid"
+    }
+   },
+   "required": [
+    "command",
+    "stepId",
+    "contractId",
+    "generation",
+    "at"
+   ],
+   "title": "FixtureCommand",
+   "type": "object"
+  },
   "FootprintBar": {
    "additionalProperties": false,
    "properties": {
@@ -6399,6 +6557,220 @@
     "op"
    ],
    "title": "ListDownloads",
+   "type": "object"
+  },
+  "LiveTradeMessage": {
+   "additionalProperties": false,
+   "properties": {
+    "instrument": {
+     "title": "Instrument",
+     "type": "string"
+    },
+    "contractInstrumentId": {
+     "title": "Contractinstrumentid",
+     "type": "string"
+    },
+    "contractId": {
+     "title": "Contractid",
+     "type": "string"
+    },
+    "generation": {
+     "title": "Generation",
+     "type": "integer"
+    },
+    "sequence": {
+     "title": "Sequence",
+     "type": "integer"
+    },
+    "type": {
+     "const": "trade",
+     "title": "Type",
+     "type": "string"
+    },
+    "exchangeTime": {
+     "title": "Exchangetime",
+     "type": "string"
+    },
+    "receivedAt": {
+     "title": "Receivedat",
+     "type": "string"
+    },
+    "sourceKind": {
+     "enum": [
+      "fixture",
+      "live"
+     ],
+     "title": "Sourcekind",
+     "type": "string"
+    },
+    "price": {
+     "$ref": "#/$defs/Decimal"
+    },
+    "size": {
+     "$ref": "#/$defs/Decimal"
+    },
+    "aggressorSide": {
+     "enum": [
+      "buy",
+      "sell",
+      "unknown"
+     ],
+     "title": "Aggressorside",
+     "type": "string"
+    },
+    "tradeId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Tradeid"
+    }
+   },
+   "required": [
+    "instrument",
+    "contractInstrumentId",
+    "contractId",
+    "generation",
+    "sequence",
+    "type",
+    "exchangeTime",
+    "receivedAt",
+    "sourceKind",
+    "price",
+    "size",
+    "aggressorSide"
+   ],
+   "title": "LiveTradeMessage",
+   "type": "object"
+  },
+  "LiveTradeStatusMessage": {
+   "additionalProperties": false,
+   "properties": {
+    "instrument": {
+     "title": "Instrument",
+     "type": "string"
+    },
+    "contractInstrumentId": {
+     "title": "Contractinstrumentid",
+     "type": "string"
+    },
+    "contractId": {
+     "title": "Contractid",
+     "type": "string"
+    },
+    "generation": {
+     "title": "Generation",
+     "type": "integer"
+    },
+    "sequence": {
+     "title": "Sequence",
+     "type": "integer"
+    },
+    "type": {
+     "const": "status",
+     "title": "Type",
+     "type": "string"
+    },
+    "state": {
+     "enum": [
+      "connected",
+      "disconnected",
+      "gap",
+      "overflow",
+      "stale",
+      "contract_changed"
+     ],
+     "title": "State",
+     "type": "string"
+    },
+    "at": {
+     "title": "At",
+     "type": "string"
+    },
+    "previousContractId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Previouscontractid"
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Reason"
+    }
+   },
+   "required": [
+    "instrument",
+    "contractInstrumentId",
+    "contractId",
+    "generation",
+    "sequence",
+    "type",
+    "state",
+    "at"
+   ],
+   "title": "LiveTradeStatusMessage",
+   "type": "object"
+  },
+  "LiveTradesParams": {
+   "additionalProperties": false,
+   "properties": {
+    "instrumentId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Instrumentid"
+    },
+    "symbol": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbol"
+    },
+    "contractId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Contractid"
+    }
+   },
+   "title": "LiveTradesParams",
    "type": "object"
   },
   "MarketCode": {

@@ -15,6 +15,7 @@ from talyx_sdk.process import Call, Context
 from . import dev_support
 from . import migration as market_migration
 from . import models as m
+from .models import actions as trade_models
 from . import public_inputs as inputs
 from . import public_results as outputs
 from .routing import in_worker
@@ -888,3 +889,17 @@ module.extension_point(
     },
     streams={"live": (m.SourceLiveParams, m.SourceLiveItem, "Live events of one target.")},
 )
+
+@module.stream("live_trades")
+async def live_trades(params: trade_models.LiveTradesParams, call: Call) -> AsyncIterator[trade_models.LiveTradeMessage | trade_models.LiveTradeStatusMessage]:
+    """New trades and health for one contract, starting at the subscription watermark."""
+    async for message in market.live_trades.open(_value(params)):
+        yield message
+
+
+@module.action("fixture_trades_control", effects=["write"], callers=["module"])
+async def fixture_trades_control(input: trade_models.FixtureCommand, call: Call) -> trade_models.LiveTradeStatusMessage:
+    """Advance the explicitly enabled offline feed by one idempotent step."""
+    if call.caller.module != "trading":
+        raise ContractError("permission_denied", "Only the demo controller can drive the fixture")
+    return market.live_trades.control(_value(input))

@@ -38,6 +38,10 @@ class MarketClient:
         """Download what is missing locally for symbols, an index's members, or a whole market over start..end, both Returns a task id."""
         return await self.ctx.call("market.fetch", input, workspace=workspace)
 
+    async def fixture_trades_control(self, input: dict, *, workspace: str | None = None) -> Any:
+        """Advance the explicitly enabled offline feed by one idempotent step. Returns the result."""
+        return await self.ctx.call("market.fixture_trades_control", input, workspace=workspace)
+
     async def instruments_get(self, input: dict, *, workspace: str | None = None) -> Any:
         """Instrument records for up to 500 symbols or instrumentIds, one item each in input order: found, redirect Returns the result."""
         return await self.ctx.call("market.instruments.get", input, workspace=workspace)
@@ -132,6 +136,9 @@ class MarketClient:
 
     async def subscribe_footprint_session(self, params: dict, *, workspace: str | None = None, cursor=None):
         return await self.ctx.subscribe("market.footprint_session", params, workspace=workspace, cursor=cursor)
+
+    async def subscribe_live_trades(self, params: dict, *, workspace: str | None = None, cursor=None):
+        return await self.ctx.subscribe("market.live_trades", params, workspace=workspace, cursor=cursor)
 
     async def subscribe_quotes(self, params: dict, *, workspace: str | None = None, cursor=None):
         return await self.ctx.subscribe("market.quotes", params, workspace=workspace, cursor=cursor)

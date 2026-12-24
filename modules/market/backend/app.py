@@ -70,6 +70,8 @@ class Market:
         self.data = Data(self)
         self.instruments = Instruments(self)
         self.handoff = Handoff(self)
+        from .live_trades import LiveTradesHub
+        self.live_trades = LiveTradesHub(self)
         self.sessions = Sessions(self)
         self.quotes = Quotes(self)
         self.research = Research(self)
@@ -473,6 +475,7 @@ class Market:
         await self.screener.close()
         await self.microstructure.close()
         await self.watchlists.close()
+        self.live_trades.close()
         await self.sessions.close()
         await self.quotes.close()
         for task in list(self._tasks):

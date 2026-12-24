@@ -645,3 +645,52 @@ ReadSourceInput = ReadSourceInput1 | ReadSourceInput2 | ReadSourceInput3
 
 
 SourceLiveItem = SourceLiveItem1 | SourceLiveItem2 | SourceLiveItem3 | SourceLiveItem4 | SourceLiveItem5 | SourceLiveItem6
+
+class LiveTradesParams(Model):
+    instrumentId: str | None = None
+    symbol: str | None = None
+    contractId: str | None = None
+
+
+class TradeKey(Model):
+    instrument: str
+    contractInstrumentId: str
+    contractId: str
+    generation: int
+    sequence: int
+
+
+TradeState = Literal["connected", "disconnected", "gap", "overflow", "stale", "contract_changed"]
+
+
+class LiveTradeMessage(TradeKey):
+    type: Literal["trade"]
+    exchangeTime: str
+    receivedAt: str
+    sourceKind: Literal["fixture", "live"]
+    price: Decimal
+    size: Decimal
+    aggressorSide: Literal["buy", "sell", "unknown"]
+    tradeId: str | None = None
+
+
+class LiveTradeStatusMessage(TradeKey):
+    type: Literal["status"]
+    state: TradeState
+    at: str
+    previousContractId: str | None = None
+    reason: str | None = None
+
+
+class FixtureCommand(Model):
+    command: Literal["step", "status", "clock", "reset"]
+    stepId: str
+    contractId: str
+    generation: int
+    at: str
+    tradeId: str | None = None
+    price: Decimal | None = None
+    size: str | None = None
+    aggressorSide: Literal["buy", "sell", "unknown"] | None = None
+    state: TradeState | None = None
+    nextContractId: str | None = None

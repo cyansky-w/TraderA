@@ -74,6 +74,7 @@ class FuturesFixtureSource(Source):
                     adjustmentEligible=False, active=True,
                 )).wire_dict()
         rows = {name: [] for name in self.records}
+        self.by_id = {}
         seen = set()
         with (self.root / "trades.jsonl").open(encoding="utf-8-sig") as src:
             for line in src:
@@ -87,6 +88,7 @@ class FuturesFixtureSource(Source):
                         or price <= 0 or size <= 0 or side not in (-1, 1)):
                     raise ValueError(f"Invalid trade {key}")
                 seen.add(key)
+                self.by_id[key] = trade
                 tick = (stamp, price, size, side, key)
                 rows[code].append(tick)
                 if self._contract(symbol, stamp) == code:

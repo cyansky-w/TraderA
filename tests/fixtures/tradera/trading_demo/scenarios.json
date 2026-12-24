@@ -1,0 +1,271 @@
+{
+  "named_snapshots": {
+    "empty": {
+      "startAt": "2025-12-22T14:30:00Z",
+      "contractId": "MNQH2026",
+      "orders": []
+    },
+    "exposed": {
+      "startAt": "2025-12-22T14:30:00Z",
+      "contractId": "MNQH2026",
+      "orders": [
+        {
+          "side": "buy",
+          "kind": "market",
+          "qty": "2"
+        },
+        {
+          "side": "buy",
+          "kind": "limit",
+          "qty": "1",
+          "limitPrice": "21000"
+        }
+      ],
+      "fill": {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      }
+    },
+    "old-month": {
+      "startAt": "2025-12-12T21:59:50Z",
+      "contractId": "MNQZ2025",
+      "orders": [
+        {
+          "side": "buy",
+          "kind": "market",
+          "qty": "2"
+        },
+        {
+          "side": "buy",
+          "kind": "limit",
+          "qty": "1",
+          "limitPrice": "21000"
+        }
+      ],
+      "fill": {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      }
+    }
+  },
+  "single_step_market": {
+    "startSnapshot": "empty",
+    "steps": [
+      {
+        "tradeId": "mnq-1"
+      },
+      {
+        "tradeId": "mnq-2"
+      },
+      {
+        "wait": "市价买入 1 手"
+      },
+      {
+        "tradeId": "mnq-3"
+      },
+      {
+        "wait": "平仓 1 手"
+      },
+      {
+        "price": "21012.50",
+        "aggressorSide": "buy",
+        "size": "1"
+      }
+    ],
+    "tradeIds": [
+      "mnq-1",
+      "mnq-2",
+      "mnq-3"
+    ],
+    "finalBalance": "50018.80"
+  },
+  "limit_partial_and_cancel": {
+    "startSnapshot": "empty",
+    "steps": [
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      },
+      {
+        "wait": "限价 21000 买入 3 手"
+      },
+      {
+        "price": "21000",
+        "aggressorSide": "sell",
+        "size": "2"
+      },
+      {
+        "price": "20999.75",
+        "aggressorSide": "unknown",
+        "size": "2"
+      },
+      {
+        "price": "20999.75",
+        "aggressorSide": "buy",
+        "size": "2"
+      },
+      {
+        "price": "20999.75",
+        "aggressorSide": "sell",
+        "size": "2"
+      },
+      {
+        "wait": "撤余量"
+      }
+    ]
+  },
+  "multi_order_allocation": {
+    "startSnapshot": "empty",
+    "steps": [
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      },
+      {
+        "wait": "限价 21000 先后买入 2 手、2 手"
+      },
+      {
+        "price": "20999.75",
+        "aggressorSide": "sell",
+        "size": "3"
+      }
+    ]
+  },
+  "degraded_states": {
+    "startSnapshot": "exposed",
+    "steps": [
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      },
+      {
+        "state": "disconnected"
+      },
+      {
+        "state": "connected"
+      },
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      },
+      {
+        "seconds": 91
+      },
+      {
+        "state": "connected"
+      },
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      },
+      {
+        "state": "gap"
+      },
+      {
+        "state": "connected"
+      },
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      },
+      {
+        "state": "overflow"
+      },
+      {
+        "state": "connected"
+      },
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      }
+    ]
+  },
+  "contract_roll": {
+    "startSnapshot": "old-month",
+    "steps": [
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      },
+      {
+        "state": "contract_changed",
+        "at": "2025-12-14T23:00:00Z",
+        "nextContractId": "MNQH2026"
+      },
+      {
+        "tradeId": "MNQ-538",
+        "at": "2025-12-14T23:00:00Z"
+      }
+    ]
+  },
+  "duplicate_request": {
+    "startSnapshot": "empty",
+    "steps": [
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      },
+      {
+        "wait": "市价买入 1 手"
+      },
+      {
+        "retry": true
+      },
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      }
+    ]
+  },
+  "write_failure": {
+    "startSnapshot": "empty",
+    "steps": [
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      },
+      {
+        "wait": "限价 21000 先后买入 2 手、2 手"
+      },
+      {
+        "price": "20999.75",
+        "aggressorSide": "sell",
+        "size": "3"
+      }
+    ],
+    "testOnly": true
+  },
+  "lifecycle": {
+    "startSnapshot": "exposed",
+    "steps": [
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      },
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      },
+      {
+        "price": "21001",
+        "aggressorSide": "buy",
+        "size": "2"
+      }
+    ]
+  }
+}

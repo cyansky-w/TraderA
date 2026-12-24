@@ -33,6 +33,8 @@ def install(base, *, load=False, chart=False, manual=False, rollover=False):
         inject("trading","    await service.start()",
                f"import time\n    offset = int(Path({str(base)!r},'offset').read_text())\n    service.clock = lambda: time.time_ns()+offset")
     if manual:
+        inject("market","    await market.start()",
+               f"from scripts.acceptance.p06_ui import backfill_trial\n    from .live import Upstream\n    market.track_task(asyncio.create_task(backfill_trial(market, Path({str(base)!r}), Upstream)))")
         inject("trading","    await service.start()",
                f"from scripts.acceptance.p06_fixture import delay_consumer\n    delay_consumer(service, Path({str(base)!r}))")
     return root
@@ -57,6 +59,16 @@ def write(path, data):
 
 async def setup_market(market, base, load, manual):
     src = market.registry.entry("tickstream").source
+    if manual and (base/"offset").exists():
+        # Bound chart warmup for the synthetic rollover trial.
+        original_describe = src.describe
+        async def describe(source_id):
+            result = await original_describe(source_id)
+            for entry in result["rows"]:
+                for period in entry["periods"]:
+                    period["depth"] = "P7D"
+            return result
+        src.describe = describe
     if (base/"offset").exists():
         src.clock = lambda: time.time_ns()+json_offset
         json_offset = int((base/"offset").read_text())
@@ -119,6 +131,8 @@ async def setup_market(market, base, load, manual):
                                                 ended=time.time_ns()))
                 if not started and time.monotonic()-last>.5:
                     last = time.monotonic()
+                    if mode()=="paused":
+                        socket.frames.put_nowait({"type":"ping"})
                     for r in roots:
                         if mode()=="overflow":
                             for _ in range(90):

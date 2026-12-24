@@ -446,9 +446,7 @@
      "type": "string"
     },
     "tick": {
-     "additionalProperties": true,
-     "title": "Tick",
-     "type": "object"
+     "$ref": "#/$defs/ReplayTick"
     }
    },
    "required": [
@@ -518,6 +516,119 @@
     "mode"
    ],
    "title": "Open",
+   "type": "object"
+  },
+  "ReplayTick": {
+   "additionalProperties": false,
+   "properties": {
+    "contractInstrumentId": {
+     "title": "Contractinstrumentid",
+     "type": "string"
+    },
+    "contractId": {
+     "title": "Contractid",
+     "type": "string"
+    },
+    "exchangeTime": {
+     "pattern": "^[0-9]{1,19}$",
+     "title": "Exchangetime",
+     "type": "string"
+    },
+    "generation": {
+     "minimum": 1,
+     "title": "Generation",
+     "type": "integer"
+    },
+    "sequence": {
+     "minimum": 1,
+     "title": "Sequence",
+     "type": "integer"
+    },
+    "price": {
+     "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+     "title": "Price",
+     "type": "string"
+    },
+    "size": {
+     "pattern": "^[1-9][0-9]{0,5}$",
+     "title": "Size",
+     "type": "string"
+    },
+    "aggressorSide": {
+     "enum": [
+      "buy",
+      "sell",
+      "unknown"
+     ],
+     "title": "Aggressorside",
+     "type": "string"
+    },
+    "tradeId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Tradeid"
+    },
+    "receivedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Receivedat"
+    },
+    "instrument": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Instrument"
+    },
+    "sourceKind": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sourcekind"
+    },
+    "type": {
+     "const": "trade",
+     "default": "trade",
+     "title": "Type",
+     "type": "string"
+    }
+   },
+   "required": [
+    "contractInstrumentId",
+    "contractId",
+    "exchangeTime",
+    "generation",
+    "sequence",
+    "price",
+    "size",
+    "aggressorSide"
+   ],
+   "title": "ReplayTick",
    "type": "object"
   },
   "Restore": {

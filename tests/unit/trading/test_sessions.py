@@ -88,3 +88,42 @@ def test_branch_at_0942_new_york(tmp_path):
     assert len(s.store.fills(fork.sessionId))==2
     assert not s.store.receipt(fork.sessionId,"cancel",{})
     s.close()
+
+def test_demo_forks_are_owned_replays_not_active_demo(tmp_path):
+    s = Sessions(tmp_path/"db")
+    source = s.open("demo",clock="100")
+    sid = source.sessionId
+    snap = s.snapshot(sid,"saved","A")
+    for fork in (s.branch(sid,"100","A"),s.restore(snap.snapshotId,"A")):
+        assert (fork.mode, fork.owner)==("replay","A")
+        assert s.advance_to(fork.sessionId,"200").clock=="200"
+    with pytest.raises(ValueError):
+        s.restore(snap.snapshotId,"B")
+    assert s.store.load(sid)==source
+    s.close()
+
+
+def test_same_sequence_distinct_contracts_daily_roll_and_resume(tmp_path):
+    from modules.trading.backend.models import Terms
+    from decimal import Decimal as D
+    s=Sessions(tmp_path/"db")
+    sid=s.open("replay",clock="1").sessionId
+    def push(k,n,px,day,target=sid):
+        row=dict(contractInstrumentId=k,contractId=k,exchangeTime=str(10*n),generation=1,sequence=n,
+                 price=str(px),size="3",aggressorSide="buy",day=day)
+        assert s.feed_tick(target,row)=="queued"
+    for k in ("MNQ","NQ"):
+        s.ensure(sid,Terms(k,D(".25"),D(2),D(".6"),k))
+        push(k,1,100,"day1")
+    a=s.advance_to(sid,"10")
+    assert [b.sequence for b in a.books.values()]==[1,1]
+    s.command(sid,"buy","submit",dict(contractInstrumentId="MNQ",side="buy",qty="1",kind="market"))
+    push("MNQ",2,101,"day1")
+    before=s.advance_to(sid,"20")
+    snap=s.snapshot(sid,"before roll")
+    for target in (sid,s.restore(snap.snapshotId).sessionId):
+        push("MNQ",3,105,"day2",target)
+        a=s.advance_to(target,"30")
+        assert a.dayStart==before.equity and a.equity-a.dayStart==8
+        assert a.books["NQ"].mark==100
+    s.close()

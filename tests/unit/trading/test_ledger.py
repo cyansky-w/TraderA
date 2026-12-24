@@ -39,3 +39,18 @@ def test_failure_between_fills_and_restart(tmp_path):
     assert [r["qty"] for r in store.fills("a")] == [2,1]
     assert store.replay_verify("a") == D("49998.2")
     store.close()
+
+
+def test_deferred_commit_failure_rolls_back(tmp_path):
+    db = sqlite3.connect(tmp_path/"db",isolation_level=None)
+    db.executescript("""
+      PRAGMA foreign_keys=ON;
+      CREATE TABLE orders(id INTEGER PRIMARY KEY);
+      CREATE TABLE fills(id INTEGER REFERENCES orders(id) DEFERRABLE INITIALLY DEFERRED);
+    """)
+    with pytest.raises(sqlite3.IntegrityError):
+        with transaction(db):
+            db.execute("INSERT INTO fills VALUES (1)")
+            assert db.execute("SELECT COUNT(*) FROM fills").fetchone()[0]==1
+    assert not db.in_transaction and db.execute("SELECT COUNT(*) FROM fills").fetchone()[0]==0
+    db.close()

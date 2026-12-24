@@ -37,7 +37,12 @@ def test_no_chart_and_no_injection(tmp_path, missing):
             with pytest.raises(ContractError):
                 await call("session.open",dict(mode="demo"))
             with pytest.raises(ContractError):
-                await call("session.feed_tick",dict(live,tick={}))
+                await call("session.feed_tick",dict(live,tick=dict(contractInstrumentId="MNQ",contractId="MNQ",
+                    exchangeTime="100",generation=1,sequence=1,price="21000",size="1",aggressorSide="buy")))
+            for origin in ("ai","code"):
+                caller={"origin":origin,"workspaceId":a,"module":None}
+                with pytest.raises(ContractError):
+                    await host.call("trading.session.open",dict(mode="replay"),caller=caller)
             with pytest.raises(ContractError):
                 await call("orders.submit",dict(live,requestId="1",side="buy",qty="1",kind="market",
                              contractId="MNQH2026", contractInstrumentId="m"))

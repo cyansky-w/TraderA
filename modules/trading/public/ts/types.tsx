@@ -149,9 +149,22 @@ at: string
 }
 export interface Feed {
 sessionId: string
-tick: {
-[k: string]: unknown
+tick: ReplayTick
 }
+export interface ReplayTick {
+contractInstrumentId: string
+contractId: string
+exchangeTime: string
+generation: number
+sequence: number
+price: string
+size: string
+aggressorSide: ("buy" | "sell" | "unknown")
+tradeId?: (string | null)
+receivedAt?: (string | null)
+instrument?: (string | null)
+sourceKind?: (string | null)
+type?: "trade"
 }
 export interface Open {
 mode: ("demo" | "live_sim" | "replay")

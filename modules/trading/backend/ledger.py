@@ -141,9 +141,19 @@ class LedgerStore:
     def replay_verify(self, sid):
         a = self.load(sid)
         total = a.initial
+        fills = self.fills(sid)
+        quantities = {}
+        for f in fills:
+            quantities[f["orderId"]] = quantities.get(f["orderId"],0) + f["qty"]
+        orders = dict(self.db.execute("SELECT id,data FROM orders WHERE sid=?", (sid,)))
         for b in a.books.values():
+            for o in b.orders:
+                if (quantities.pop(o.orderId,0) != o.filledQty or
+                        o.qty != o.filledQty + o.remainingQty + o.cancelledQty or
+                        orders.pop(o.orderId,None) != encode(asdict(o))):
+                    raise ValueError("委托余量或成交不一致")
             qty, avg, fees = 0, D(0), D(0)
-            for f in self.fills(sid):
+            for f in fills:
                 if f["contractId"] != b.terms.contractId:
                     continue
                 q = f["qty"] * (1 if f["side"] == "buy" else -1)
@@ -159,6 +169,8 @@ class LedgerStore:
             if (qty,avg,fees) != (b.netQty,b.average,b.fees):
                 raise ValueError("持仓或费用对账失败")
             total -= fees
+        if quantities or orders:
+            raise ValueError("存在未关联委托或成交")
         if total != a.balance:
             raise ValueError("账户余额对账失败")
         return total

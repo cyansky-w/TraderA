@@ -1,5 +1,4 @@
 """Public, workspace-scoped manual simulation contracts."""
-import asyncio
 from collections.abc import AsyncIterator
 from dataclasses import asdict
 from pathlib import Path
@@ -41,8 +40,24 @@ class Restore(Model):
     snapshotId: str
 
 
+class ReplayTick(Model):
+    contractInstrumentId: str
+    contractId: str
+    exchangeTime: str = Field(pattern=r"^[0-9]{1,19}$")
+    generation: int = Field(ge=1)
+    sequence: int = Field(ge=1)
+    price: str = Field(pattern=r"^[0-9]+(?:\.[0-9]+)?$")
+    size: str = Field(pattern=r"^[1-9][0-9]{0,5}$")
+    aggressorSide: Literal["buy","sell","unknown"]
+    tradeId: str | None = None
+    receivedAt: str | None = None
+    instrument: str | None = None
+    sourceKind: str | None = None
+    type: Literal["trade"] = "trade"
+
+
 class Feed(Account):
-    tick: dict[str, Any]
+    tick: ReplayTick
 
 
 class Command(Account):
@@ -134,15 +149,18 @@ async def perform(name, body, call):
         a = await db(s.store.load,sid)
         check(a.owner==ws or sid in (service.live.sessionId,service.current.sessionId),"账户不属于此工作区")
         if name=="session.snapshot":
-            return asdict(await db(s.snapshot,sid,body.name))
+            return asdict(await db(s.snapshot,sid,body.name,ws))
         if name=="session.branch":
-            return summary(await db(s.branch,sid,body.at))
+            return summary(await db(s.branch,sid,body.at,ws))
         if name=="session.feed_tick":
             check(a.mode=="replay","禁止向活动账户注入历史")
-            tick = body.tick
+            tick = body.tick.model_dump(exclude_none=True)
             terms = await get_terms(service.ctx,tick["contractInstrumentId"],tick["exchangeTime"],ws)
-            await db(s.ensure,sid,terms)
+            check(terms.contractId == tick["contractId"] and terms.contractInstrumentId==tick["contractInstrumentId"],
+                  "合约不匹配")
+            check(int(tick["exchangeTime"])>=int(a.clock),"late tick")
             tick["day"] = await service.day_for(tick["exchangeTime"])
+            await db(s.ensure,sid,terms)
             return dict(status=await db(s.feed_tick,sid,tick))
         if name=="session.advance_to":
             before = len(s.pending[sid])
@@ -160,7 +178,7 @@ async def perform(name, body, call):
 async def execute(name,body,call):
     try:
         return await perform(name,body,call)
-    except (ValueError, KeyError, ArithmeticError) as err:
+    except (ValueError, KeyError, ArithmeticError, OverflowError, OSError) as err:
         raise ContractError("invalid_input",str(err)) from err
 
 

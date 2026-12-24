@@ -55,14 +55,15 @@ class Sessions:
         key = row["contractInstrumentId"]
         b = a.books[key]
         if day and a.day != day:
-            a = replace(a, day=day, dayStart=a.equity)
+            a = replace(a, day=day, dayStart=a.equity if a.day or a.scenario else a.initial)
         if cursor is not None:
             a = replace(a, cursor=cursor)
         at = int(row["exchangeTime"] if a.mode == "replay" else row["receivedAt"])
         tick = Tick(row["sequence"], D(row["price"]), int(row["size"]), row["aggressorSide"],
                     at, row["generation"], row["contractId"], row.get("tradeId") or "")
         if a.mode == "replay" and (b.generation < tick.generation or b.status == "waiting"):
-            b = replace(b,generation=tick.generation,sequence=tick.sequence-1)
+            check(b.status!="isolated","旧合约已隔离")
+            b = replace(b,generation=tick.generation,sequence=tick.sequence-1,status="connected")
         change = self.engine.process_tick(b,tick)
         if change.state == b:
             return a
@@ -143,36 +144,41 @@ class Sessions:
             del queue[k]
         return self.store.save(replace(a,clock=str(at)))
 
-    def snapshot(self, sid, name):
+    def snapshot(self, sid, name, owner=None):
         a = self.store.load(sid)
         check(a.mode != "live_sim", "不能覆盖实时模拟账本")
+        if owner is not None:
+            check(not a.owner or a.owner==owner, "会话不匹配")
+            a = replace(a,owner=owner)
         token = uuid4().hex
         with transaction(self.store.db):
             self.store.db.execute("INSERT INTO snapshots VALUES (?,?,?,?,?)",
                                   (token,sid,a.revision,name,ACCOUNT.dump_json(a)))
         return Snapshot(token,a.clock,a.revision)
 
-    def _duplicate(self, a, at):
+    def _duplicate(self, a, at, owner=None):
         check(a.mode != "live_sim", "实时模拟不可复制")
+        check(owner is None or not a.owner or a.owner==owner, "会话不匹配")
         new = uuid4().hex
         with transaction(self.store.db):
             for table, fields in (("requests","id,rev,payload,result"),("fills","rev,idx,data"),
                                   ("events","rev,at,data")):
                 self.store.db.execute(f"INSERT INTO {table} SELECT ?,{fields} FROM {table} WHERE sid=? AND rev<=?",
                                       (new,a.sessionId,a.revision))
-            return self.store._write(replace(a,sessionId=new,clock=str(at)))
+            return self.store._write(replace(a, sessionId=new, clock=str(at), mode="replay",
+                                             owner=owner or a.owner, scenario="", cursor=0, paused=False))
 
-    def branch(self, sid, at):
+    def branch(self, sid, at, owner=None):
         a = self.store.load(sid)
         check(int(at) <= int(a.clock), "future branch")
         row = self.store.db.execute("SELECT data FROM events WHERE sid=? AND at<=? ORDER BY rev DESC LIMIT 1",
                                     (sid,int(at))).fetchone()
         check(row, "无历史快照")
-        return self._duplicate(replace(ACCOUNT.validate_json(row[0]),sessionId=sid), at)
+        return self._duplicate(replace(ACCOUNT.validate_json(row[0]),sessionId=sid), at, owner)
 
     def restore(self, snapshotId, owner=None):
         row = self.store.db.execute("SELECT data FROM snapshots WHERE id=?", (snapshotId,)).fetchone()
         check(row, "快照不存在")
         a = ACCOUNT.validate_json(row[0])
         check(owner is None or a.owner == owner, "快照不属于本会话")
-        return self._duplicate(a,a.clock)
+        return self._duplicate(a,a.clock,owner)

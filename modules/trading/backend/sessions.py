@@ -1,0 +1,164 @@
+"""Single-writer account commands and time-bounded replay."""
+import json
+from collections import defaultdict
+from dataclasses import replace, asdict, dataclass
+from decimal import Decimal as D
+from uuid import uuid4
+
+from .ledger import LedgerStore, Account, ACCOUNT, encode, transaction
+from .matching import MatchingEngine, check
+from .models import State, Tick
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    snapshotId: str
+    clock: str
+    eventIndex: int
+
+
+class Sessions:
+    def __init__(self, path):
+        self.store = LedgerStore(path)
+        self.engine = MatchingEngine()
+        self.pending = defaultdict(dict)
+
+    def close(self):
+        self.store.close()
+
+    def open(self, mode, sessionId=None, clock=None, owner=""):
+        check(mode in ("demo","replay","live_sim"), "未知账户")
+        if mode == "live_sim":
+            sessionId = "live_sim"
+        if sessionId and self.store.db.execute("SELECT 1 FROM accounts WHERE sid=?", (sessionId,)).fetchone():
+            a = self.store.load(sessionId)
+            check(a.mode == mode and a.owner == owner, "会话不匹配")
+            return a
+        check(not sessionId or sessionId == "live_sim", "会话不存在")
+        return self.store.save(Account(sessionId or uuid4().hex, mode, str(int(clock or 0)), owner))
+
+    def ensure(self, sid, terms):
+        a = self.store.load(sid)
+        key = terms.contractInstrumentId
+        if key in a.books:
+            check(a.books[key].terms == terms, "合约条款已变化")
+            return a
+        return self.store.save(replace(a, books={**a.books,key:State(terms)}))
+
+    def status(self, sid, key, status, gen=None, seq=None):
+        a = self.store.load(sid)
+        b = self.engine.apply_status(a.books[key], status, gen, seq).state
+        return self.store.save(replace(a,books={**a.books,key:b}))
+
+    def tick(self, sid, row, day="", cursor=None):
+        a = self.store.load(sid)
+        key = row["contractInstrumentId"]
+        b = a.books[key]
+        if day and a.day != day:
+            a = replace(a, day=day, dayStart=a.equity)
+        if cursor is not None:
+            a = replace(a, cursor=cursor)
+        at = int(row["exchangeTime"] if a.mode == "replay" else row["receivedAt"])
+        tick = Tick(row["sequence"], D(row["price"]), int(row["size"]), row["aggressorSide"],
+                    at, row["generation"], row["contractId"], row.get("tradeId") or "")
+        if a.mode == "replay" and (b.generation < tick.generation or b.status == "waiting"):
+            b = replace(b,generation=tick.generation,sequence=tick.sequence-1)
+        change = self.engine.process_tick(b,tick)
+        if change.state == b:
+            return a
+        if change.state.status == "gap":
+            return self.status(sid,key,"gap")
+        return self.store.apply_tick_atomic(sid,tick,change,account=a)
+
+    def command(self, sid, rid, method, data, at=None):
+        payload = dict(method=method,data=data)
+        cached = self.store.receipt(sid,rid,payload)
+        if cached is not None:
+            return cached
+        a = self.store.load(sid)
+        key = data["contractInstrumentId"]
+        b = a.books[key]
+        check(data.get("contractId", b.terms.contractId) == b.terms.contractId, "合约不匹配")
+        when = int(at if at is not None else a.clock)
+        price = D(data["limitPrice"]) if data.get("limitPrice") is not None else None
+        if method == "submit":
+            check(not a.paused or data.get("reduceOnly"), "账户暂停")
+            if data.get("reduceOnly"):
+                check(data.get("positionId") == key and data.get("expectedVersion") == b.version, "仓位已变化")
+            change = self.engine.submit_order(b,data["side"],int(data["qty"]),data["kind"],price,
+                                              data.get("reduceOnly",False),when,data.get("instrumentId",""))
+        elif method == "amend":
+            change = self.engine.amend_order(b,data["orderId"],int(data["remainingQty"]),price,
+                                             data["expectedVersion"],when)
+        elif method == "cancel":
+            change = self.engine.cancel_order(b,data["orderId"],data["expectedVersion"])
+        elif method == "settle":
+            check(data["expectedVersion"] == b.version and data["positionId"] == key, "仓位已变化")
+            change = self.engine.settle_isolated_position(b,D(data["settlePrice"]),int(data["qty"]),when)
+        else:
+            raise ValueError("未知操作")
+        orders = change.state.orders
+        o = next((o for o in orders if o.orderId == data.get("orderId")), orders[-1])
+        result = json.loads(encode(asdict(o)))
+        updated = replace(a,books={**a.books,key:change.state})
+        self.store.apply_command_atomic(sid,rid,payload,(updated,change.fills,result))
+        return result
+
+    def feed_tick(self, sid, tick):
+        a = self.store.load(sid)
+        check(a.mode == "replay", "仅回放账户接受历史行情")
+        b = a.books[tick["contractInstrumentId"]]
+        check(b.terms.contractId == tick["contractId"], "合约不匹配")
+        seq = tick["generation"],tick["sequence"]
+        token = tick["contractInstrumentId"], *seq
+        if token in self.pending[sid] or seq <= (b.generation,b.sequence):
+            return "duplicate"
+        check(int(tick["exchangeTime"]) >= int(a.clock), "late tick")
+        self.pending[sid][token] = tick
+        return "queued"
+
+    def advance_to(self, sid, at):
+        a = self.store.load(sid)
+        check(a.mode == "replay" and int(at) >= int(a.clock), "clock may only move forward")
+        queue = self.pending[sid]
+        for k,r in sorted(queue.items(), key=lambda p:int(p[1]["exchangeTime"])):
+            if int(r["exchangeTime"]) > int(at):
+                break
+            a = self.tick(sid,r,r.get("day",""))
+            check(a.books[k[0]].status != "gap", "gap")
+            del queue[k]
+        return self.store.save(replace(a,clock=str(at)))
+
+    def snapshot(self, sid, name):
+        a = self.store.load(sid)
+        check(a.mode != "live_sim", "不能覆盖实时模拟账本")
+        token = uuid4().hex
+        with transaction(self.store.db):
+            self.store.db.execute("INSERT INTO snapshots VALUES (?,?,?,?,?)",
+                                  (token,sid,a.revision,name,ACCOUNT.dump_json(a)))
+        return Snapshot(token,a.clock,a.revision)
+
+    def _duplicate(self, a, at):
+        check(a.mode != "live_sim", "实时模拟不可复制")
+        new = uuid4().hex
+        with transaction(self.store.db):
+            for table, fields in (("requests","id,rev,payload,result"),("fills","rev,idx,data"),
+                                  ("events","rev,at,data")):
+                self.store.db.execute(f"INSERT INTO {table} SELECT ?,{fields} FROM {table} WHERE sid=? AND rev<=?",
+                                      (new,a.sessionId,a.revision))
+            return self.store._write(replace(a,sessionId=new,clock=str(at)))
+
+    def branch(self, sid, at):
+        a = self.store.load(sid)
+        check(int(at) <= int(a.clock), "future branch")
+        row = self.store.db.execute("SELECT data FROM events WHERE sid=? AND at<=? ORDER BY rev DESC LIMIT 1",
+                                    (sid,int(at))).fetchone()
+        check(row, "无历史快照")
+        return self._duplicate(replace(ACCOUNT.validate_json(row[0]),sessionId=sid), at)
+
+    def restore(self, snapshotId, owner=None):
+        row = self.store.db.execute("SELECT data FROM snapshots WHERE id=?", (snapshotId,)).fetchone()
+        check(row, "快照不存在")
+        a = ACCOUNT.validate_json(row[0])
+        check(owner is None or a.owner == owner, "快照不属于本会话")
+        return self._duplicate(a,a.clock)

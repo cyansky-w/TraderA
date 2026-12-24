@@ -2,12 +2,14 @@
 import asyncio
 import json
 import sys
+import time
 from decimal import Decimal
 from urllib.parse import urlencode
 
 from ..common import MarketError
 from ..network import retry_at_of
 from .base import Source, coverage, row
+from .tickstream_contracts import Contracts
 
 
 class TickStreamSource(Source):
@@ -25,12 +27,15 @@ class TickStreamSource(Source):
         self.lock = asyncio.Lock()
         self.verified = []
         self.epoch = 0
+        self.contracts = Contracts(market)
+        self.refresh_lock = asyncio.Lock()
+        self.clock = time.time_ns
         self.demo = (market.root / "futures_fixture" / "manifest.json").is_file()
 
     async def describe(self, source_id):
         scope = {"venues": ["xcme"], "marketTypes": ["future"], "assetClasses": ["index"]}
         return coverage([
-            row(scope, "bars", [("1m", "1y", 1440)], live="realtime"),
+            row(scope, "bars", [("1m", "P1Y", 1440)], live="realtime", live_periods=["1m"]),
             row(scope, "trades", live="realtime"),
         ], concurrency=2, rpm=60)
 
@@ -59,6 +64,7 @@ class TickStreamSource(Source):
     async def disconnect(self):
         self.epoch += 1
         self.verified = []
+        self.contracts.confirmed.clear()
 
     async def panel_configure(self, action, settings):
         if self.demo:
@@ -88,6 +94,7 @@ class TickStreamSource(Source):
                 await self.disconnect()
                 await self.load_secrets(self.id)
                 self.verified = roots
+                self.contracts.update(payload, self.clock())
                 self.market.registry.set_rejected(self.id, None)
                 await self.market.admin.write({"operation": {"op": "enable", "source": self.id}})
             return {"changed": action == "save", "symbols": roots}
@@ -99,6 +106,41 @@ class TickStreamSource(Source):
         if not key:
             raise MarketError("source_unavailable", "Tick-Stream API Key required")
         return key
+
+    async def refresh(self, force=False):
+        async with self.refresh_lock:
+            await self.active_key()
+            if not force and self.contracts.recent(self.clock()):
+                return
+            epoch = self.epoch
+            payload = await self.rest("symbols")
+            if epoch != self.epoch:
+                raise MarketError("source_unavailable", "Tick-Stream session changed")
+            self.contracts.update(payload, self.clock())
+            self.verified = sorted(self.contracts.confirmed)
+
+    async def catalog(self, source_id, scope, environment, cursor):
+        if cursor or environment != "production" or "xcme" not in (scope.get("venues") or ["xcme"]):
+            return [], None
+        await self.refresh()
+        return [{"type": "contract", "instrument": r} for r in self.contracts.records.values()], None
+
+    async def search(self, source_id, query, scope, limit):
+        if scope.get("markets") or not query or not any(root.startswith(query.upper()) or
+                query.upper().startswith(root) for root in ("MNQ", "MES", "NQ", "ES")):
+            return []
+        rows, _ = await self.catalog(source_id, scope, "production", None)
+        return [r for r in rows if r["instrument"]["symbol"].startswith(query.upper())][:limit]
+
+    async def terms(self, source_id, target):
+        return await self.futures_terms(source_id, target, None)
+
+    async def futures_terms(self, source_id, target, futures_at):
+        await self.refresh()
+        return self.contracts.terms(target.instrument, futures_at or self.clock())
+
+    def check_periods(self, instrument, opens, closes):
+        self.contracts.check_periods(instrument, opens, closes)
 
     async def rest(self, path, params=None, *, key=None):
         if self.demo or path not in ("symbols", "ticks", "history/ticks"):

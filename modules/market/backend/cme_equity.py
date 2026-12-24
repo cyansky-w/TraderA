@@ -9,14 +9,17 @@ Holiday calendar: https://www.cmegroup.com/trading-hours.html
 from datetime import date
 
 FIRST = date(2024, 1, 1)
-LAST = date(2026, 1, 31)
+LAST = date(2027, 3, 19)
 ZONE = "America/Chicago"
 # Minutes since local midnight. Other dates inherit the CMES holiday schedule.
 SPECIAL = {
     "2024-06-19": 720, "2024-11-29": 735, "2024-12-24": 735,
     "2025-01-09": 510, "2025-06-19": 720, "2025-11-28": 735, "2025-12-24": 735,
+    "2026-01-19": 720, "2026-02-16": 720, "2026-04-03": 495, "2026-05-25": 720,
+    "2026-06-19": 720, "2026-07-03": 720, "2026-09-07": 720, "2026-11-26": 720,
+    "2026-11-27": 735, "2026-12-24": 735, "2027-01-18": 720, "2027-02-15": 720,
 }
-FINGERPRINT = ("globex-equity-v1", str(FIRST), str(LAST), *(f"{k}={v}" for k, v in SPECIAL.items()))
+FINGERPRINT = ("globex-equity-v2", str(FIRST), str(LAST), *(f"{k}={v}" for k, v in SPECIAL.items()))
 
 
 def schedule(base):

@@ -116,6 +116,13 @@ class MatchingEngine:
         _price(s, tick.price)
         s = replace(s, status="active", sequence=tick.sequence, received=tick.received, mark=tick.price,
                     lastTrade=dict(tradeId=tick.tradeId, size=str(tick.size), side=tick.side))
+        if not hasattr(self,"_finished"):
+            self._finished = {}
+        if self._finished.get(tick.contractId) is s.orders:
+            return ChangeSet(s)
+        if not any(o.remainingQty for o in s.orders):
+            self._finished[tick.contractId] = s.orders
+            return ChangeSet(s)
         left, orders, fills = tick.size, [], []
         for o in s.orders:
             if not o.remainingQty or not follows_order(tick, o):

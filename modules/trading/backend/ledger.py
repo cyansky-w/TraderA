@@ -67,16 +67,41 @@ class LedgerStore:
         CREATE TABLE IF NOT EXISTS positions(sid TEXT, instrument TEXT, qty INTEGER, avg TEXT, PRIMARY KEY(sid,instrument));
         CREATE TABLE IF NOT EXISTS marks(sid TEXT, instrument TEXT, price TEXT, PRIMARY KEY(sid,instrument));
         CREATE TABLE IF NOT EXISTS orders(sid TEXT, id TEXT, data TEXT, PRIMARY KEY(sid,id));
+        CREATE TABLE IF NOT EXISTS live_marks(sid TEXT, instrument TEXT, seq INTEGER,
+          received INTEGER, price TEXT, revision INTEGER, PRIMARY KEY(sid,instrument));
         """)
+        self._live_cache = None
+        # WAL NORMAL on the mark-only writer keeps per-print atomicity and process
+        # crash recovery. A machine power loss can discard the most recent marks.
+        # Orders, fills, status changes and account snapshots retain FULL sync.
+        self._marks = self.db
+        if str(path) != ":memory:":
+            self._marks = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
+            self._marks.execute("PRAGMA synchronous=NORMAL")
 
     def close(self):
+        if self._marks is not self.db:
+            self._marks.close()
         self.db.close()
 
     def load(self, sid):
-        row = self.db.execute("SELECT data FROM accounts WHERE sid=?", (sid,)).fetchone()
+        if sid == "live_sim" and self._live_cache is not None:
+            return self._live_cache
+        row = self.db.execute("SELECT data,rev FROM accounts WHERE sid=?", (sid,)).fetchone()
         if not row:
             raise ValueError("会话不存在")
-        return ACCOUNT.validate_json(row[0])
+        a = ACCOUNT.validate_json(row[0])
+        if a.mode=="live_sim":
+            books = a.books.copy()
+            clock = int(a.clock)
+            revision = row[1]
+            for k,seq,received,price,rev in self.db.execute(
+                    "SELECT instrument,seq,received,price,revision FROM live_marks WHERE sid=?", (sid,)):
+                books[k] = replace(books[k],sequence=seq,received=received,mark=D(price),status="active")
+                clock = max(clock,received)
+                revision = max(revision,rev)
+            a = replace(a,books=books,clock=str(clock),revision=revision)
+        return a
 
     def fills(self, sid):
         return [dict(json.loads(data), fillId=f"{sid}:{rev}:{i}")
@@ -91,16 +116,24 @@ class LedgerStore:
 
     def save(self, account, fills=(), receipt=None):
         with transaction(self.db):
-            return self._write(account, fills, receipt)
+            saved = self._write(account, fills, receipt)
+        if saved.mode == "live_sim":
+            self._live_cache = saved
+        return saved
 
     def _write(self, a, fills=(), receipt=None):
         sid = a.sessionId
         sql = self.db.execute
-        previous = sql("SELECT rev FROM accounts WHERE sid=?", (sid,)).fetchone()
+        previous = sql("SELECT max(rev,coalesce((SELECT max(revision) FROM live_marks WHERE sid=?),0)) "
+                       "FROM accounts WHERE sid=?", (sid,sid)).fetchone()
         if previous and previous[0] != a.revision:
             raise ValueError("账本版本已更新")
         rev = a.revision + 1
         a = replace(a, revision=rev)
+        previous_books = self._live_cache.books if self._live_cache and a.mode=="live_sim" else {}
+        if a.mode=="live_sim":
+            self._live_cache = None
+            sql("DELETE FROM live_marks WHERE sid=?",(sid,))
         data = ACCOUNT.dump_json(a, exclude={"books":{"__all__":{"lastTrade"}}} if a.mode=="live_sim" else None)
         sql("INSERT OR REPLACE INTO accounts VALUES (?,?,?)", (sid,rev,data))
         if a.mode != "live_sim":
@@ -110,7 +143,10 @@ class LedgerStore:
                 (sid,key,b.terms.contractId,b.generation,b.sequence))
             sql("INSERT OR REPLACE INTO positions VALUES (?,?,?,?)", (sid,key,b.netQty,str(b.average)))
             sql("INSERT OR REPLACE INTO marks VALUES (?,?,?)", (sid,key,str(b.mark)))
-            for o in b.orders:
+            previous_orders = previous_books[key].orders if key in previous_books else ()
+            for index,o in enumerate(b.orders):
+                if index<len(previous_orders) and previous_orders[index] is o:
+                    continue
                 sql("INSERT OR REPLACE INTO orders VALUES (?,?,?)", (sid,o.orderId,encode(asdict(o))))
         for i, f in enumerate(fills):
             sql("INSERT INTO fills VALUES (?,?,?,?)", (sid,rev,i,encode(asdict(f))))
@@ -120,6 +156,30 @@ class LedgerStore:
         return a
 
     def apply_tick_atomic(self, session_id, tick, changes, *, account=None):
+        if account and account.mode=="live_sim" and not changes.fills:
+            key = changes.state.terms.contractInstrumentId
+            old = self.load(session_id)
+            b, previous = changes.state, old.books[key]
+            if (tick.generation,tick.sequence) <= (previous.generation,previous.sequence):
+                return old
+            if (account.day==old.day and b.orders==previous.orders and b.generation==previous.generation
+                    and tick.contractId==b.terms.contractId and (b.generation,b.sequence)==(tick.generation,tick.sequence)):
+                # Only the mark and checkpoint moved. Persist this delta atomically.
+                # The next full account write folds every live delta into its snapshot.
+                with transaction(self._marks):
+                    sql = self._marks.execute
+                    revision = sql("SELECT max(rev,coalesce((SELECT max(revision) FROM live_marks WHERE sid=?),0)) "
+                                   "FROM accounts WHERE sid=?", (session_id,session_id)).fetchone()
+                    if not revision or revision[0] != account.revision:
+                        raise ValueError("账本版本已更新")
+                    sql("INSERT OR REPLACE INTO live_marks VALUES (?,?,?,?,?,?)",
+                        (session_id,key,b.sequence,b.received,str(b.mark),account.revision+1))
+                    sql("UPDATE session_checkpoints SET seq=? WHERE sid=? AND instrument=? AND code=?",
+                        (b.sequence,session_id,key,b.terms.contractId))
+                    sql("UPDATE marks SET price=? WHERE sid=? AND instrument=?",(str(b.mark),session_id,key))
+                self._live_cache = replace(account,revision=account.revision+1,
+                      books={**account.books,key:b},clock=str(max(tick.received,int(account.clock))))
+                return self._live_cache
         with transaction(self.db):
             old = self.load(session_id)
             b = changes.state
@@ -130,7 +190,10 @@ class LedgerStore:
             if (b.generation,b.sequence) != (tick.generation,tick.sequence) or tick.contractId != b.terms.contractId:
                 raise ValueError("逐笔水位不匹配")
             a = account or old
-            return self._write(replace(a, books={**a.books,key:b},clock=str(max(tick.received,int(a.clock)))), changes.fills)
+            updated = self._write(replace(a, books={**a.books,key:b},clock=str(max(tick.received,int(a.clock)))), changes.fills)
+        if updated.mode=="live_sim":
+            self._live_cache = updated
+        return updated
 
     def apply_command_atomic(self, session_id, request_id, payload, changes):
         account, fills, result = changes

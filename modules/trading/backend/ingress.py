@@ -7,6 +7,7 @@ class Ingress:
         self.capacity, self.max_age_ns = capacity, max_age_ns
         self.queue = deque()
         self.status = "waiting"
+        self.reconnecting = False
         self.generation = self.sequence = self.dropped = self.peak = self.delay = self.last_processed = 0
 
     @property

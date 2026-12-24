@@ -1,0 +1,47 @@
+{
+  "POST /demo/control": {
+    "userOnly": "Advances an isolated user-operated exercise."
+  },
+  "trading.session.open": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  },
+  "trading.session.snapshot": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  },
+  "trading.session.feed_tick": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  },
+  "trading.session.advance_to": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  },
+  "trading.session.branch": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  },
+  "trading.session.restore": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  },
+  "trading.orders.submit": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  },
+  "trading.orders.cancel": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  },
+  "trading.orders.amend": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  },
+  "trading.orders.list": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  },
+  "trading.account.summary": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  },
+  "trading.account.positions": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  },
+  "trading.account.fills": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  },
+  "trading.account.settle_isolated": {
+    "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
+  }
+}

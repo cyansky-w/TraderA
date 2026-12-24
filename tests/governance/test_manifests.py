@@ -26,7 +26,7 @@ def test_manifest_presets_schema_accepts_valid_and_rejects_invalid():
 
 
 def test_official_presets_reference_only_own_or_required_modules():
-    expected = {"chart": "watch", "quant": "research", "agent": "ai", "developer": "development"}
+    expected = {"chart": "watch", "quant": "research", "agent": "ai", "developer": "development", "trading": "day-trading"}
     manifests = {p.parent.name: json.loads(p.read_text(encoding="utf-8"))
                  for p in ROOT.glob("modules/*/talyx.module.json")}
     assert expected.keys() <= manifests.keys()

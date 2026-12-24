@@ -40,6 +40,7 @@
       "title": "Chart",
       "icon": "chart",
       "launcher": true,
+      "actions": {"selection_state": {"type":"object","additionalProperties":false}},
       "description": "Charts. Open targets: objectId \"instrument:<instrumentId>/<timeframe>@<YYYY-MM-DD>\" opens a new chart of that instrument on that timeframe with that day in view; \";basis=last|mark|index\" or \";import=<importId>\" may follow."
     }
   },

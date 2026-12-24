@@ -62,6 +62,10 @@ class ChartClient:
         """Recompute one indicator instance (instanceId) or all indicators on an open chart. Returns the result."""
         return await self.ctx.call("chart.retry_indicator", input, workspace=workspace)
 
+    async def selection_current(self, input: dict, *, workspace: str | None = None) -> Any:
+        """Read the workspace selection at the point of use. Returns the result."""
+        return await self.ctx.call("chart.selection_current", input, workspace=workspace)
+
     async def write_alert(self, input: dict, *, workspace: str | None = None) -> Any:
         """Create and manage alerts. They watch while the workspace is open, on realtime bars only. op=create {target, Returns the result."""
         return await self.ctx.call("chart.write_alert", input, workspace=workspace)
@@ -80,3 +84,6 @@ class ChartClient:
 
     async def subscribe_alert_fired(self, params: dict, *, workspace: str | None = None, cursor=None):
         return await self.ctx.subscribe("chart.alert_fired", params, workspace=workspace, cursor=cursor)
+
+    async def subscribe_selection(self, params: dict, *, workspace: str | None = None, cursor=None):
+        return await self.ctx.subscribe("chart.selection", params, workspace=workspace, cursor=cursor)

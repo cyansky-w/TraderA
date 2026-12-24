@@ -158,6 +158,7 @@ export interface Health {
 
 type Empty = Record<string, never>;
 export interface Routes {
+  "/selection": [import("./selection").Update, import("./selection").Snapshot];
   "/layers/stored": [{ chartId: string; id: string }, ResearchLayer];
   "/layers/file": [FileRef, ResearchLayer];
   "/layers/history": [Pick<ResearchLayer, "instrumentId" | "adjustment" | "timeframe" | "window">, { bars: Bars; zone: string; priceFormat: PriceFormat }];

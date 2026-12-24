@@ -27,6 +27,7 @@ from . import (
 from . import models as m
 from . import wire as w
 from .app import ChartApp
+from .selection import Selection
 
 module = Module("chart")
 app: ChartApp | None = None   # the running Chart, set when the process starts
@@ -430,3 +431,15 @@ async def retry_alert_save(input: w.Empty, call: Call) -> w.Empty:
     """Retry pending alert saves from the storage status item."""
     app.alerts.retry_saves(actions.workspace_of(call))
     return {}
+
+@module.stream("selection")
+async def selection(params: w.Empty, call: Call) -> AsyncIterator[Selection]:
+    """The current chart in this workspace, then changes to its selection."""
+    async for value in app.selection.follow(actions.workspace_of(call)):
+        yield value
+
+
+@module.action("selection_current", effects=["read"], callers=["module"])
+async def selection_current(input: w.Empty, call: Call) -> Selection:
+    """Read the workspace selection at the point of use."""
+    return app.selection.current(actions.workspace_of(call))

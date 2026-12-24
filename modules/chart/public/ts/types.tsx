@@ -78,6 +78,10 @@ retry_indicator: {
 input: RetryIndicatorInput
 output: RetryIndicatorResult
 }
+selection_current: {
+input: Empty
+output: Selection
+}
 write_alert: {
 input: WriteAlertInput
 output: {
@@ -101,6 +105,10 @@ output: {
 "stream:alert_fired": {
 params: AlertFilter
 item: AlertFired
+}
+"stream:selection": {
+params: Empty
+item: Selection
 }
 }
 export interface ResearchLayer {
@@ -347,6 +355,16 @@ instanceId?: (string | null)
 export interface RetryIndicatorResult {
 chartId: string
 instanceId?: (string | null)
+}
+export interface Selection {
+workspaceId: string
+revision: number
+panelId?: (string | null)
+mountId?: (string | null)
+chartId?: (string | null)
+instrumentId?: (string | null)
+symbol?: (string | null)
+timeframe?: (string | null)
 }
 export interface WriteAlertInput {
 operation: (AlertCreate | AlertUpdate | AlertUpdateLatest | AlertPause | AlertResume | AlertDelete | AlertClearLog)
@@ -706,7 +724,7 @@ objectId: string
 }
 
 export const MODULE = "chart";
-export const ACTIONS = ["backfill_chart", "export_chart", "manage_panel", "navigate_chart", "read_alert", "read_chart", "read_data", "read_indicator", "replay_chart", "restart_indicators", "retry_alert_save", "retry_indicator", "write_alert", "write_chart", "write_indicator", "write_template"] as const;
+export const ACTIONS = ["backfill_chart", "export_chart", "manage_panel", "navigate_chart", "read_alert", "read_chart", "read_data", "read_indicator", "replay_chart", "restart_indicators", "retry_alert_save", "retry_indicator", "selection_current", "write_alert", "write_chart", "write_indicator", "write_template"] as const;
 /** Actions that answer with a task id at once; read the result with platform.tasks. */
 export const TASKS = [] as const;
 export type Actions = { [K in (typeof ACTIONS)[number]]: ContractTypes[K] };

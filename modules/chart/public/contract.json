@@ -302,6 +302,22 @@
     "unavailable"
    ]
   },
+  "selection_current": {
+   "description": "Read the workspace selection at the point of use.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/Selection"
+   }
+  },
   "write_alert": {
    "description": "Create and manage alerts. They watch while the workspace is open, on realtime bars only. op=create {target,\nconditions, frequency, expiresAt, message, name, channels}: target {chartId} (that chart's series), {symbol,\ntimeframe} or {watchlistId, timeframe}; up to 5 conditions that must all hold: {left, op, right} with operands\nprice, indicator (builtin, user, or external source=\"derived\" with name=\"<provider>:<key>\" and output=\"value\"), drawing (a chart's drawing; not on watchlists), value; channel ops take a\nchannel drawing or right and right2; moving ops take left, amount and bars; triggered takes an alertcondition.\nfrequency once (default), once_per_bar, once_per_bar_close, once_per_minute. op=update at its revision merges:\nthe fields given replace, null clears an optional one, the rest stay; op=update_latest switches an outdated alert\nto the latest on-disk indicator versions; op=pause, op=resume (also retries a failed one) at its revision;\nop=delete; op=clear_log clears the workspace alert log (or one firingId).",
    "effects": [
@@ -619,6 +635,17 @@
    },
    "item": {
     "$ref": "#/$defs/AlertFired"
+   }
+  },
+  "selection": {
+   "description": "The current chart in this workspace, then changes to its selection.",
+   "cursor": false,
+   "trigger": false,
+   "params": {
+    "$ref": "#/$defs/Empty"
+   },
+   "item": {
+    "$ref": "#/$defs/Selection"
    }
   }
  },
@@ -4141,6 +4168,97 @@
     "chartId"
    ],
    "title": "RetryIndicatorResult",
+   "type": "object"
+  },
+  "Selection": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "integer"
+    },
+    "panelId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Panelid"
+    },
+    "mountId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Mountid"
+    },
+    "chartId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Chartid"
+    },
+    "instrumentId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Instrumentid"
+    },
+    "symbol": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbol"
+    },
+    "timeframe": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Timeframe"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "revision"
+   ],
+   "title": "Selection",
    "type": "object"
   },
   "TemplateApply": {

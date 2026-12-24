@@ -26,6 +26,7 @@ from vocabulary.python.types import FileRef
 
 from .document import Commands, Id, Json, Model, Name, Scalar
 from .models import ResearchWindow
+from .selection import Selection, SelectionInput
 
 Ms = Annotated[int, Field(ge=0)]
 Text = Annotated[str, Field(min_length=1, max_length=4000)]
@@ -532,6 +533,7 @@ class PanelCommandAck(Model):
 
 # path, request body, response
 ROUTES = {
+    "/selection": (SelectionInput, Selection),
     "/charts/open": (ChartOpen, ChartState),
     "/layers/stored": (LayerRead, dict),
     "/layers/file": (FileRef, dict),

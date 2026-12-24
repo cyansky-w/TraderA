@@ -7,6 +7,7 @@ import { ModuleContextProvider, TxRoot, TxToastProvider, failure, type Json, typ
 import { isThreeChartPreset, threeChartLayout, type ThreeChartPreset } from "./chart/presetLayout";
 import { watchInstrument } from "./chart/watchInstrument";
 import { post } from "./api";
+import { selectionReporter } from "./selection";
 import { DEFAULT_FAVORITES, MAX_WORKSPACE_CHARTS, commit, createChart, closeChart, focusChart, newPanelUi, onlyActiveChanged, openChart, opensChart, openOverlay, registerPanelEmptyHandler, setLayout, settleCharts, setUi, store, watchWorkspace, withLayoutDefaults, workspaceChartCount, type Layout } from "./store";
 import { ChartPanel } from "./panel/ChartPanel";
 import { chartStyles } from "./styles";
@@ -213,7 +214,7 @@ export function panelStateOf(panelId: string, initialState: Json): Json {
   return { version: 1, layout: cleanLayout, revisions } as unknown as Json;
 }
 
-function mountPanel(element: HTMLElement, ctx: ModuleContext) {
+function mountPanel(element: HTMLElement, ctx: ModuleContext, report: ReturnType<typeof selectionReporter>) {
   if (!ctx.panelRef) throw failure("invalid_target", t("Chart requires a mounted panel."));
   const panelId = ctx.panelRef.panelId;
   element.style.height = "100%"; element.style.minHeight = "0";
@@ -265,6 +266,7 @@ function mountPanel(element: HTMLElement, ctx: ModuleContext) {
       if (!next || next === before) return;
       ctx.panel?.stateChanged(before && onlyActiveChanged(before, next) ? { derived: true } : undefined);
     }));
+    stops.push(report(ctx));
     render(<ChartPanel ctx={ctx} panelId={panelId} />);
   };
   // A chart that cannot open leaves the panel its recovery state: retry, symbol search, or network settings.
@@ -337,6 +339,7 @@ export async function activate(ctx: ModuleContext): Promise<void> {
     const charts = [...byId.entries()].map(([chartId, revision]) => ({ chartId, revision }));
     await post(ctx, "/charts/save", { charts });
   }));
-  ctx.panels.provide("main", mountPanel);
+  const report = selectionReporter(ctx);
+  ctx.panels.provide("main", (element, panel) => mountPanel(element, panel, report));
   ctx.onDispose(reportHealth(ctx));
 }

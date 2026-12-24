@@ -49,6 +49,8 @@ class ChartApp:
         self.signals = SignalHub(ctx)
         self.catalog = Catalog(self.engine, user_indicators)
         self.indicators = Indicators(self.engine, self.catalog, self.hub)
+        from .selection import SelectionStore
+        self.selection = SelectionStore()
         self.workspaces = Workspaces(self.snapshot)
         self.charts = Charts(self.store, self.market, self.workspaces.publish, layer_store=self.layer_store)
         self.watchlists = Watchlists(self.market)
@@ -661,7 +663,8 @@ class ChartApp:
         await self.indicators.derived.on_modules_changed()
 
     def handlers(self) -> dict:
-        return {"/layers/history": self.layer_history, "/layers/stored": self.stored_layer, "/layers/file": self.file_layer,
+        return {"/selection": self.selection.update,
+                "/layers/history": self.layer_history, "/layers/stored": self.stored_layer, "/layers/file": self.file_layer,
                 "/charts/open": self.open_chart, "/charts/adopt": self.adopt, "/charts/create": self.create_chart, "/charts/commit": self.commit,
                 "/charts/undo": self.undo, "/charts/redo": self.redo, "/charts/save": self.save,
                 "/charts/backfill": self.backfill, "/charts/jump-latest": self.jump_latest,
@@ -709,6 +712,7 @@ class ChartApp:
         self.opening[workspace] = task
 
     def workspace_closed(self, workspace: str) -> None:
+        self.selection.close(workspace)
         self._fail_ui_acks(workspace)
         opening = self.opening.pop(workspace, None)
         if opening is not None:

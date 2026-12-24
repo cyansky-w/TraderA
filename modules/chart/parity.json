@@ -1,4 +1,5 @@
 {
+  "POST /selection": {"userOnly":"The mounted window reports its active chart and focus changes."},
   "chart.retry_alert_save": {"userOnly":"The status item retries unsaved alert changes in the current workspace, which may include other user-initiated writes."},
   "POST /alerts/check-health": {"userOnly":"Re-checks local indicator digests and live stream health on demand when the Alerts panel opens."},
   "POST /alerts/create": {"actions":["chart.write_alert"]},

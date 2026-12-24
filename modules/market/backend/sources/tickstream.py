@@ -1,6 +1,7 @@
 """CME index futures. Provider credentials never enter a public source action."""
 import asyncio
 import json
+import sys
 from decimal import Decimal
 from urllib.parse import urlencode
 
@@ -22,6 +23,8 @@ class TickStreamSource(Source):
         super().__init__(market)
         self.origin = "none"
         self.lock = asyncio.Lock()
+        self.verified = []
+        self.epoch = 0
         self.demo = (market.root / "futures_fixture" / "manifest.json").is_file()
 
     async def describe(self, source_id):
@@ -48,6 +51,46 @@ class TickStreamSource(Source):
 
     async def configure(self, source_id, values):
         raise MarketError("invalid_input", "Use the Tick-Stream settings panel")
+
+    def summary(self):
+        return dict(credentialOrigin=self.origin, symbols=self.verified,
+                    volatile=sys.platform != "win32", connections=0, subscriptions=[])
+
+    async def disconnect(self):
+        self.epoch += 1
+        self.verified = []
+
+    async def panel_configure(self, action, settings):
+        if self.demo:
+            raise MarketError("invalid_input", "请在独立的非演示数据目录启用 Tick-Stream")
+        if (action not in ("verify", "save", "clear") or not isinstance(settings, dict)
+                or set(settings) - {"apiKey"} or not isinstance(settings.get("apiKey", ""), str)):
+            raise MarketError("invalid_input", "Invalid Tick-Stream settings")
+        async with self.lock:
+            if action == "clear":
+                await self.market.admin.write({"operation": {"op": "disable", "source": self.id}})
+                await self.market.secrets_set("source:tickstream:apiKey", None)
+                await self.load_secrets(self.id)
+                return {"changed": True}
+            candidate = settings.get("apiKey", "").strip()
+            key = candidate or await self.secret(self.id, "apiKey")
+            if not key:
+                raise MarketError("invalid_input", "请输入 API Key")
+            epoch = self.epoch
+            payload = await self.rest("symbols", key=key)
+            roots = sorted({r["symbol"] for r in payload.get("futures", []) if isinstance(r, dict)
+                            and r.get("exchange") == "CME" and r.get("symbol") in ("MNQ", "MES", "NQ", "ES")})
+            if not roots or epoch != self.epoch:
+                raise MarketError("source_unavailable", "没有可用 CME 品种或数据源状态已改变")
+            if action == "save":
+                if candidate:
+                    await self.market.secrets_set("source:tickstream:apiKey", candidate)
+                await self.disconnect()
+                await self.load_secrets(self.id)
+                self.verified = roots
+                self.market.registry.set_rejected(self.id, None)
+                await self.market.admin.write({"operation": {"op": "enable", "source": self.id}})
+            return {"changed": action == "save", "symbols": roots}
 
     async def active_key(self):
         if self.demo or not self.market.registry.enabled(self.id):

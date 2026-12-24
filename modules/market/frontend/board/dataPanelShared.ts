@@ -41,6 +41,13 @@ export interface SourceNetworkConfig {
 export type LiveCoverageRow = CoverageRow & { priceBases?: string[] };
 
 export type LiveSourceRow = SourceRow & {
+  tickstream?: {
+    credentialOrigin: "stored" | "env" | "none";
+    symbols: string[];
+    volatile: boolean;
+    connections: number;
+    subscriptions: string[];
+  };
   usageBilled?: boolean;
   held?: number;
   coverage: LiveCoverageRow[];

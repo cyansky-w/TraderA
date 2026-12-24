@@ -614,6 +614,11 @@ class SourceAdmin:
         if op in ("enable", "disable"):
             source_id = operation["source"]
             entry = self.registry.entry(source_id)
+            if source_id == "tickstream":
+                if op == "enable" and (entry.source.demo or not entry.source.key_configured):
+                    raise MarketError("invalid_input", "请先在非演示目录配置 Tick-Stream")
+                if op == "disable":
+                    await entry.source.disconnect()
             self.registry.set_enabled(source_id, op == "enable", call_ctx)
             if op == "disable":
                 entry.problem = None
@@ -867,7 +872,7 @@ class SourceAdmin:
         return await source.describe(source_id)
 
     async def test_all(self) -> list[dict]:
-        ids = sorted(self.registry.entries)
+        ids = sorted(s for s in self.registry.entries if s != "tickstream" or self.registry.enabled(s))
         results = await asyncio.gather(*(self.probe(source_id) for source_id in ids))
         for item in results:
             self.last_tests[item["source"]] = {"tests": [item], "changed": False}

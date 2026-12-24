@@ -3,6 +3,7 @@ import type { SettingSpec } from "../panel/data";
 import type { LiveSourceRow } from "./dataPanelShared";
 import {
   buildSourceConfigurePayload,
+  canVerifyTickStream,
   buildSourceGivesRows,
   canApplyMt5Timezone,
   isSecretFieldConfigured,
@@ -11,6 +12,15 @@ import {
   sourceSettingsResetKey,
   visibleSourceSettings,
 } from "./DataSourcesTab";
+
+it("keeps unchanged keys out of a Tick-Stream request", () => {
+  const schema: SettingSpec[] = [{ name: "apiKey", label: "API Key", type: "string", secret: true, required: true }];
+  expect(buildSourceConfigurePayload(schema, {}, { apiKey: "" }).values).toEqual({});
+  expect(buildSourceConfigurePayload(schema, {}, { apiKey: " test-only " }).values).toEqual({ apiKey: "test-only" });
+  expect(canVerifyTickStream("", "stored")).toBe(true);
+  expect(canVerifyTickStream("", "env")).toBe(true);
+  expect(canVerifyTickStream("", "none")).toBe(false);
+});
 
 function makeLiveSourceRow(overrides: {
   sourceId: string;

@@ -17,11 +17,11 @@ export function SourcesSettings({ ctx }: { ctx: ModuleContext }) {
   }, [ctx]);
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const openInMarket = async () => {
+  const openInMarket = async (objectId = "source") => {
     setOpening(true);
     setProblem(null);
     try {
-      await ctx.platform.panels.openTarget({ module: "market", panelType: "main", objectId: "source" });
+      await ctx.platform.panels.openTarget({ module: "market", panelType: "main", objectId });
     } catch (error) {
       setProblem(errorText(error));
     } finally {
@@ -46,6 +46,11 @@ export function SourcesSettings({ ctx }: { ctx: ModuleContext }) {
         detail={summary}
       >
         <TxButton size="sm" loading={opening} onClick={() => void openInMarket()}>
+          {t("Open in Market")}
+        </TxButton>
+      </TxRow>
+      <TxRow title="Tick-Stream" detail={t("CME futures · API Key")}>
+        <TxButton size="sm" loading={opening} onClick={() => void openInMarket("source:tickstream")}>
           {t("Open in Market")}
         </TxButton>
       </TxRow>

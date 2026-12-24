@@ -530,16 +530,22 @@ export function sourceSettingsResetKey(
   return JSON.stringify([source.source.sourceId, entries, secrets]);
 }
 
+export function canVerifyTickStream(key: string, origin: "stored" | "env" | "none") {
+  return Boolean(key.trim()) || origin !== "none";
+}
+
 function LiveSourceSettingsForm({
   source,
   busy,
   onSave,
   onClearSecret,
+  onTick,
 }: {
   source: LiveSourceRow;
   busy: boolean;
   onSave: (settings: Record<string, string | number | boolean | null>) => Promise<void>;
   onClearSecret: (fieldName: string) => Promise<void>;
+  onTick: (action: "verify" | "save" | "clear", candidate: string) => Promise<string>;
 }) {
   const fields = visibleSourceSettings(source.source.sourceId, source.settings.schema);
   const secrets = fields.filter(item => item.secret);
@@ -547,6 +553,15 @@ function LiveSourceSettingsForm({
   const [draft, setDraft] = useState<Record<string, string | boolean>>({});
   const [validationErr, setValidationErr] = useState<string | null>(null);
   const resetKey = sourceSettingsResetKey(source);
+  const tick = source.tickstream;
+  const candidate = String(draft.apiKey ?? "").trim();
+  const [notice, setNotice] = useState("");
+  const run = async (action: "verify" | "save" | "clear") => {
+    setNotice("");
+    const result = await onTick(action, action === "clear" ? "" : candidate);
+    if (action !== "verify") setDraft({});
+    setNotice(result);
+  };
 
   useEffect(() => {
     setDraft({});
@@ -606,7 +621,7 @@ function LiveSourceSettingsForm({
                 variant="quiet"
                 disabled={busy}
                 aria-label={t("Clear {label}", { label: t(item.label) })}
-                onClick={() => void onClearSecret(item.name)}
+                onClick={() => tick ? void run("clear") : void onClearSecret(item.name)}
               >
                 <span>{t("Clear")}</span>
               </TxButton>
@@ -626,6 +641,13 @@ function LiveSourceSettingsForm({
             <TxInput
               id={`src-${source.source.sourceId}-${item.name}`}
               type="password"
+              disabled={busy}
+              onKeyDown={event => {
+                if (tick && event.key === "Enter" && canVerifyTickStream(candidate, tick.credentialOrigin)) {
+                  event.preventDefault();
+                  void run("verify");
+                }
+              }}
               autoComplete="new-password"
               aria-label={t(item.label)}
               value={val}
@@ -686,11 +708,26 @@ function LiveSourceSettingsForm({
       })}
 
       {validationErr && <span className="mkb-fixing">{validationErr}</span>}
-      <div className="mkb-dp-acts">
+      {tick ? <>
+        <span className="mkb-dp-cfg-label">{tick.credentialOrigin === "env" ? t("Development environment")
+          : tick.credentialOrigin === "stored" ? (tick.volatile ? t("This session only") : t("Local credentials")) : t("Not set")}</span>
+        <div className="mkb-dp-acts">
+          <TxButton size="sm" disabled={busy || !canVerifyTickStream(candidate, tick.credentialOrigin)}
+            onClick={() => void run("verify")}><span>{t("Test connection")}</span></TxButton>
+          <TxButton size="sm" variant="primary" disabled={busy || !canVerifyTickStream(candidate, tick.credentialOrigin)}
+            onClick={() => void run("save")}><span>{!candidate && tick.credentialOrigin === "env"
+              ? t("Enable with development key") : t("Save and enable")}</span></TxButton>
+        </div>
+        <span role="status">{busy ? t("Loading…") : notice}</span>
+        {source.enabled && <div>
+          <p>{t("Connections")} · {tick.connections}　{tick.symbols.join(" / ")}</p>
+          {tick.subscriptions.map(line => <p key={line}>{line}</p>)}
+        </div>}
+      </> : <div className="mkb-dp-acts">
         <TxButton size="sm" variant="primary" disabled={busy || !canSave} onClick={submit}>
           <span>{t("Save")}</span>
         </TxButton>
-      </div>
+      </div>}
     </div>
   </div>;
 }
@@ -870,12 +907,17 @@ export function DataSourcesTab({
       {s ? <>
         <div className="mkb-f-head">
           <h2>{t(s.source.name)}</h2><span className="where" />
+          {s.tickstream ? <TxButton size="sm" disabled={busy || !s.keyConfigured}
+            onClick={() => void writeSource({ op: s.enabled ? "disable" : "enable", source: s.source.sourceId })}>
+            <span>{s.enabled ? t("Disconnect") : t("Reconnect")}</span>
+          </TxButton> : <>
           <TxSwitch label={t("Use")} checked={s.enabled} disabled={busy}
             onCheckedChange={on => void writeSource({ op: on ? "enable" : "disable", source: s.source.sourceId })} />
           <span className="mkb-vsep" />
           <TxButton size="sm" disabled={busy} onClick={() => void writeSource({ op: "test", sources: [s.source.sourceId] })}>
             <span>{t("Test")}</span>
           </TxButton>
+          </>}
           {narrow && <TxIconButton size="sm" icon="close" label={t("Close source")} onClick={() => setDrawerOpen(false)} />}
         </div>
         <div className="mkb-f-body">
@@ -892,6 +934,21 @@ export function DataSourcesTab({
             onLaunch={() => void launchSource("mt5")}
             onConfigure={settings => writeSource({ op: "configure", source: "mt5", settings })} />}
           <LiveSourceSettingsForm
+            key={s.source.sourceId}
+            onTick={async (action, candidate) => {
+              setBusy(true); setProblem(null);
+              try {
+                const result = await panelCall<{ symbols?: string[] }>(ctx, "configure", {
+                  source: "tickstream", action, settings: candidate ? { apiKey: candidate } : {},
+                });
+                if (action !== "verify") onRefresh();
+                return action === "clear" ? t("Key removed · disconnected")
+                  : t("Authenticated · real-time access pending") + " " + result.symbols?.join(" / ");
+              } catch (error) {
+                onRefresh();
+                return errorText(error);
+              } finally { setBusy(false); }
+            }}
             source={s}
             busy={busy}
             onSave={configureSource}

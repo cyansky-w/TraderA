@@ -122,6 +122,8 @@ class Panel:
                 "network": None if entry.descriptor.get("localGateway") else self.market.source_network_view(source_id),
                 "lastTest": details["lastTest"],
             }
+            if source_id == "tickstream":
+                row["tickstream"] = entry.source.summary()
             if hasattr(entry.source, "cached_status"):
                 row["mt5"] = await in_worker(entry.source.cached_status)
             out.append(row)
@@ -207,6 +209,8 @@ class Panel:
         source_id = value["source"]
         settings = value["settings"]
         entry = self.market.registry.entry(source_id)
+        if source_id == "tickstream":
+            return await entry.source.panel_configure(value.get("action", "save"), settings)
         declared = {item["name"]: item for item in entry.descriptor.get("settings") or []}
         sets_secret = any(
             declared.get(name, {}).get("secret") and item is not None and (not isinstance(item, str) or item.strip())

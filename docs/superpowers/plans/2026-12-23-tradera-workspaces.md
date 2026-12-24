@@ -82,7 +82,7 @@
 | 订单类型 | 市价、限价；限价输入价格 | P05 增加附加止损/止盈与 OCO；首版不提供独立停损限价单 |
 | 止损与止盈 | 止损跳数或价格、目标 R 倍数或价格 | 显示往返手续费、单手风险、可下手数、总计划风险 |
 | 风险距离 | 距回撤线、距日损线、距目标 | 仅在有考核或练习计划时显示；无计划时显示“未设置风险计划” |
-| 操作 | 买入/卖出按钮，按钮文字包含方向和手数 | 提交中禁用按钮，防止双击重复下单；成功后提示成交或挂单，失败显示原因 |
+| 操作 | 买入/卖出按钮，按钮文字包含方向、手数和具体合约 | 提交中禁用按钮，防止双击重复下单；成功后提示成交或挂单，失败显示原因 |
 | 图形草稿 | 图上拖动多空工具后显示草稿摘要、风险预览和“确认提交” | 确认前不生成订单；拖动价格线更新草稿版本；取消只删除草稿 |
 
 - 下单结果：成交或挂单后，订单进入底部对应标签；图上出现订单线；成交后账户权益、持仓和手续费即时更新；部分成交显示已成交/剩余数量；撤销剩余量后订单状态更新。
@@ -234,9 +234,10 @@
 | 工作区预设声明 | P01 | 平台 / shell | 所有模块 | manifest v5 可选 `presets`；只描述启动布局、面板类型和初始面板状态；不存资金、订单、会话 |
 | CME 日历与交易日 | P02 | Market | Chart、Review、Trading、Quant | 日历 ID `CME`；时区 `America/Chicago`；交易日 17:00 CT 切换；每日维护 16:00–17:00 CT；含夏令时、周末、节假日提前收市 |
 | 期货合约条款 | P02 | Market | Trading、Quant、Chart | `market.instruments.terms` 追加可选输入 `futuresAt`（带时区的 ISO 时刻）和可选输出 `items[].futures`。提供乘数、最小跳动、每跳价值、每边手续费、到期、具体合约标识、连续品种映射区间、日历和来源 |
-| 逐笔行情流 `market.live_trades` | P03 | Market | Trading | `trade` 与 `status` 两类消息；字段含 instrument、contractId、sourceKind、generation、sequence、exchangeTime、receivedAt、price、size、aggressorSide、tradeId；订阅后只推送新成交，不回放历史 |
-| 交易会话与账本 `trading.session.*` | P03 | Trading | Review、Trading 面板 | `open`、`feed_tick`、`advance_to`、`snapshot`、`branch`、`restore`；按 sessionId 隔离；按 `(sessionId, generation, sequence)` 幂等 |
-| 订单与账户 `trading.orders.*` | P03 | Trading | Review、UI | `submit`、`cancel`、`amend`、`list`；提交带唯一 requestId；写库失败不广播成交 |
+| 活动图表 `chart.selection`、`chart.selection_current` | P03 | Chart | Trading | 流与只读查询共用工作区选中快照和版本。面板动作 `chart.selection_state` 检查本窗口待确认的切换，最后一图关闭时清空。Chart 不依赖 Trading |
+| 逐笔行情流 `market.live_trades` | P03 | Market | Trading | `trade` 与 `status` 两类消息；字段含 instrument、contractInstrumentId、contractId、sourceKind、generation、sequence、exchangeTime、receivedAt、price、size、aggressorSide、tradeId；订阅后只推送新成交，不回放历史 |
+| 交易会话与账本 `trading.session.*` | P03 | Trading | Review、Trading 面板 | `open`、`feed_tick`、`advance_to`、`snapshot`、`branch`、`restore`；按 sessionId 隔离；按 `(sessionId, contractInstrumentId, contractId, generation, sequence)` 幂等 |
+| 订单与账户 `trading.orders.*`、`trading.account.*`、`trading.events` | P03 | Trading | Review、UI | `submit`、`cancel`、`amend`、`list`；提交带唯一 requestId。逐笔整批提交，成功后广播账户、订单、持仓与成交 |
 | 图表回放时钟 `chart.replay.*` | P04 | Chart | Review | 读取/设置时钟、推进到指定时间、查询回放状态、显示时间映射、导出/导入会话绘图快照；Chart 不知道 Review 的业务含义 |
 | 会话公开读取 `review.session.*` | P04 | Review | P07、P09、P10 | 已结束或进行中会话的成交、笔记、统计、会话上下文；盲测时返回脱敏时间 |
 | 图表外部覆盖层 `chart.overlays.*` | P05 | Chart | Trading | 通用覆盖层替换、查询、拖动/删除事件；Chart 不包含订单、风控或交易词汇 |
@@ -263,7 +264,7 @@
 | --- | --- | --- | --- |
 | P01 | 新建、组合、保存和恢复工作区预设 | 当前仓库 | 工作区预设声明 |
 | P02 | 离线期货三图与同源量化研究 | P01 | CME 日历、期货合约条款、3l 三图 |
-| P03 | Trading 手动模拟交易、账户、逐笔 | P02 | `market.live_trades`、`trading.session.*`、`trading.orders.*` |
+| P03 | Trading 手动模拟交易、账户、逐笔 | P02 | `market.live_trades`、`chart.selection`、`chart.selection_current`、`trading.session.*`、`trading.orders.*`、`trading.account.*`、`trading.events` |
 | P04 | Review 常规复盘、回放撮合、续练与报告 | P01、P02、P03 | `chart.replay.*`、`review.session.*` |
 | P05 | 图形化交易、保护单与计划草稿 | P02、P03、P04 | `chart.overlays.*`、`trading.plan.*`、`trading.risk.*` |
 | P06 | Tick-Stream 实时行情、历史与断线处理 | P02、P03 | 实现 P03 契约；只允许追加可选字段 |
@@ -323,7 +324,7 @@ npm.cmd --prefix web run build
 
 - 空白配置、固定股票和加密资产离线样例。
 - 记录当前版本同一策略与参数的结果：品种、数据摘要、订单数、净盈亏；基线写入仓库文件，不只写在验收报告里。
-- 用于 P01、P02、P09 的回归对照。
+- 用于 P01、P02、P03、P09 的回归对照。
 
 ### 7.2 F：合成期货样例
 
@@ -344,7 +345,7 @@ npm.cmd --prefix web run build
 ### 7.3 T：演示账户样例
 
 - 初始 50,000 美元；MNQ 每手每边手续费 0.60 美元；市价单不利滑点 1 跳。
-- 提供逐笔单步、模拟失联、重复请求和写库失败场景；时效使用受控时钟。
+- 仅在隔离目录启用 T，按 ID 读取 F 的 `mnq-1`、`mnq-2`、`mnq-3`。单步和时效使用受控时钟，提供异常行情、重复请求和测试专用写库故障场景。
 - 每个场景从空账户或命名状态快照开始，快照记录账户、订单、持仓和最后处理序号。
 
 ### 7.4 R：复盘会话样例
@@ -362,7 +363,7 @@ npm.cmd --prefix web run build
 
 ### 7.5 关键数值与边界规则
 
-- P03：50,000 − 0.50 浮亏 − 0.60 手续费 = 49,998.90；市价买 1 手 MNQ，下一笔 21002 加 1 跳滑点成交于 21002.25。
+- P03：50,000 − 0.50 浮亏 − 0.60 手续费 = 49,998.90；市价买 1 手 MNQ，下一笔 21002 加 1 跳滑点成交于 21002.25。随后市价平仓，下一笔 21012.50 减 1 跳成交于 21012.25，毛利 20.00、双边费用 1.20、最终余额 50,018.80。
 - P05：MNQ 止损 60 跳 = 30 美元，往返手续费 1.20 美元，单手风险 31.20 美元；150 美元预算向下取整 4 手，总计划风险 124.80 美元，往返费用 4.80 美元；预算 30 美元时不足一手，禁止提交。
 - P08：初始 50,000，目标净利 3,000，日损限额 1,000，静态最大回撤 2,000；日损和回撤按含浮盈浮亏的权益计算，实际日损 = 日初权益 − 当前权益，实际日损大于或等于日损限额时违规；触发条件为“小于或等于”阈值；达标默认要求全部平仓且已平仓余额大于或等于“初始资金 + 目标净利”（模板可配置为余额达标即通过，默认方案 B）；违规判定优先于达标判定；跟踪回撤的高水位取权益历史最高值，不因日切重置。
 - P09：MNQ 买 1 手 21000、卖 1 手 21010，滑点为零：毛利 20 美元，费用 1.20 美元，净利 18.80 美元。
@@ -453,35 +454,44 @@ npm.cmd --prefix web run build
 
 **入口与文件**　新增 `modules/trading/talyx.module.json`、`backend/entry.py`、`backend/matching.py`、`backend/ledger.py`、`backend/sessions.py`、`frontend/module.tsx`，测试 `tests/unit/trading/test_execution.py`、`test_ledger.py`、`test_sessions.py`。在 Market 新增公开流 `market.live_trades`（`modules/market/backend/entry.py`、`models/`、`live_trades.py`），由 `futures_fixture` 提供离线实现。Trading 清单依赖 Market，并在 P03 声明可选 Chart 依赖：日内交易预设需要 Chart 面板，Chart 不可用时隐藏该预设；P05 使用图表覆盖层时复用该依赖。
 
-**公开契约**
+**公开契约与交易规则**　详见 [P03 执行计划](2026-12-23-p03-trading-core-live-trades.md)。预设 ID 为 `day-trading`。仅 `trading.main` 是启动面板。预设放置 `chart.main`、`trading.main` 和 `trading.account`，下单面板可另开或定位账户和 `trading.fills` 独立成交窗口。
 
-- `market.live_trades`：订阅参数为 instrument 和可选 contractId；消息分为 `trade` 和 `status`。`trade` 含 instrument、contractId、sourceKind（`fixture` 或 `live`）、generation、sequence、exchangeTime、receivedAt、price、size、aggressorSide、可选 tradeId；`status` 含 connected、disconnected、stale、gap、overflow、contract_changed 等状态。订阅后只推送新成交，不回放历史。
-- `trading.session.*`：`open` 创建隔离账本；`feed_tick` 接收逐笔；`advance_to` 处理到指定时钟；`snapshot` 返回可恢复状态；`branch` 从原会话某时刻复制新会话；`restore` 恢复快照。账本按 sessionId 隔离，按 `(sessionId, generation, sequence)` 幂等，重复逐笔不重复成交。
-- `trading.orders.*`：`submit`、`cancel`、`amend`、`list`；提交带唯一 requestId；市价单按下一笔合格成交加不利 1 跳滑点；限价单要求反向主动成交严格穿价，按限价成交；同笔可用量按委托顺序分配；支持部分成交后撤余量。
+- `market.live_trades` 按实际合约管理，订阅后只发新逐笔与状态。图表保留原 instrumentId，连续品种和具体月份指向同一 contractInstrumentId 时共享行情、持仓及成交量。按 `(sessionId, contractInstrumentId, contractId, generation, sequence)` 去重。连接代次跨重启不复用，按流检测断档、恢复和旧消息。仅接受下单后收到的有效新逐笔。Trading 独立读取并限制撮合队列容量，积压超限只暂停受影响的流，丢弃失效积压，重订后等待有效新成交。
+- `chart.selection` 按工作区隔离。提交开仓前先通过面板动作 `chart.selection_state` 检查本窗口上报是否已确认，后端再通过 `chart.selection_current` 核对图表、版本、品种及按场景时刻解析的具体合约。切换中、选中失效或无法核实时禁开仓。
+- `trading.orders.*` 支持 submit、cancel、amend、list。同会话相同 requestId 和请求内容返回原结果，内容冲突拒绝。市价按下一笔合格成交加不利 1 跳，限价要求反向主动严格穿价并按限价成交。同笔可用量在所有合格订单间按排队顺序分配。支持部分成交后撤余量，平仓只能减仓。
+- 每笔行情的全部成交、订单、持仓、费用、余额、标记和处理进度在同一事务提交。失败不推进、不广播成交。无成交也保存进度。用成交重算余额，用订单事件核对撤改。
+- `trading.session.*` 的 open、feed_tick、advance_to、snapshot、branch、restore 按会话隔离。回放先排队再按时钟推进。以快照和有序事件恢复指定时刻的状态，分支不带未来信息。禁止向实时模拟账户注入历史或覆盖其账本。
 
 **生命周期**
 
-- 同一数据目录一个实时模拟账户，演示账户与实时行情模拟账本分开保存。
-- Trading 面板按引用计数订阅 Market；多个工作区打开同一账户时只保留一份上游订阅和一套撮合，不重复成交。
-- 最后一个交易工作区关闭前展示挂单与持仓并提示暂停；确认后停止订阅并暂停新单，保留订单与持仓；重新打开后等待对应品种的新成交再恢复，不回放暂停期间的消息。
-- 断流、陈旧、序号中断和积压溢出期间：禁止新开仓、加仓、修改入场价格；允许撤单、减少入场挂单数量、提交紧急平仓；紧急平仓等待有效行情成交，不显示已平仓。保护单相关的止损收紧/扩大限制在 P05 加入。
+- 同一数据目录只保留一个实时模拟账户。演示、实时模拟、回放账本隔离。每账户一套撮合，通过 `trading.events` 的订阅和取消登记及释放交易面板实例，跨工作区复用同一实际合约的订阅。选图、持仓、挂单取并集，切图不丢旧仓行情。
+- 最后一个交易面板或交易工作区关闭前，有挂单或持仓时提示数量和暂停影响。面板使用 `prepareLeave`，工作区使用独立的 `ctx.activity` 提示记录，数量变化时替换记录。取消保持运行，确认后停订并保留账本。重开或异常重启后按品种等待新行情，不补撮暂停期间消息。
+- 断流、陈旧、序号中断和积压溢出期间禁止新开仓、加仓、修改入场价格。允许撤单、减少入场挂单数量、提交仅减仓的紧急平仓，等待有效行情成交。换月旧单旧仓隔离，禁止用新月价成交或重估，提供人工结算。保护单限制留在 P05。
+
+**演示边界**　P03 的 Chart 显示 F 历史样例，T 只驱动 Trading 的逐笔与演示时钟。下单面板明示两者的时间差异，P04 再由 Review 统一回放时钟。
 
 **必测项**
 
-- [ ] 使用 F、T。添加 Trading，不打开 Market 面板也可接收行情。选中 NQ 图表时下单 NQ，切换选中 MNQ 图表时下单 MNQ；多图布局中切换选中图表，下单面板同步品种；不存在跨品种价格映射。将账户停靠底部，在另一工作区打开相同账户，不重复订阅或撮合。
-- [ ] 在 F 第二笔后买入一手 MNQ，下一笔以 21002.25 成交，手续费 0.60，浮亏 0.50，权益 49,998.90。分别展示市场成交和个人成交。
-- [ ] 独立场景挂买入 3 手限价 21000。触价和方向未知不成交，主动卖出 2 手于 20999.75 时按 21000 成交 2 手。撤余下 1 手，重启验证持仓和撤单状态。重复提交同一请求仅生成一个订单。
-- [ ] 模拟断流、陈旧、序号中断和积压溢出：禁止新开仓、加仓、修改入场价格，允许撤单、减少入场挂单数量、提交紧急平仓（等待有效行情成交）。验证同笔成交量在多个挂单间只分配一次，写库失败不广播成交，重启回放成交序列后余额一致。
-- [ ] 用 F 的换月样例验证 `contract_changed` 时隔离旧单和旧仓，不按新月价格自动成交；关闭最后一个交易工作区时出现挂单持仓提示；重开后处于等待新行情状态。
+- [ ] 用 F、T 在无 Market 面板下选 NQ 再选 MNQ，验证多图切换、过期响应、无选图禁用、底部停靠、同序号跨品种、MNQ 与 MNQH2026 别名复用、跨工作区共享和独立恢复。验证手动添加模块、重开账户与独立成交面板。
+- [ ] 固定 ID 单步验证第 7.5 节开仓与平仓数值，分别展示市场成交和个人成交。验证多空、加减仓、反手、改价优先级、交易日切换。
+- [ ] 独立限价买 3 手 21000，触价与未知方向不成交。主动卖 2 手于 20999.75 时按 21000 成交 2 手，撤余量，原目录重启核对订单、持仓和请求幂等。
+- [ ] 验证四种异常状态、慢写导致的消费端溢出、紧急平仓不反开、换月及人工结算。验证单笔共享量、第二条成交写失败整笔回滚、重启重试、余额重算和 W 回归。
+- [ ] 验证最后面板和工作区关闭、取消、重开与异常退出。验证分支能还原当时尚未撤销的挂单、续练一致性和会话权限隔离。
 
 **必拍截图**
 
-- `01-trading.png`　交易工作区、选中 NQ 图表下单 NQ 与模拟标识。
-- `02-fill.png`　成交价、手续费、持仓及权益。
-- `03-partial.png`　订单已成交 2 手，余 1 手。
-- `04-restored.png`　撤余量并重启后的同一订单和持仓。
-- `05-disconnected.png`　失联提示、新单禁用与撤单入口。
-- `06-lifecycle.png`　最后一个交易工作区关闭前的提示与重开后的暂停状态。
+- `01-trading.png`　新建日内交易，三图、选中 NQ、下单 NQ 与演示标识。
+- `02-fill.png`　MNQ 成交价、手续费、持仓、权益及两类成交。
+- `03-partial.png`　限价单成交 2 手、剩余 1 手。
+- `04-restored.png`　撤余量并重启后，同一订单已撤、持仓仍为 2 手。
+- `05-disconnected.png`　断流原因、禁止新开仓和可用的撤单入口。
+- `06-lifecycle.png`　最后一个交易工作区关闭前的挂单与持仓确认。
+- `07-resumed.png`　重开后暂停等待新行情，订单与仓位仍在。
+- `08-symbol-switch.png`　同一布局从 NQ 选回 MNQ，下单品种和条款已同步。
+- `09-multi-workspace.png`　两个工作区共享账户，核对同一订单与成交编号。
+- `10-closed-position.png`　完整平仓、双边费用、已实现盈亏和最终余额。
+- `11-contract-roll.png`　旧合约挂单及持仓隔离、人工结算入口。
+- `12-emergency-close.png`　断流期间紧急平仓待成交，原仓仍在。
 
 **本阶段不依赖**　Review、图形化交易、Tick-Stream 实时数据源、AI。
 
@@ -745,7 +755,7 @@ npm.cmd --prefix web run build
 | --- | --- |
 | P01 | 工作区持久化、预设选择、复制工作区、窗口切换 |
 | P02 | P01 工作区、普通与 F 两种看盘入口、三图联动与恢复、Market 日历与换月、Notebook 与 Signal 对账、W 回归 |
-| P03 | 撮合、账本、幂等、断流、账户生命周期、W 回归 |
+| P03 | 三面板与选图、实际合约复用、撮合、账本、幂等、双端积压、账户生命周期、完整治理与 W 回归 |
 | P04 | Chart 回放、Review 续练、Trading 复盘会话、实时账户隔离 |
 | P05 | 风险预览、草稿确认、保护单、Chart 覆盖层与撤销 |
 | P06 | Tick-Stream 解析、连接代次、积压、换月、日志脱敏 |

@@ -1,0 +1,850 @@
+{
+ "contractVersion": 5,
+ "module": "trading",
+ "actions": {
+  "account.fills": {
+   "description": "account fills for an isolated simulation.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Account"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
+  "account.positions": {
+   "description": "account positions for an isolated simulation.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Account"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
+  "account.settle_isolated": {
+   "description": "account settle isolated for an isolated simulation.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Settle"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
+  "account.summary": {
+   "description": "account summary for an isolated simulation.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Account"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
+  "orders.amend": {
+   "description": "orders amend for an isolated simulation.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Amend"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
+  "orders.cancel": {
+   "description": "orders cancel for an isolated simulation.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Cancel"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
+  "orders.list": {
+   "description": "orders list for an isolated simulation.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Account"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
+  "orders.submit": {
+   "description": "orders submit for an isolated simulation.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Submit"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
+  "session.advance_to": {
+   "description": "session advance to for an isolated simulation.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/At"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
+  "session.branch": {
+   "description": "session branch for an isolated simulation.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/At"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
+  "session.feed_tick": {
+   "description": "session feed tick for an isolated simulation.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Feed"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
+  "session.open": {
+   "description": "session open for an isolated simulation.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Open"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
+  "session.restore": {
+   "description": "session restore for an isolated simulation.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Restore"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
+  "session.snapshot": {
+   "description": "session snapshot for an isolated simulation.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Named"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  }
+ },
+ "streams": {
+  "events": {
+   "description": "Committed account snapshots with this workspace's selected contract.",
+   "cursor": false,
+   "trigger": false,
+   "params": {
+    "$ref": "#/$defs/EventParams"
+   },
+   "item": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  }
+ },
+ "events": {},
+ "extensionPoints": {},
+ "settings": {},
+ "$defs": {
+  "Account": {
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "title": "Sessionid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "sessionId"
+   ],
+   "title": "Account",
+   "type": "object"
+  },
+  "Amend": {
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "title": "Sessionid",
+     "type": "string"
+    },
+    "requestId": {
+     "maxLength": 128,
+     "minLength": 1,
+     "title": "Requestid",
+     "type": "string"
+    },
+    "contractInstrumentId": {
+     "title": "Contractinstrumentid",
+     "type": "string"
+    },
+    "contractId": {
+     "title": "Contractid",
+     "type": "string"
+    },
+    "orderId": {
+     "title": "Orderid",
+     "type": "string"
+    },
+    "expectedVersion": {
+     "title": "Expectedversion",
+     "type": "integer"
+    },
+    "remainingQty": {
+     "pattern": "^[1-9][0-9]{0,5}$",
+     "title": "Remainingqty",
+     "type": "string"
+    },
+    "limitPrice": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Limitprice"
+    }
+   },
+   "required": [
+    "sessionId",
+    "requestId",
+    "contractInstrumentId",
+    "contractId",
+    "orderId",
+    "expectedVersion",
+    "remainingQty"
+   ],
+   "title": "Amend",
+   "type": "object"
+  },
+  "At": {
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "title": "Sessionid",
+     "type": "string"
+    },
+    "at": {
+     "title": "At",
+     "type": "string"
+    }
+   },
+   "required": [
+    "sessionId",
+    "at"
+   ],
+   "title": "At",
+   "type": "object"
+  },
+  "Cancel": {
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "title": "Sessionid",
+     "type": "string"
+    },
+    "requestId": {
+     "maxLength": 128,
+     "minLength": 1,
+     "title": "Requestid",
+     "type": "string"
+    },
+    "contractInstrumentId": {
+     "title": "Contractinstrumentid",
+     "type": "string"
+    },
+    "contractId": {
+     "title": "Contractid",
+     "type": "string"
+    },
+    "orderId": {
+     "title": "Orderid",
+     "type": "string"
+    },
+    "expectedVersion": {
+     "title": "Expectedversion",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "sessionId",
+    "requestId",
+    "contractInstrumentId",
+    "contractId",
+    "orderId",
+    "expectedVersion"
+   ],
+   "title": "Cancel",
+   "type": "object"
+  },
+  "EventParams": {
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "title": "Sessionid",
+     "type": "string"
+    },
+    "panelId": {
+     "title": "Panelid",
+     "type": "string"
+    },
+    "mountId": {
+     "title": "Mountid",
+     "type": "string"
+    },
+    "mode": {
+     "default": "active",
+     "enum": [
+      "active",
+      "readonly"
+     ],
+     "title": "Mode",
+     "type": "string"
+    }
+   },
+   "required": [
+    "sessionId",
+    "panelId",
+    "mountId"
+   ],
+   "title": "EventParams",
+   "type": "object"
+  },
+  "Feed": {
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "title": "Sessionid",
+     "type": "string"
+    },
+    "tick": {
+     "$ref": "#/$defs/ReplayTick"
+    }
+   },
+   "required": [
+    "sessionId",
+    "tick"
+   ],
+   "title": "Feed",
+   "type": "object"
+  },
+  "Named": {
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "title": "Sessionid",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    }
+   },
+   "required": [
+    "sessionId",
+    "name"
+   ],
+   "title": "Named",
+   "type": "object"
+  },
+  "Open": {
+   "additionalProperties": false,
+   "properties": {
+    "mode": {
+     "enum": [
+      "demo",
+      "live_sim",
+      "replay"
+     ],
+     "title": "Mode",
+     "type": "string"
+    },
+    "sessionId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sessionid"
+    },
+    "clock": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Clock"
+    }
+   },
+   "required": [
+    "mode"
+   ],
+   "title": "Open",
+   "type": "object"
+  },
+  "ReplayTick": {
+   "additionalProperties": false,
+   "properties": {
+    "contractInstrumentId": {
+     "title": "Contractinstrumentid",
+     "type": "string"
+    },
+    "contractId": {
+     "title": "Contractid",
+     "type": "string"
+    },
+    "exchangeTime": {
+     "pattern": "^[0-9]{1,19}$",
+     "title": "Exchangetime",
+     "type": "string"
+    },
+    "generation": {
+     "minimum": 1,
+     "title": "Generation",
+     "type": "integer"
+    },
+    "sequence": {
+     "minimum": 1,
+     "title": "Sequence",
+     "type": "integer"
+    },
+    "price": {
+     "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+     "title": "Price",
+     "type": "string"
+    },
+    "size": {
+     "pattern": "^[1-9][0-9]{0,5}$",
+     "title": "Size",
+     "type": "string"
+    },
+    "aggressorSide": {
+     "enum": [
+      "buy",
+      "sell",
+      "unknown"
+     ],
+     "title": "Aggressorside",
+     "type": "string"
+    },
+    "tradeId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Tradeid"
+    },
+    "receivedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Receivedat"
+    },
+    "instrument": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Instrument"
+    },
+    "sourceKind": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sourcekind"
+    },
+    "type": {
+     "const": "trade",
+     "default": "trade",
+     "title": "Type",
+     "type": "string"
+    }
+   },
+   "required": [
+    "contractInstrumentId",
+    "contractId",
+    "exchangeTime",
+    "generation",
+    "sequence",
+    "price",
+    "size",
+    "aggressorSide"
+   ],
+   "title": "ReplayTick",
+   "type": "object"
+  },
+  "Restore": {
+   "additionalProperties": false,
+   "properties": {
+    "snapshotId": {
+     "title": "Snapshotid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "snapshotId"
+   ],
+   "title": "Restore",
+   "type": "object"
+  },
+  "Settle": {
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "title": "Sessionid",
+     "type": "string"
+    },
+    "requestId": {
+     "maxLength": 128,
+     "minLength": 1,
+     "title": "Requestid",
+     "type": "string"
+    },
+    "contractInstrumentId": {
+     "title": "Contractinstrumentid",
+     "type": "string"
+    },
+    "contractId": {
+     "title": "Contractid",
+     "type": "string"
+    },
+    "positionId": {
+     "title": "Positionid",
+     "type": "string"
+    },
+    "expectedVersion": {
+     "title": "Expectedversion",
+     "type": "integer"
+    },
+    "settlePrice": {
+     "title": "Settleprice",
+     "type": "string"
+    },
+    "qty": {
+     "pattern": "^[1-9][0-9]{0,5}$",
+     "title": "Qty",
+     "type": "string"
+    }
+   },
+   "required": [
+    "sessionId",
+    "requestId",
+    "contractInstrumentId",
+    "contractId",
+    "positionId",
+    "expectedVersion",
+    "settlePrice",
+    "qty"
+   ],
+   "title": "Settle",
+   "type": "object"
+  },
+  "Submit": {
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "title": "Sessionid",
+     "type": "string"
+    },
+    "requestId": {
+     "maxLength": 128,
+     "minLength": 1,
+     "title": "Requestid",
+     "type": "string"
+    },
+    "contractInstrumentId": {
+     "title": "Contractinstrumentid",
+     "type": "string"
+    },
+    "contractId": {
+     "title": "Contractid",
+     "type": "string"
+    },
+    "side": {
+     "enum": [
+      "buy",
+      "sell"
+     ],
+     "title": "Side",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "market",
+      "limit"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "qty": {
+     "pattern": "^[1-9][0-9]{0,5}$",
+     "title": "Qty",
+     "type": "string"
+    },
+    "limitPrice": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Limitprice"
+    },
+    "reduceOnly": {
+     "default": false,
+     "title": "Reduceonly",
+     "type": "boolean"
+    },
+    "expectedVersion": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Expectedversion"
+    },
+    "positionId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Positionid"
+    },
+    "instrumentId": {
+     "default": "",
+     "title": "Instrumentid",
+     "type": "string"
+    },
+    "chartId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Chartid"
+    },
+    "panelId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Panelid"
+    },
+    "mountId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Mountid"
+    },
+    "selectionRevision": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Selectionrevision"
+    }
+   },
+   "required": [
+    "sessionId",
+    "requestId",
+    "contractInstrumentId",
+    "contractId",
+    "side",
+    "kind",
+    "qty"
+   ],
+   "title": "Submit",
+   "type": "object"
+  }
+ }
+}

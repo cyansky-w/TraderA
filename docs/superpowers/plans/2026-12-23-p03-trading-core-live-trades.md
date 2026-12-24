@@ -1,6 +1,6 @@
 # P03 交易核心、逐笔行情契约与手动模拟 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 交付 Trading 模块的手动模拟下单、逐笔撮合、账本持久化、会话隔离与工作区生命周期，同时交付 Market 公开逐笔流 `market.live_trades` 和 Chart 活动选中流 `chart.selection`，使离线样例和后续实时数据源共用同一交易接口。
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- 状态为计划已修订、开发未开始。仅依赖 P01、P02。P03 只做手动模拟、离线逐笔和可供复盘调用的底层接口。Review 界面、保护单、图形下单、风险预算、真实数据适配、AI 扩权均保持原排期。
+- 验收状态为[通过，查看 52 张截图和测试记录](../../acceptance/P03/20261224-161423/report.md)。仅依赖 P01、P02。P03 只做手动模拟、离线逐笔和可供复盘调用的底层接口。Review 界面、保护单、图形下单、风险预算、真实数据适配、AI 扩权均保持原排期。
 - Market、Chart 不依赖 Trading。Trading 强依赖 Market，可选依赖 Chart。跨模块仅通过已声明的公开契约和生成客户端，禁止读取其他模块私有存储或导入其后端实现。一个 workspace 可以有多个面板，一套账本可以供多个 workspace 使用。
 - 来源和权限在后端校验。`demo` 仅消费隔离 F/T，`live_sim` 只消费实时流，未接入时显示不可用。`replay` 只接收所属回放会话的输入。写操作声明 `callers=["user","module"]`，校验调用上下文、会话归属和操作类型。拒绝 AI、脚本、跨账户和只读视图写入，失败不得改变账本。
 - 新增逐笔与会话时间使用 UTC 纳秒十进制字符串，整数比较，向 `market.instruments.terms` 传带时区 ISO `futuresAt`。交易日使用 `market.calendar.sessions` 的 CME 日历。沿用 P02 公开接口的带时区 ISO 开闭市、休市及条款生效区间，转纳秒时禁止经浮点或 JS Date 丢精度。金额、价格、数量用十进制字符串传输，内部用 Decimal，手数为正整数，委托价须为 tickSize 整数倍。
@@ -52,8 +52,8 @@ function Test-TraderAContracts {
 
 **文件**　新建 `tests/fixtures/tradera/trading_demo/manifest.json`、`scenarios.json` 和 `tests/unit/trading/test_demo_seed.py`。只读 P02 的 `tests/fixtures/tradera/futures_fixture/`。
 
-- [ ] 运行 `Test-TraderAContracts` 和 `& $py -B -m pytest tests/unit/market/test_futures_fixture.py -q -o addopts=`，记录原有失败。
-- [ ] 写以下种子校验。执行 `& $py -B -m pytest tests/unit/trading/test_demo_seed.py -q -o addopts=`，首次应缺 T 文件。
+- [x] 运行 `Test-TraderAContracts` 和 `& $py -B -m pytest tests/unit/market/test_futures_fixture.py -q -o addopts=`，记录原有失败。
+- [x] 写以下种子校验。执行 `& $py -B -m pytest tests/unit/trading/test_demo_seed.py -q -o addopts=`，首次应缺 T 文件。
 
 ```python
 import json
@@ -74,13 +74,13 @@ def test_named_ticks_and_expected_balance():
     assert cases["single_step_market"]["finalBalance"] == "50018.80"
 ```
 
-- [ ] 写入 T 清单。四品种条款在运行时引用 F 的公开 terms，测试对照 F 的 products，避免维护第二套费率。时效阈值只用于 T，可覆盖 58 秒的样例间距。
+- [x] 写入 T 清单。四品种条款在运行时引用 F 的公开 terms，测试对照 F 的 products，避免维护第二套费率。时效阈值只用于 T，可覆盖 58 秒的样例间距。
 
 ```json
 {"version":1,"accountType":"demo","initialBalance":"50000.00","currency":"USD","marketSlippageTicks":1,"staleAfterSeconds":90,"startAt":"2025-12-22T14:30:00Z"}
 ```
 
-- [ ] `scenarios.json` 以场景名为键，值含 `startSnapshot`、有序 `steps`。每一步只做一次推送、时钟前进、状态变更或等待手动操作。F 逐笔按 ID 定位，禁止读取全文件按时间排序后的前三笔。自定义逐笔由 T 单独生成，F 历史解析仍只接受 ±1。
+- [x] `scenarios.json` 以场景名为键，值含 `startSnapshot`、有序 `steps`。每一步只做一次推送、时钟前进、状态变更或等待手动操作。F 逐笔按 ID 定位，禁止读取全文件按时间排序后的前三笔。自定义逐笔由 T 单独生成，F 历史解析仍只接受 ±1。
 
 | 场景键 | 初态、步骤和预期 |
 | --- | --- |
@@ -93,7 +93,7 @@ def test_named_ticks_and_expected_balance():
 | lifecycle | 从 exposed 恢复，先推 21001 激活，持有多仓 2 手且挂买 1 手于 21000。暂停期间不推进脚本，重开后手动推一笔 21001，验证恢复且未补撮。平台测试另在无订阅时发布本可穿价的成交，重开后不可见该成交 |
 | named_snapshots | empty、exposed、old-month 均记录初始时刻和可复现的建仓/挂单指令，使用同一引擎生成含条款、费用、持仓、委托、处理进度的快照 |
 
-- [ ] T 自定义事件从场景起点每步加 1 秒，指定时刻或 F 原始时间优先。重复重置得到相同事件和数值，生成新的 demo 会话编号，保留原账本。补断言验证全部场景键、时间单调、ID 唯一及快照来源。重跑种子测试通过后提交 `test: pin P03 demo inputs and expected balances`。
+- [x] T 自定义事件从场景起点每步加 1 秒，指定时刻或 F 原始时间优先。重复重置得到相同事件和数值，生成新的 demo 会话编号，保留原账本。补断言验证全部场景键、时间单调、ID 唯一及快照来源。重跑种子测试通过后提交 `test: pin P03 demo inputs and expected balances`。
 
 ### Task 1: Market 公开增量逐笔流
 
@@ -106,7 +106,7 @@ def test_named_ticks_and_expected_balance():
 | trade | instrument（实际合约 ID，与 contractInstrumentId 相同）、contractInstrumentId、contractId、sourceKind（fixture/live）、generation、sequence、exchangeTime、receivedAt、price、size、aggressorSide（buy/sell/unknown）、可空 tradeId |
 | status | instrument、contractInstrumentId、contractId、generation、sequence（当前水位）、at、state（connected/disconnected/stale/gap/overflow/contract_changed）、可空 previousContractId 和 reason |
 
-- [ ] 在 `test_live_trades.py` 写以下测试，运行 `& $py -B -m pytest tests/unit/market/test_live_trades.py -q -o addopts=`，预期 Market 缺少 live_trades。
+- [x] 在 `test_live_trades.py` 写以下测试，运行 `& $py -B -m pytest tests/unit/market/test_live_trades.py -q -o addopts=`，预期 Market 缺少 live_trades。
 
 ```python
 import asyncio
@@ -144,11 +144,11 @@ def test_open_only_sends_new_ticks(tmp_path):
     asyncio.run(scenario())
 ```
 
-- [ ] 解析 `items[].futures` 中的 contractInstrumentId、contractId、validFrom、validUntil 和 sourceId。连续品种按半开区间映射，具体月份保留自身 ID。显式 contractId 须与解析结果一致，条款缺失、过期或区间不符时禁开仓。F 对已过期的具体月份仍可能返回条款，不能仅检查字段存在。切月时先送带旧、新合约信息的 contract_changed，再按新 ID 建流，旧仓仍绑定旧 ID。
-- [ ] 在 Market 启停时创建和关闭 `LiveTradesHub`。`open(params)` 返回异步字典流，注册队列和获取当前状态水位在同一临界区。订阅期间按 `(contractInstrumentId, contractId)` 共享来源，最后退订才释放。订阅快照只给当前状态，不强制报告 connected，不重推旧成交。无相应来源返回 unavailable。
-- [ ] 每条流独立编号，generation 为持久化单调递增的连接代次，建新连接前落盘，sequence 从 1 起严格递增，状态不占成交序号。旧代次丢弃，同代重复忽略，跳号或溢出立即阻断并可靠发状态，清空失效队列。上游重连用新代次和初始水位，同一上游的消费者重新订阅只接收当前水位，connected 之后仍须第一笔有效成交才解除该流暂停。按 receivedAt 与时钟检测 stale，恢复前不补撮。
-- [ ] 实现 `fixture_step(trade_id)`、`publish_trade(message)` 和 `publish_status(message)`。fixture_step 从 F 读取指定成交，保留纳秒和 tradeId。在 F 目录含 `p03-demo.enabled` 时才允许模块专用 `market.fixture_trades_control`（`callers=["module"]`，校验受信控制调用方及当前演示绑定），参数为场景步骤 ID、命令、目标流、受控时间和经校验的 F 成交 ID 或 T 合成消息，命令为 step、status、clock、reset。按演示代次和步骤 ID 幂等返回代次和水位，普通目录、仅 F、非 fixture 流都拒绝。Market 不读取交易脚本或处理订单。新步骤须匹配当前演示代次，reset 分配新代次，禁止重置其他会话的活动流。
-- [ ] 补测两订阅者退订顺序、MNQ 与 MNQH2026 共用一次上游打开和最后一次释放、NQ 与 MNQ 相同序号、旧连接残留、换月、四种异常、慢消费者、无 F 拒绝和重启代次。重跑上述测试和 `tests/unit/market/test_futures_fixture.py`，执行 `& $py -B scripts/contracts/generate.py market`、`Test-TraderAContracts`。提交 `feat(market): share scoped incremental trade streams`。
+- [x] 解析 `items[].futures` 中的 contractInstrumentId、contractId、validFrom、validUntil 和 sourceId。连续品种按半开区间映射，具体月份保留自身 ID。显式 contractId 须与解析结果一致，条款缺失、过期或区间不符时禁开仓。F 对已过期的具体月份仍可能返回条款，不能仅检查字段存在。切月时先送带旧、新合约信息的 contract_changed，再按新 ID 建流，旧仓仍绑定旧 ID。
+- [x] 在 Market 启停时创建和关闭 `LiveTradesHub`。`open(params)` 返回异步字典流，注册队列和获取当前状态水位在同一临界区。订阅期间按 `(contractInstrumentId, contractId)` 共享来源，最后退订才释放。订阅快照只给当前状态，不强制报告 connected，不重推旧成交。无相应来源返回 unavailable。
+- [x] 每条流独立编号，generation 为持久化单调递增的连接代次，建新连接前落盘，sequence 从 1 起严格递增，状态不占成交序号。旧代次丢弃，同代重复忽略，跳号或溢出立即阻断并可靠发状态，清空失效队列。上游重连用新代次和初始水位，同一上游的消费者重新订阅只接收当前水位，connected 之后仍须第一笔有效成交才解除该流暂停。按 receivedAt 与时钟检测 stale，恢复前不补撮。
+- [x] 实现 `fixture_step(trade_id)`、`publish_trade(message)` 和 `publish_status(message)`。fixture_step 从 F 读取指定成交，保留纳秒和 tradeId。在 F 目录含 `p03-demo.enabled` 时才允许模块专用 `market.fixture_trades_control`（`callers=["module"]`，校验受信控制调用方及当前演示绑定），参数为场景步骤 ID、命令、目标流、受控时间和经校验的 F 成交 ID 或 T 合成消息，命令为 step、status、clock、reset。按演示代次和步骤 ID 幂等返回代次和水位，普通目录、仅 F、非 fixture 流都拒绝。Market 不读取交易脚本或处理订单。新步骤须匹配当前演示代次，reset 分配新代次，禁止重置其他会话的活动流。
+- [x] 补测两订阅者退订顺序、MNQ 与 MNQH2026 共用一次上游打开和最后一次释放、NQ 与 MNQ 相同序号、旧连接残留、换月、四种异常、慢消费者、无 F 拒绝和重启代次。重跑上述测试和 `tests/unit/market/test_futures_fixture.py`，执行 `& $py -B scripts/contracts/generate.py market`、`Test-TraderAContracts`。提交 `feat(market): share scoped incremental trade streams`。
 
 ### Task 2: Chart 活动选中与版本
 
@@ -156,7 +156,7 @@ def test_open_only_sends_new_ticks(tmp_path):
 
 **接口**　`chart.selection({})` 按调用方工作区立即给出 `{workspaceId, revision, panelId, mountId, chartId, instrumentId, symbol, timeframe}`，无图保留工作区和版本，其他项为 null。私有 POST `/selection` 使用 Host 的 workspace 上下文，携带 mountId 及本工作区顺序号。Chart 不含交易语义。
 
-- [ ] 写下面的乱序清理测试，运行 `& $py -B -m pytest tests/unit/chart/test_selection_stream.py -q -o addopts=`，预期缺 SelectionStore。
+- [x] 写下面的乱序清理测试，运行 `& $py -B -m pytest tests/unit/chart/test_selection_stream.py -q -o addopts=`，预期缺 SelectionStore。
 
 ```python
 from modules.chart.backend.selection import SelectionStore
@@ -171,16 +171,16 @@ def test_other_panel_cannot_clear_selection():
     assert s.current("other")["instrumentId"] is None
 ```
 
-- [ ] 同步 `backend/wire.py:ROUTES`、`backend/app.py:handlers()` 和 `frontend/wire.ts:Routes`，复用 `frontend/api.ts:post`。POST 返回已确认快照和操作序号，工作区由 Host 请求头取得。公共流 `chart.selection` 和只读动作 `chart.selection_current({})` 读取同一 SelectionStore。后者仅供模块查询，声明 `effects=["read"]`、`callers=["module"]`。在 Chart 的 parity.json 合并以下条目。
+- [x] 同步 `backend/wire.py:ROUTES`、`backend/app.py:handlers()` 和 `frontend/wire.ts:Routes`，复用 `frontend/api.ts:post`。POST 返回已确认快照和操作序号，工作区由 Host 请求头取得。公共流 `chart.selection` 和只读动作 `chart.selection_current({})` 读取同一 SelectionStore。后者仅供模块查询，声明 `effects=["read"]`、`callers=["module"]`。在 Chart 的 parity.json 合并以下条目。
 
 ```json
 {"POST /selection":{"userOnly":"Reports the current window's focused chart and mount lifecycle."}}
 ```
 
-- [ ] `SelectionStore` 提供上例的 current、select、clear 和 `follow(workspace_id)` 异步快照流。在同一工作区串行发布，仅接受当前挂载实例、更新的操作序号，revision 由后端生成。首次挂载绑定实例，重连先完成快照同步，禁止继续复用其他工作区或旧实例的选中结果。旧连接的迟到消息作废。关闭当前图回退到最近仍存在的选中图，最后一张关闭后清空，关闭工作区清理队列。
-- [ ] 前端从 `store.layouts[panelId].active` 与 `store.charts[chartId].chart.document` 读取图表。初次显示无选中时建立选中，用户激活、切品种或周期时上报，后台刷新不得抢焦点，点击其他模块保留最后活动图。在 activate 的模块上下文按工作区串行上报和清理，卸载只清理自身 mountId。面板 dispose 时作用域已失效，禁止用面板 ctx 发最后一次请求。工作区关闭和重连后按存活面板重建，旧挂载不能清空新状态。
-- [ ] 在 Chart 清单的 `panels.main.actions` 声明 `selection_state`（输入为空对象），通过 `ctx.actions.handle("selection_state", handler)` 返回工作区共享的本地状态 `{pending, snapshot}`。选图事件在本地同步置 pending，先于网络上报。只有最新序号的回执与本地选择一致才解除，失败、超时或重新挂载时保持不可用直到重同步。所有 Chart 面板读同一工作区状态，即使查询的是上一个活动面板也能看到切换中。此动作只在前端执行，不能替代后端查询。
-- [ ] 后端补测初始快照、查询与流版本一致、关闭回退、旧版本与工作区隔离。模拟暂扣 POST 回执、切换另一面板、新回执先到和上报失败，验证本地查询立即返回 pending，旧回执不能解锁。前端用 `vitest` 的 `expect` 核对后台图更新不覆盖活动图、旧挂载卸载无效和 1m→5m 只上报一次。重跑后端测试及以下命令，提交 `feat(chart): publish versioned workspace selections`。
+- [x] `SelectionStore` 提供上例的 current、select、clear 和 `follow(workspace_id)` 异步快照流。在同一工作区串行发布，仅接受当前挂载实例、更新的操作序号，revision 由后端生成。首次挂载绑定实例，重连先完成快照同步，禁止继续复用其他工作区或旧实例的选中结果。旧连接的迟到消息作废。关闭当前图回退到最近仍存在的选中图，最后一张关闭后清空，关闭工作区清理队列。
+- [x] 前端从 `store.layouts[panelId].active` 与 `store.charts[chartId].chart.document` 读取图表。初次显示无选中时建立选中，用户激活、切品种或周期时上报，后台刷新不得抢焦点，点击其他模块保留最后活动图。在 activate 的模块上下文按工作区串行上报和清理，卸载只清理自身 mountId。面板 dispose 时作用域已失效，禁止用面板 ctx 发最后一次请求。工作区关闭和重连后按存活面板重建，旧挂载不能清空新状态。
+- [x] 在 Chart 清单的 `panels.main.actions` 声明 `selection_state`（输入为空对象），通过 `ctx.actions.handle("selection_state", handler)` 返回工作区共享的本地状态 `{pending, snapshot}`。选图事件在本地同步置 pending，先于网络上报。只有最新序号的回执与本地选择一致才解除，失败、超时或重新挂载时保持不可用直到重同步。所有 Chart 面板读同一工作区状态，即使查询的是上一个活动面板也能看到切换中。此动作只在前端执行，不能替代后端查询。
+- [x] 后端补测初始快照、查询与流版本一致、关闭回退、旧版本与工作区隔离。模拟暂扣 POST 回执、切换另一面板、新回执先到和上报失败，验证本地查询立即返回 pending，旧回执不能解锁。前端用 `vitest` 的 `expect` 核对后台图更新不覆盖活动图、旧挂载卸载无效和 1m→5m 只上报一次。重跑后端测试及以下命令，提交 `feat(chart): publish versioned workspace selections`。
 
 ```powershell
 & $py -B scripts/contracts/generate.py chart
@@ -195,7 +195,7 @@ npm.cmd --prefix web run build
 
 **接口**　定义不可变的 `State`、`Terms`、`Order`、`Fill`、`Tick`、`ChangeSet`。`MatchingEngine` 的 `submit_order`、`amend_order`、`cancel_order`、`apply_status`、`process_tick`、`settle_isolated_position` 均以旧状态与对应输入生成变更集，包含新状态、变更订单、全部成交、账户差额和处理进度。调用方提交前不修改原状态。
 
-- [ ] 写双边交易测试，执行 `& $py -B -m pytest tests/unit/trading/test_execution.py -q -o addopts=`，预期缺撮合实现。测试工厂 `State.ready` 只用于构造已收到有效行情的状态，`Tick.at` 继承该流的标识与代次，时间按序号递增。
+- [x] 写双边交易测试，执行 `& $py -B -m pytest tests/unit/trading/test_execution.py -q -o addopts=`，预期缺撮合实现。测试工厂 `State.ready` 只用于构造已收到有效行情的状态，`Tick.at` 继承该流的标识与代次，时间按序号递增。
 
 ```python
 from decimal import Decimal as D
@@ -219,7 +219,7 @@ def test_mnq_round_trip():
     assert initial.balance == D("50000") and initial.netQty == 0
 ```
 
-- [ ] 将下表各行写成独立参数化断言，先跑失败再实现。每个订单保留图表 instrumentId 供展示，按 contractInstrumentId 归并持仓和分配同笔可用量，保存确定的合约条款、排队序号、订单版本和接收边界。无效价格、非整数手数、过期版本和跨合约请求拒绝且不扣费。
+- [x] 将下表各行写成独立参数化断言，先跑失败再实现。每个订单保留图表 instrumentId 供展示，按 contractInstrumentId 归并持仓和分配同笔可用量，保存确定的合约条款、排队序号、订单版本和接收边界。无效价格、非整数手数、过期版本和跨合约请求拒绝且不扣费。
 
 | 操作 | 规则与预期 |
 | --- | --- |
@@ -233,13 +233,13 @@ def test_mnq_round_trip():
 | 失联 | disconnected、stale、gap、overflow 时禁止开仓、加仓、增量及改入场价。撤单、减量可用，紧急平仓保持 pending，恢复后才按有效新逐笔撮合。一个品种恢复不解除另一个品种限制 |
 | 换月 | contract_changed 冻结旧合约标记，旧单旧仓 isolated，新月不触发旧单。允许撤旧单，人工结算需明确旧合约、合法价格、数量和确认，原子撤旧余单并按输入价结算旧仓、记录费用和来源，不加市价滑点，重复请求不重复入账 |
 
-- [ ] 重跑测试，逐项核对手续费、空头盈亏、标记不跨品种、部分反手和紧急平仓。提交 `feat(trading): implement deterministic fills and accounting`。
+- [x] 重跑测试，逐项核对手续费、空头盈亏、标记不跨品种、部分反手和紧急平仓。提交 `feat(trading): implement deterministic fills and accounting`。
 
 ### Task 4: SQLite 整笔事务与故障恢复
 
 **文件**　新建 `modules/trading/backend/ledger.py`、`tests/unit/trading/test_ledger.py`。输入为任务 3 的 ChangeSet 和会话标识。一个会话串行写入，连接启用 WAL、外键，使用显式事务。
 
-- [ ] 先写下面的事务故障测试。执行 `& $py -B -m pytest tests/unit/trading/test_ledger.py -q -o addopts=`，预期缺事务辅助函数。
+- [x] 先写下面的事务故障测试。执行 `& $py -B -m pytest tests/unit/trading/test_ledger.py -q -o addopts=`，预期缺事务辅助函数。
 
 ```python
 import sqlite3
@@ -257,10 +257,10 @@ def test_second_insert_rolls_back_first(tmp_path):
     db.close()
 ```
 
-- [ ] `transaction(db)` 用 BEGIN IMMEDIATE、COMMIT，异常含提交失败时如仍在事务内则 ROLLBACK 后重抛。`LedgerStore` 建表 accounts、orders、fills、positions、marks、session_checkpoints、requests、events、snapshots。所有记录按 sessionId 分区，金额存十进制文本，订单和成交编号会话内唯一。
-- [ ] `apply_tick_atomic(session_id, tick, changes)` 在该事务内校验当前版本与水位，写入**全部**订单和 fills、持仓、标记、余额、费用、日初权益、事件及对应流的 checkpoint。无成交也推进。去重键为 `(sessionId, contractInstrumentId, contractId, generation, sequence)`，同一笔的多个 fill 追加 fillIndex 区分。不得把单独 fill 当做进度提交单位。实时流只保存必要的成交、标记和进度，不持久化原始行情。
-- [ ] `apply_command_atomic(session_id, request_id, payload, changes)` 同事务保存请求规范化参数、结果、委托和事件，唯一键 `(sessionId, requestId)`。撤改、人工结算、暂停和快照也使用事务。`load(session_id)` 还原已提交状态，`replay_verify(session_id)` 从有序成交重算余额、持仓和手续费，从命令事件核对挂单及撤余量。
-- [ ] 在真实 LedgerStore 上跑 multi_order_allocation。用 SQLite 测试触发器让第二条成交写入失败，另测提交失败。断言两笔都未落库、所有表和水位未变、上层没有成交广播。移除测试故障后同文件重开并重试，只成交 2+1。再测零成交进度、部分撤单、重启后重复请求、不同参数冲突和跨日基准。重跑测试并提交 `feat(trading): persist whole ticks and command receipts atomically`。
+- [x] `transaction(db)` 用 BEGIN IMMEDIATE、COMMIT，异常含提交失败时如仍在事务内则 ROLLBACK 后重抛。`LedgerStore` 建表 accounts、orders、fills、positions、marks、session_checkpoints、requests、events、snapshots。所有记录按 sessionId 分区，金额存十进制文本，订单和成交编号会话内唯一。
+- [x] `apply_tick_atomic(session_id, tick, changes)` 在该事务内校验当前版本与水位，写入**全部**订单和 fills、持仓、标记、余额、费用、日初权益、事件及对应流的 checkpoint。无成交也推进。去重键为 `(sessionId, contractInstrumentId, contractId, generation, sequence)`，同一笔的多个 fill 追加 fillIndex 区分。不得把单独 fill 当做进度提交单位。实时流只保存必要的成交、标记和进度，不持久化原始行情。
+- [x] `apply_command_atomic(session_id, request_id, payload, changes)` 同事务保存请求规范化参数、结果、委托和事件，唯一键 `(sessionId, requestId)`。撤改、人工结算、暂停和快照也使用事务。`load(session_id)` 还原已提交状态，`replay_verify(session_id)` 从有序成交重算余额、持仓和手续费，从命令事件核对挂单及撤余量。
+- [x] 在真实 LedgerStore 上跑 multi_order_allocation。用 SQLite 测试触发器让第二条成交写入失败，另测提交失败。断言两笔都未落库、所有表和水位未变、上层没有成交广播。移除测试故障后同文件重开并重试，只成交 2+1。再测零成交进度、部分撤单、重启后重复请求、不同参数冲突和跨日基准。重跑测试并提交 `feat(trading): persist whole ticks and command receipts atomically`。
 
 ### Task 5: 会话、时钟、分支与恢复
 
@@ -275,7 +275,7 @@ def test_second_insert_rolls_back_first(tmp_path):
 | branch | sessionId、at，仅 demo/replay，从最近不晚于 at 的快照重放到目标时刻，拒绝超出历史范围 | 独立新 sessionId，原账本、报告不变 |
 | restore | snapshotId，校验所有者、模式和版本，只恢复到隔离会话。实时模拟重启仅从原库加载 | 新 sessionId、clock、revision |
 
-- [ ] 将下面的前向时钟测试写入测试文件，运行 `& $py -B -m pytest tests/unit/trading/test_sessions.py -q -o addopts=`，预期缺 Sessions。
+- [x] 将下面的前向时钟测试写入测试文件，运行 `& $py -B -m pytest tests/unit/trading/test_sessions.py -q -o addopts=`，预期缺 Sessions。
 
 ```python
 import pytest
@@ -294,9 +294,9 @@ def test_replay_time_and_branch_are_independent(tmp_path):
     sessions.close()
 ```
 
-- [ ] 实现 `open(mode, sessionId=None, clock=None)` 及表中方法，外部传入 clock 仅限 replay 初始化。回放记录初始快照与每条已提交事件的逻辑时间、顺序号、成交及状态差异，包括提交、改撤、费用、标记、日切、隔离。快照或分支不带未来行情队列、未来请求和未来订单。续练时由调用方按已处理水位继续 feed_tick，相同时刻只补未消费的序号。
-- [ ] 在线订单接收与逐笔处理在同一会话串行化。提交时记录 Market 接收时钟边界与流进度，撮合同时要求新水位且 receivedAt 严格晚于订单受理时间，排除下单前已入队的旧逐笔。T 使用同一个受控时钟，回放按事件时间和同一时刻的确定性先后顺序。重开、重连均拒绝失效的上游代次和旧订阅实例。重复请求先查原回执，参数冲突拒绝，再校验新请求。
-- [ ] 先为 Trading 消费端写以下确定性测试。执行 `& $py -B -m pytest tests/unit/trading/test_ingress.py -q -o addopts=`，首次应缺 Ingress。每个实例只处理一个实际合约流，测试用整型纳秒，生产从消息解析。
+- [x] 实现 `open(mode, sessionId=None, clock=None)` 及表中方法，外部传入 clock 仅限 replay 初始化。回放记录初始快照与每条已提交事件的逻辑时间、顺序号、成交及状态差异，包括提交、改撤、费用、标记、日切、隔离。快照或分支不带未来行情队列、未来请求和未来订单。续练时由调用方按已处理水位继续 feed_tick，相同时刻只补未消费的序号。
+- [x] 在线订单接收与逐笔处理在同一会话串行化。提交时记录 Market 接收时钟边界与流进度，撮合同时要求新水位且 receivedAt 严格晚于订单受理时间，排除下单前已入队的旧逐笔。T 使用同一个受控时钟，回放按事件时间和同一时刻的确定性先后顺序。重开、重连均拒绝失效的上游代次和旧订阅实例。重复请求先查原回执，参数冲突拒绝，再校验新请求。
+- [x] 先为 Trading 消费端写以下确定性测试。执行 `& $py -B -m pytest tests/unit/trading/test_ingress.py -q -o addopts=`，首次应缺 Ingress。每个实例只处理一个实际合约流，测试用整型纳秒，生产从消息解析。
 
 ```python
 from modules.trading.backend.ingress import Ingress
@@ -315,16 +315,16 @@ def test_backlog_invalidates_only_one_contract():
     assert a.status == "stale"
 ```
 
-- [ ] 复用 SDK 的订阅接口，Trading 每条流独立读取、非阻塞入有界队列，撮合与 SQLite 写入由会话串行执行，数据库操作放到专属工作线程，禁止阻塞读取循环。T 使用受控时钟，容量和时效可注入，回放不按系统时间判陈旧。记录深度、峰值、接收延迟、最早排队时长、最后处理时间及丢弃数。SDK 自身队列没有容量上限，入队和出队都须检查行情年龄。
-- [ ] 满队列立即标记 overflow，超时标记 stale，缺号标记 gap。异常状态独立通知，不排在积压逐笔之后。冻结该流，作废未开始处理的旧消息并关闭旧订阅，新订阅设置本地代次和初始水位。上游已共享时 generation 可不变，禁止旧订阅残留进入新队列。已进入事务的整笔须明确提交或回滚。connected 不解锁，等新水位后的有效逐笔。模拟写入受阻再放行，验证旧积压零成交、另一品种未误禁、重订不补撮和首笔只处理一次。重跑 ingress 和 sessions 两个测试文件。
-- [ ] 事务成功后才替换内存并发布事件。写入失败维持原状态和待处理订单，单独发错误状态，暂停该流后续处理，先恢复失败项或明确进入 gap，禁止越过错误继续撮合。测试并发同 requestId、相同键不同内容、写入失败零成交广播、旧队列和同序号跨品种。
-- [ ] 用纽约时间 09:30 开仓、09:35 加仓、09:40 挂单、09:45 撤单、09:50 平仓测试。09:42 分支仍有仓和挂单，不可见后续撤单及平仓，原会话已平。验证同刻多事件、向前暂停续练、覆盖 live_sim 被拒及恢复后相同输入产生相同结果。重跑任务 3–5 测试并提交 `feat(trading): isolate sessions and replay as-of state`。
+- [x] 复用 SDK 的订阅接口，Trading 每条流独立读取、非阻塞入有界队列，撮合与 SQLite 写入由会话串行执行，数据库操作放到专属工作线程，禁止阻塞读取循环。T 使用受控时钟，容量和时效可注入，回放不按系统时间判陈旧。记录深度、峰值、接收延迟、最早排队时长、最后处理时间及丢弃数。SDK 自身队列没有容量上限，入队和出队都须检查行情年龄。
+- [x] 满队列立即标记 overflow，超时标记 stale，缺号标记 gap。异常状态独立通知，不排在积压逐笔之后。冻结该流，作废未开始处理的旧消息并关闭旧订阅，新订阅设置本地代次和初始水位。上游已共享时 generation 可不变，禁止旧订阅残留进入新队列。已进入事务的整笔须明确提交或回滚。connected 不解锁，等新水位后的有效逐笔。模拟写入受阻再放行，验证旧积压零成交、另一品种未误禁、重订不补撮和首笔只处理一次。重跑 ingress 和 sessions 两个测试文件。
+- [x] 事务成功后才替换内存并发布事件。写入失败维持原状态和待处理订单，单独发错误状态，暂停该流后续处理，先恢复失败项或明确进入 gap，禁止越过错误继续撮合。测试并发同 requestId、相同键不同内容、写入失败零成交广播、旧队列和同序号跨品种。
+- [x] 用纽约时间 09:30 开仓、09:35 加仓、09:40 挂单、09:45 撤单、09:50 平仓测试。09:42 分支仍有仓和挂单，不可见后续撤单及平仓，原会话已平。验证同刻多事件、向前暂停续练、覆盖 live_sim 被拒及恢复后相同输入产生相同结果。重跑任务 3–5 测试并提交 `feat(trading): isolate sessions and replay as-of state`。
 
 ### Task 6: 模块清单、公开契约和工作区生命周期
 
 **文件**　新增 `modules/trading/talyx.module.json`、`modules/trading/parity.json`、`backend/entry.py`、`backend/routes.py`、`backend/subscriptions.py`、`backend/demo.py`、`tests/unit/trading/test_lifecycle.py`、`tests/platform/test_trading.py`。扩展 Trading 的 `backend/models.py` 和 `sessions.py`，生成 Trading 契约。将 `trading: day-trading` 加入 `tests/governance/test_manifests.py` 的官方预设预期，扩展 `web/src/shell/workspacePresets.test.ts`。
 
-- [ ] 先写真实模块测试。用 `tests.platform.harness.running` 指向仓库真实模块，默认 `real_modules` 会替换 Market。执行 `& $py -B -m pytest tests/platform/test_trading.py -q -o addopts=`，预期尚无 Trading 契约。
+- [x] 先写真实模块测试。用 `tests.platform.harness.running` 指向仓库真实模块，默认 `real_modules` 会替换 Market。执行 `& $py -B -m pytest tests/platform/test_trading.py -q -o addopts=`，预期尚无 Trading 契约。
 
 ```python
 from tests.platform.harness import REPO, run, running
@@ -341,7 +341,7 @@ def test_two_workspaces_share_one_live_account(tmp_path):
     run(scenario())
 ```
 
-- [ ] 以下为最终清单。任务 6 先只写 backend 入口，保留面板与预设声明供治理和目录测试，任务 7 创建前端文件时再写入 frontend 入口并重新生成契约。只将 main 设为 launcher。验证 Chart 缺失、禁用、未就绪时预设不出现在可选列表，`presetCatalog.issues` 保留原因，Trading 仍可读取账户。
+- [x] 以下为最终清单。任务 6 先只写 backend 入口，保留面板与预设声明供治理和目录测试，任务 7 创建前端文件时再写入 frontend 入口并重新生成契约。只将 main 设为 launcher。验证 Chart 缺失、禁用、未就绪时预设不出现在可选列表，`presetCatalog.issues` 保留原因，Trading 仍可读取账户。
 
 ```json
 {
@@ -363,7 +363,7 @@ def test_two_workspaces_share_one_live_account(tmp_path):
 }
 ```
 
-- [ ] 在 entry 注册任务 5 的六个 `trading.session.*` 动作和下表接口。已有会话的订单和结算写请求带 sessionId、requestId，工作区从调用上下文取得。新建会话和只读查询按任务 5 参数执行。人工结算仅允许 user。后端按工作区订阅 `chart.selection`，按活动版本拉取 `market.instruments.get` 及 `market.instruments.terms`，核对时刻、合约有效区间和交易日。选中变化时先发布条款加载中状态并作废旧版本，在会话队列内提交开仓前，按调用工作区查询 `chart.selection_current({})`，核对 panelId、mountId、chartId、revision、instrumentId，再按会话时钟确认 contractInstrumentId、contractId 和有效期。校验成功作为该次请求的选中依据，失败或超时拒绝，不自动转给另一品种。Trading 后端是下单上下文的唯一发布方。前端的本地查询只用于阻止过期提交。对旧响应、无行情、无条款、无选图和版本冲突给出明确原因。
+- [x] 在 entry 注册任务 5 的六个 `trading.session.*` 动作和下表接口。已有会话的订单和结算写请求带 sessionId、requestId，工作区从调用上下文取得。新建会话和只读查询按任务 5 参数执行。人工结算仅允许 user。后端按工作区订阅 `chart.selection`，按活动版本拉取 `market.instruments.get` 及 `market.instruments.terms`，核对时刻、合约有效区间和交易日。选中变化时先发布条款加载中状态并作废旧版本，在会话队列内提交开仓前，按调用工作区查询 `chart.selection_current({})`，核对 panelId、mountId、chartId、revision、instrumentId，再按会话时钟确认 contractInstrumentId、contractId 和有效期。校验成功作为该次请求的选中依据，失败或超时拒绝，不自动转给另一品种。Trading 后端是下单上下文的唯一发布方。前端的本地查询只用于阻止过期提交。对旧响应、无行情、无条款、无选图和版本冲突给出明确原因。
 
 | 公开接口 | 输入与输出 |
 | --- | --- |
@@ -373,8 +373,8 @@ def test_two_workspaces_share_one_live_account(tmp_path):
 | trading.account.settle_isolated | 仅用户确认，传 contractId、positionId、expectedVersion、settlePrice、qty。校验隔离状态、剩余量和价格，返回结算成交 |
 | trading.events | 参数 sessionId、panelId、mountId（本交易面板）、mode（active/readonly），工作区取自调用上下文。首帧给已提交快照，分开维护账户 revision 与工作区 selectionRevision，只向本工作区推送自己的选中与条款、行情状态、市场打印、个人成交、订单、持仓、账户及暂停原因。断线重订以快照对齐，不重复记成交 |
 
-- [ ] `subscriptions.py` 以 `trading.events` 的存活订阅管理引用。每次一条面板流存活期间只登记一次，收到通知或刷新状态不得重复计数。仅已绑定账户的 active 面板登记，readonly 不开行情、不延续撮合，不能仅凭请求里的 mode 提升权限。按 (sessionId, workspaceId, panelId, mountId) 记当前订阅实例，重连以新实例替代旧实例，旧流的 finally 只允许释放自己。模块间公共读取不得创建虚假交易面板。
-- [ ] 通过公开 SDK 注册流，采用以下清理结构。定义 `subscriptions.bind` 分配含唯一实例号的引用并校验所属工作区，`watch` 先返回快照再返回增量，`release_if_current` 按实例比较后移除。接入 `platform.workspace.changes` 清理已关闭工作区残留。切窗、拖动、重新停靠和同面板短暂重挂载合并重绑，失去最后引用时先阻止新撮合，确认关闭后停订并持久化。意外断连须按暂停恢复规则处理，不得用超时窗口继续后台撮合。
+- [x] `subscriptions.py` 以 `trading.events` 的存活订阅管理引用。每次一条面板流存活期间只登记一次，收到通知或刷新状态不得重复计数。仅已绑定账户的 active 面板登记，readonly 不开行情、不延续撮合，不能仅凭请求里的 mode 提升权限。按 (sessionId, workspaceId, panelId, mountId) 记当前订阅实例，重连以新实例替代旧实例，旧流的 finally 只允许释放自己。模块间公共读取不得创建虚假交易面板。
+- [x] 通过公开 SDK 注册流，采用以下清理结构。定义 `subscriptions.bind` 分配含唯一实例号的引用并校验所属工作区，`watch` 先返回快照再返回增量，`release_if_current` 按实例比较后移除。接入 `platform.workspace.changes` 清理已关闭工作区残留。切窗、拖动、重新停靠和同面板短暂重挂载合并重绑，失去最后引用时先阻止新撮合，确认关闭后停订并持久化。意外断连须按暂停恢复规则处理，不得用超时窗口继续后台撮合。
 
 ```python
 @module.stream("events")
@@ -388,11 +388,11 @@ async def events(params: EventParams, call: Call) -> AsyncIterator[TradingEvent]
         await subscriptions.release_if_current(ref)
 ```
 
-- [ ] 在 backend/models.py 定义上表的 EventParams 和 TradingEvent 联合类型，在 entry.py 导入 AsyncIterator、SDK Call 及两个模型。每会话一套撮合，按实际合约对所有选中品种、持仓、挂单取并集。不同窗口选中 NQ 与 MNQ 时互不覆盖。Market 上游按实际合约复用，接入任务 5 的 Ingress，订阅失效立即更新健康状态。
-- [ ] 创建 Trading 的 parity.json，登记实际声明的全部用户可调且 AI 不可调动作（含会话、订单、账户）和私有 `POST /demo/control`。例如 `"trading.orders.submit":{"userOnly":"User-confirmed simulated orders change the local account."}`。不为纯模块动作或公开流添加虚构条目。生成 Trading 契约后跑完整治理和平台测试。
-- [ ] 最后一个交易工作区有持仓或挂单时，提前登记 `ctx.activity(workspace_id, title)`，关闭弹窗读取标题，`progress()` 不会改标题。用独立提示记录，数量变化时先登记新标题再 `finish()` 旧记录，退出最后工作区条件或无挂单且无持仓时释放。不将撮合工作线程挂到提示记录上。最后一个面板由任务 7 的 `prepareLeave("close")` 事前确认。取消不改变状态。确认且引用归零后停止上游、保存委托和仓位、进入 `paused_waiting_new_trade`。进程异常重启同样等待，connected 本身不恢复，按流收到有效新逐笔后才变 active。
-- [ ] `demo.py` 仅在本模块数据目录有 trading_demo 且 Market 的 F 控制可用时启用。私有 `/demo/control` 只接受已绑定 demo、场景键、stepId 和 reset/next/retry/status，读取固定脚本，禁止任意文件路径、SQL 或向其他账户注入。T 按 ID 委托 Market 推 F 或 T 自定义事件，每步等待 Trading 对应水位提交或对应状态确认，再返回时间、游标、水位与账户版本。超时停留原步骤，按同一 stepId 查询/重试，不重复发单。持久化游标，重启先恢复原场景，禁止自动重置。切换或重置先确认并创建独立会话。同一隔离目录每次只驱动一个 demo 会话，所有已附加的演示面板同步切换并重订新会话，实时模拟和只读窗口不切换。未收到新行情时拒绝普通开仓，快照恢复后在异常注入前先推一笔不穿价的有效逐笔激活。
-- [ ] 写平台和单元测试覆盖下表。先生成契约，再跑治理、平台和预设测试，提交 `feat(trading): expose account APIs and manage panel subscriptions`。
+- [x] 在 backend/models.py 定义上表的 EventParams 和 TradingEvent 联合类型，在 entry.py 导入 AsyncIterator、SDK Call 及两个模型。每会话一套撮合，按实际合约对所有选中品种、持仓、挂单取并集。不同窗口选中 NQ 与 MNQ 时互不覆盖。Market 上游按实际合约复用，接入任务 5 的 Ingress，订阅失效立即更新健康状态。
+- [x] 创建 Trading 的 parity.json，登记实际声明的全部用户可调且 AI 不可调动作（含会话、订单、账户）和私有 `POST /demo/control`。例如 `"trading.orders.submit":{"userOnly":"User-confirmed simulated orders change the local account."}`。不为纯模块动作或公开流添加虚构条目。生成 Trading 契约后跑完整治理和平台测试。
+- [x] 最后一个交易工作区有持仓或挂单时，提前登记 `ctx.activity(workspace_id, title)`，关闭弹窗读取标题，`progress()` 不会改标题。用独立提示记录，数量变化时先登记新标题再 `finish()` 旧记录，退出最后工作区条件或无挂单且无持仓时释放。不将撮合工作线程挂到提示记录上。最后一个面板由任务 7 的 `prepareLeave("close")` 事前确认。取消不改变状态。确认且引用归零后停止上游、保存委托和仓位、进入 `paused_waiting_new_trade`。进程异常重启同样等待，connected 本身不恢复，按流收到有效新逐笔后才变 active。
+- [x] `demo.py` 仅在本模块数据目录有 trading_demo 且 Market 的 F 控制可用时启用。私有 `/demo/control` 只接受已绑定 demo、场景键、stepId 和 reset/next/retry/status，读取固定脚本，禁止任意文件路径、SQL 或向其他账户注入。T 按 ID 委托 Market 推 F 或 T 自定义事件，每步等待 Trading 对应水位提交或对应状态确认，再返回时间、游标、水位与账户版本。超时停留原步骤，按同一 stepId 查询/重试，不重复发单。持久化游标，重启先恢复原场景，禁止自动重置。切换或重置先确认并创建独立会话。同一隔离目录每次只驱动一个 demo 会话，所有已附加的演示面板同步切换并重订新会话，实时模拟和只读窗口不切换。未收到新行情时拒绝普通开仓，快照恢复后在异常注入前先推一笔不穿价的有效逐笔激活。
+- [x] 写平台和单元测试覆盖下表。先生成契约，再跑治理、平台和预设测试，提交 `feat(trading): expose account APIs and manage panel subscriptions`。
 
 | 场景 | 必须断言 |
 | --- | --- |
@@ -415,7 +415,7 @@ npm.cmd --prefix web test -- src/shell/workspacePresets.test.ts
 
 **文件**　更新 `modules/trading/talyx.module.json` 的前端入口，新增 `modules/trading/frontend/` 下的 `module.tsx`、`api.ts`、`OrderPanel.tsx`、`AccountPanel.tsx`、`FillsPanel.tsx`、`DemoControls.tsx`、`styles.ts`、`OrderPanel.test.tsx`、`AccountPanel.test.tsx`、`FillsPanel.test.tsx` 和 `DemoControls.test.tsx`。使用 SDK 和生成契约，普通公开动作用 createClient，公开流用 ctx.streams.subscribe，指定目标的面板动作用 ctx.actions.call，私有 HTTP 仅调用本模块路由。
 
-- [ ] 在 OrderPanel.test.tsx 写下面的测试。执行 `npm.cmd --prefix web test -- ../modules/trading/frontend`，预期缺 api.ts。Vitest 默认 Node，采用纯函数测试与 React 服务端渲染断言，交互在真实窗口复核。
+- [x] 在 OrderPanel.test.tsx 写下面的测试。执行 `npm.cmd --prefix web test -- ../modules/trading/frontend`，预期缺 api.ts。Vitest 默认 Node，采用纯函数测试与 React 服务端渲染断言，交互在真实窗口复核。
 
 ```tsx
 import { expect, it } from "vitest";
@@ -430,11 +430,11 @@ it("rejects stale terms and blocks a second submit", () => {
 });
 ```
 
-- [ ] 在 api.ts 处理交易快照和版本，`canSubmit` 仅当选中版本非空且与条款一致、active 且无提交中请求时成立，组件另校验数量、价位、账户及连接。收到切图提示立即清旧报价并禁用，提交时冻结请求参数，超时重试复用 requestId，迟到结果归原订单，不改新图表单。
-- [ ] 开仓按钮显示方向、手数和具体合约，例如“买入 1 手 MNQH2026”。点击时先锁定按钮，取 `ctx.platform.panels.list("chart.main")` 中与选中 panelId、mountId 一致的目标，调用 `ctx.actions.call("chart.selection_state", {}, {target})`。若目标消失、pending、版本或选图不匹配、调用失败，立即中止并显示刷新原因，不能自动重发为另一品种。即使本地通过仍须后端复核。持仓行仅减仓用原持仓校验，不依赖当前图。
-- [ ] 注册 `trading.main`、`trading.account`、`trading.fills`。每个交易面板用自己的面板上下文订阅一次 `trading.events`，上送来自 ctx.panelRef 的 panelId、mountId 和绑定的交易 sessionId（不能用窗口的 panelRef.sessionId 代替）。SDK 在销毁作用域时自动取消订阅，禁止依赖在 dispose 中发 HTTP。收到 onEnd、onReopen 或会话切换时禁用提交，重取快照并刷新版本后再解锁。切换只读标签不改变活跃账户的引用。
-- [ ] 保存布局不保存账本。面板关闭前通过同步 `prepareLeave("close")` 基于最新本地快照返回 confirm 和挂单、持仓、暂停信息。仅剩最后面板且有风险时触发，工作区关闭沿用平台活动确认，避免双弹窗。测取消、确认、批量关闭、切窗以及失联重开。不确定是否为最后引用时先核对状态再关闭。
-- [ ] 下单面板提供“打开账户”“打开成交窗口”，已有同账户面板时激活，否则新建。同一工作区只绑定一个活动下单账户，辅助函数按当前工作区的面板类型定位，独立成交面板分别展示市场打印与个人成交（含订单号、费用、时间和来源）。预设只创建三图、下单和底部账户，允许用户再打开并停靠独立成交面板。
+- [x] 在 api.ts 处理交易快照和版本，`canSubmit` 仅当选中版本非空且与条款一致、active 且无提交中请求时成立，组件另校验数量、价位、账户及连接。收到切图提示立即清旧报价并禁用，提交时冻结请求参数，超时重试复用 requestId，迟到结果归原订单，不改新图表单。
+- [x] 开仓按钮显示方向、手数和具体合约，例如“买入 1 手 MNQH2026”。点击时先锁定按钮，取 `ctx.platform.panels.list("chart.main")` 中与选中 panelId、mountId 一致的目标，调用 `ctx.actions.call("chart.selection_state", {}, {target})`。若目标消失、pending、版本或选图不匹配、调用失败，立即中止并显示刷新原因，不能自动重发为另一品种。即使本地通过仍须后端复核。持仓行仅减仓用原持仓校验，不依赖当前图。
+- [x] 注册 `trading.main`、`trading.account`、`trading.fills`。每个交易面板用自己的面板上下文订阅一次 `trading.events`，上送来自 ctx.panelRef 的 panelId、mountId 和绑定的交易 sessionId（不能用窗口的 panelRef.sessionId 代替）。SDK 在销毁作用域时自动取消订阅，禁止依赖在 dispose 中发 HTTP。收到 onEnd、onReopen 或会话切换时禁用提交，重取快照并刷新版本后再解锁。切换只读标签不改变活跃账户的引用。
+- [x] 保存布局不保存账本。面板关闭前通过同步 `prepareLeave("close")` 基于最新本地快照返回 confirm 和挂单、持仓、暂停信息。仅剩最后面板且有风险时触发，工作区关闭沿用平台活动确认，避免双弹窗。测取消、确认、批量关闭、切窗以及失联重开。不确定是否为最后引用时先核对状态再关闭。
+- [x] 下单面板提供“打开账户”“打开成交窗口”，已有同账户面板时激活，否则新建。同一工作区只绑定一个活动下单账户，辅助函数按当前工作区的面板类型定位，独立成交面板分别展示市场打印与个人成交（含订单号、费用、时间和来源）。预设只创建三图、下单和底部账户，允许用户再打开并停靠独立成交面板。
 
 ```tsx
 import type { ModuleContext } from "@talyx/sdk";
@@ -448,9 +448,9 @@ export async function showTradingPanel(
   else await panels.open({ type });
 }
 ```
-- [ ] 下单面板常显演示/实时模拟标识、账户摘要、数据源、最后行情时间、连接与保存状态。品种跟随选图，显示具体合约和跳值，支持买卖、手数、市价/限价、提交锁、拒绝原因、待成交及部分成交。市场打印和个人成交分开。无图或不支持的品种禁止开仓，保留管理已有仓位的入口。
-- [ ] 底部持仓、挂单、成交、账户四个标签展示设计第 2.3 节的本期字段。实现平仓、反手确认、隔离结算、撤改、取消全部确认、只读账户切换。紧急平仓未成交仍显示原仓位。未实现的风险和保证金指标不填假值。用 `--tx-*`，金额两位带货币符号，盈亏带符号和颜色，价格按跳动精度，时间带时区。支持深浅色、320px 下单栏和 1366×768 内部滚动。
-- [ ] DemoControls 仅在 T 模式显示“图表为历史样例，成交按演示逐笔推进”、场景、模拟时刻、当前撮合参考价、当前步骤、重置、下一步、重试和等待手动操作提示。Chart 继续读取 P02 的完整历史样例，T 合成逐笔不写回历史，不把 K 线收盘价当成当前撮合价。图表与交易同步回放留给 P04。写库失败使用测试记录证明。补测超时不跳步、重复点击、普通目录隐藏、账户分区、撤单确认、异常禁用原因及断流平仓状态。下列验证通过后提交 `feat(trading): add order ticket, account and isolated demo controls`。
+- [x] 下单面板常显演示/实时模拟标识、账户摘要、数据源、最后行情时间、连接与保存状态。品种跟随选图，显示具体合约和跳值，支持买卖、手数、市价/限价、提交锁、拒绝原因、待成交及部分成交。市场打印和个人成交分开。无图或不支持的品种禁止开仓，保留管理已有仓位的入口。
+- [x] 底部持仓、挂单、成交、账户四个标签展示设计第 2.3 节的本期字段。实现平仓、反手确认、隔离结算、撤改、取消全部确认、只读账户切换。紧急平仓未成交仍显示原仓位。未实现的风险和保证金指标不填假值。用 `--tx-*`，金额两位带货币符号，盈亏带符号和颜色，价格按跳动精度，时间带时区。支持深浅色、320px 下单栏和 1366×768 内部滚动。
+- [x] DemoControls 仅在 T 模式显示“图表为历史样例，成交按演示逐笔推进”、场景、模拟时刻、当前撮合参考价、当前步骤、重置、下一步、重试和等待手动操作提示。Chart 继续读取 P02 的完整历史样例，T 合成逐笔不写回历史，不把 K 线收盘价当成当前撮合价。图表与交易同步回放留给 P04。写库失败使用测试记录证明。补测超时不跳步、重复点击、普通目录隐藏、账户分区、撤单确认、异常禁用原因及断流平仓状态。下列验证通过后提交 `feat(trading): add order ticket, account and isolated demo controls`。
 
 ```powershell
 & $py -B scripts/contracts/generate.py trading
@@ -463,7 +463,7 @@ npm.cmd --prefix web run build
 
 **文件**　新建 `docs/acceptance/P03/<batch>/report.md`、PNG、契约快照、测试和对账记录。验收后更新本计划、`2026-12-23-tradera-workspaces.md` 与 `2026-12-23-tradera-development-plan.md` 的状态及报告链接。
 
-- [ ] 从根目录初始化全局变量，再执行以下命令。新批次禁止覆盖旧记录，任一失败保留现场并记录原因。W 对比 P02 已通过的基线，包含两组策略、参数、数据摘要、订单数和净盈亏。
+- [x] 从根目录初始化全局变量，再执行以下命令。新批次禁止覆盖旧记录，任一失败保留现场并记录原因。W 对比 P02 已通过的基线，包含两组策略、参数、数据摘要、订单数和净盈亏。
 
 ```powershell
 $batch = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -486,7 +486,7 @@ Copy-Item docs/acceptance/P02/baseline/before.json "$dir/before.json"
 & $py -B -c "import json,sys,pathlib; p=pathlib.Path(sys.argv[1]); a,b=[json.loads((p/f).read_text(encoding='utf-8-sig')) for f in ('before.json','after.json')]; assert a['version']==b['version'] and len(a['strategies'])==2 and a['strategies']==b['strategies']; print('W PASS')" $dir | Tee-Object "$dir/w-comparison.txt"
 ```
 
-- [ ] 准备两个全新目录。`$demo` 有 F、T 和显式控制标记，`$plain` 无样例。独立启动，不影响日常 Host。
+- [x] 准备两个全新目录。`$demo` 有 F、T 和显式控制标记，`$plain` 无样例。独立启动，不影响日常 Host。
 
 ```powershell
 $demo = Join-Path $trial 'demo'
@@ -497,7 +497,7 @@ Copy-Item -Recurse tests/fixtures/tradera/trading_demo "$demo/modules/trading/tr
 New-Item -ItemType File -Path "$demo/modules/market/futures_fixture/p03-demo.enabled" | Out-Null
 ```
 
-- [ ] 终端 A 运行下列 Host 命令。重启测试只重复启动命令，复用同一 demo 目录及场景游标。完成演示后再改用 `$plain`。端口占用时两端一起调整并记录。
+- [x] 终端 A 运行下列 Host 命令。重启测试只重复启动命令，复用同一 demo 目录及场景游标。完成演示后再改用 `$plain`。端口占用时两端一起调整并记录。
 
 ```powershell
 $env:TALYX_DATA_DIR = $demo
@@ -506,7 +506,7 @@ Write-Output $env:TALYX_DATA_DIR
 & $py -B -m scripts.dev_host --data-dir $env:TALYX_DATA_DIR --port 18033 --ui-url http://127.0.0.1:15176/
 ```
 
-- [ ] 终端 B 从仓库根目录运行前端，填入 A 打印的目录。每次切换数据目录先停止本批启动的两个进程，再同步重启。
+- [x] 终端 B 从仓库根目录运行前端，填入 A 打印的目录。每次切换数据目录先停止本批启动的两个进程，再同步重启。
 
 ```powershell
 $env:TALYX_DATA_DIR = Read-Host '终端 A 的隔离数据目录'
@@ -514,7 +514,7 @@ $env:TALYX_DEV_BACKEND = 'http://127.0.0.1:18033'
 npm.cmd --prefix web run dev -- --port 15176 --strictPort
 ```
 
-- [ ] 依下表顺序在真实应用操作，文件编号沿用原六张并追加六张。每一步等控制条确认已处理再继续。独立场景重新绑定空账户或指定快照，跨窗口检查、关闭重开和重启验证保持同一个会话。
+- [x] 依下表顺序在真实应用操作，文件编号沿用原六张并追加六张。每一步等控制条确认已处理再继续。独立场景重新绑定空账户或指定快照，跨窗口检查、关闭重开和重启验证保持同一个会话。
 
 | 必拍 PNG | 操作和通过条件 |
 | --- | --- |
@@ -531,10 +531,10 @@ npm.cmd --prefix web run dev -- --port 15176 --strictPort
 | 06-lifecycle.png | 选择 lifecycle 场景，关闭其他交易工作区，先取消关闭验证可继续。再关闭最后工作区，截图展示挂单与持仓数量及暂停影响，确认关闭 |
 | 07-resumed.png | 重开同一工作区，未推新成交前截图，显示暂停等待新行情、原单原仓。验证不补撮，推进对应品种一笔才恢复 |
 
-- [ ] 从普通工作区“添加模块”只打开一个 Trading 下单面板，再从下单面板分别打开账户和独立成交，重复点击定位原面板。补拍独立成交窗口、最后面板关闭、不同异常状态、人工结算结果、新行情恢复、普通目录隐藏控制、只读切换、窄屏及深浅色等实际交付功能。正常目录无 T、无 F，账户不可注入。按归档规则一项功能至少一张图，以上 12 张是最低要求。
-- [ ] 在真实窗口关闭所有 Chart 面板，补拍无选图禁开仓但可管理原仓的状态。官方模块默认启用，禁止把设置页禁用 Chart 当作手工验收步骤。用临时模块目录缺失 Chart、Host 仅启动 Market 和 Trading、前端模拟禁用或启动失败三类测试分别证明降级路径。记录场景及测试输出，不能把关面板当作模块缺失。
-- [ ] 附脱敏事件轨迹与账本核对记录，覆盖合约别名共享、同序号跨品种、消费端积压与恢复、撮合量分配、第二条成交写入失败时的整笔回滚、重启幂等、选图竞态、分支时点和越权拒绝。报告逐项写预期、实际、测试数量、异常与跳过。使用 [归档完整性检查](../../acceptance/README.md) 的 PowerShell，将 stage 设为 P03、batch 设为本次批号，逐张复核非空 PNG、可读性与报告中的独立相对引用。
-- [ ] 必测、截图、契约、W 和对账齐全才标通过，否则写未通过与复验条件，另建批次。只暂存证据目录和本阶段三份文档，确认无日常数据及密钥后执行以下提交。
+- [x] 从普通工作区“添加模块”只打开一个 Trading 下单面板，再从下单面板分别打开账户和独立成交，重复点击定位原面板。补拍独立成交窗口、最后面板关闭、不同异常状态、人工结算结果、新行情恢复、普通目录隐藏控制、只读切换、窄屏及深浅色等实际交付功能。正常目录无 T、无 F，账户不可注入。按归档规则一项功能至少一张图，以上 12 张是最低要求。
+- [x] 在真实窗口关闭所有 Chart 面板，补拍无选图禁开仓但可管理原仓的状态。官方模块默认启用，禁止把设置页禁用 Chart 当作手工验收步骤。用临时模块目录缺失 Chart、Host 仅启动 Market 和 Trading、前端模拟禁用或启动失败三类测试分别证明降级路径。记录场景及测试输出，不能把关面板当作模块缺失。
+- [x] 附脱敏事件轨迹与账本核对记录，覆盖合约别名共享、同序号跨品种、消费端积压与恢复、撮合量分配、第二条成交写入失败时的整笔回滚、重启幂等、选图竞态、分支时点和越权拒绝。报告逐项写预期、实际、测试数量、异常与跳过。使用 [归档完整性检查](../../acceptance/README.md) 的 PowerShell，将 stage 设为 P03、batch 设为本次批号，逐张复核非空 PNG、可读性与报告中的独立相对引用。
+- [x] 必测、截图、契约、W 和对账齐全才标通过，否则写未通过与复验条件，另建批次。只暂存证据目录和本阶段三份文档，确认无日常数据及密钥后执行以下提交。
 
 ```powershell
 git add -- $dir docs/superpowers/plans/2026-12-23-p03-trading-core-live-trades.md docs/superpowers/plans/2026-12-23-tradera-workspaces.md docs/superpowers/plans/2026-12-23-tradera-development-plan.md

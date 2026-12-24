@@ -1,0 +1,22 @@
+........................................................................ [ 84%]
+...........F.                                                            [100%]
+================================== FAILURES ===================================
+________ test_a_pure_unit_test_starts_and_finishes_within_two_seconds _________
+
+tmp_path = WindowsPath('<TEMP>')
+
+    @pytest.mark.timing
+    def test_a_pure_unit_test_starts_and_finishes_within_two_seconds(tmp_path):
+        started = time.perf_counter()
+        done = subprocess.run([sys.executable, "-B", "-c", PROBE, PURE, str(tmp_path / "pt")], cwd=ROOT,
+                              capture_output=True, text=True, timeout=60)
+        elapsed = time.perf_counter() - started
+        assert done.returncode == 0, done.stdout + done.stderr
+>       assert elapsed < 2.0, f"{elapsed:.2f} s"
+E       AssertionError: 2.49 s
+E       assert 2.4864500000840053 < 2.0
+
+tests\governance\test_test_startup.py:30: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/governance/test_test_startup.py::test_a_pure_unit_test_starts_and_finishes_within_two_seconds
+1 failed, 84 passed in 116.75s (0:01:56)

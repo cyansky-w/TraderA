@@ -1,0 +1,310 @@
+[
+  {
+    "account": "live_sim",
+    "case": "live_sim",
+    "revision": 1,
+    "cursor": 0,
+    "balance": "50000",
+    "equity": "50000",
+    "fees": "0",
+    "net": {},
+    "fills": []
+  },
+  {
+    "account": "6c5dadbf",
+    "case": "single_step_market",
+    "revision": 27,
+    "cursor": 6,
+    "balance": "50018.80",
+    "equity": "50018.80",
+    "fees": "1.20",
+    "net": {
+      "MNQH2026": 0,
+      "NQH2026": 0
+    },
+    "fills": [
+      {
+        "contractId": "MNQH2026",
+        "fee": "0.60",
+        "orderId": "f39407c9",
+        "price": "21002.25",
+        "qty": 1,
+        "realizedPnl": "-0.00",
+        "side": "buy",
+        "source": "simulation",
+        "time": "1766413860000000000",
+        "fillId": "18:0"
+      },
+      {
+        "contractId": "MNQH2026",
+        "fee": "0.60",
+        "orderId": "a46a378f",
+        "price": "21012.25",
+        "qty": 1,
+        "realizedPnl": "20.00",
+        "side": "sell",
+        "source": "simulation",
+        "time": "1766413861000000000",
+        "fillId": "26:0"
+      }
+    ]
+  },
+  {
+    "account": "0d22ce92",
+    "case": "limit_partial_and_cancel",
+    "revision": 22,
+    "cursor": 7,
+    "balance": "49998.80",
+    "equity": "49997.80",
+    "fees": "1.20",
+    "net": {
+      "MNQH2026": 2
+    },
+    "fills": [
+      {
+        "contractId": "MNQH2026",
+        "fee": "1.20",
+        "orderId": "0e63f680",
+        "price": "21000",
+        "qty": 2,
+        "realizedPnl": "-0",
+        "side": "buy",
+        "source": "simulation",
+        "time": "1766413805000000000",
+        "fillId": "15:0"
+      }
+    ]
+  },
+  {
+    "account": "9b78bfd4",
+    "case": "degraded_states",
+    "revision": 42,
+    "cursor": 13,
+    "balance": "49995.60",
+    "equity": "49995.60",
+    "fees": "2.40",
+    "net": {
+      "MNQH2026": 0
+    },
+    "fills": [
+      {
+        "contractId": "MNQH2026",
+        "fee": "1.20",
+        "orderId": "24ae79d5",
+        "price": "21001.25",
+        "qty": 2,
+        "realizedPnl": "-0.00",
+        "side": "buy",
+        "source": "simulation",
+        "time": "1766413800000000001",
+        "fillId": "3:0"
+      },
+      {
+        "contractId": "MNQH2026",
+        "fee": "1.20",
+        "orderId": "00f4c62c",
+        "price": "21000.75",
+        "qty": 2,
+        "realizedPnl": "-2.00",
+        "side": "sell",
+        "source": "simulation",
+        "time": "1766413804000000001",
+        "fillId": "17:0"
+      }
+    ]
+  },
+  {
+    "account": "14fcf1be",
+    "case": "contract_roll",
+    "revision": 18,
+    "cursor": 3,
+    "balance": "49996.60",
+    "equity": "49996.60",
+    "fees": "2.40",
+    "net": {
+      "MNQZ2025": 0,
+      "MNQH2026": 0
+    },
+    "fills": [
+      {
+        "contractId": "MNQZ2025",
+        "fee": "1.20",
+        "orderId": "173f29a0",
+        "price": "21001.25",
+        "qty": 2,
+        "realizedPnl": "-0.00",
+        "side": "buy",
+        "source": "simulation",
+        "time": "1765576790000000001",
+        "fillId": "3:0"
+      },
+      {
+        "contractId": "MNQZ2025",
+        "fee": "1.20",
+        "orderId": "399b5a71",
+        "price": "21001",
+        "qty": 2,
+        "realizedPnl": "-1.00",
+        "side": "sell",
+        "source": "settlement",
+        "time": "1765753200000000000",
+        "fillId": "18:0"
+      }
+    ]
+  },
+  {
+    "account": "fea6c77b",
+    "case": "lifecycle",
+    "revision": 17,
+    "cursor": 3,
+    "balance": "49998.80",
+    "equity": "49997.80",
+    "fees": "1.20",
+    "net": {
+      "MNQH2026": 2
+    },
+    "fills": [
+      {
+        "contractId": "MNQH2026",
+        "fee": "1.20",
+        "orderId": "2980c3a1",
+        "price": "21001.25",
+        "qty": 2,
+        "realizedPnl": "-0.00",
+        "side": "buy",
+        "source": "simulation",
+        "time": "1766413800000000001",
+        "fillId": "3:0"
+      }
+    ]
+  },
+  {
+    "account": "ec426797",
+    "case": "multi_order_allocation",
+    "revision": 13,
+    "cursor": 3,
+    "balance": "49998.20",
+    "equity": "49996.70",
+    "fees": "1.80",
+    "net": {
+      "MNQH2026": 3
+    },
+    "fills": [
+      {
+        "contractId": "MNQH2026",
+        "fee": "1.20",
+        "orderId": "53aabfc1",
+        "price": "21000",
+        "qty": 2,
+        "realizedPnl": "-0",
+        "side": "buy",
+        "source": "simulation",
+        "time": "1766413802000000000",
+        "fillId": "10:0"
+      },
+      {
+        "contractId": "MNQH2026",
+        "fee": "0.60",
+        "orderId": "0d57d891",
+        "price": "21000",
+        "qty": 1,
+        "realizedPnl": "0",
+        "side": "buy",
+        "source": "simulation",
+        "time": "1766413802000000000",
+        "fillId": "10:1"
+      }
+    ]
+  },
+  {
+    "account": "305ae831",
+    "case": "duplicate_request",
+    "revision": 16,
+    "cursor": 4,
+    "balance": "49999.40",
+    "equity": "49998.90",
+    "fees": "0.60",
+    "net": {
+      "MNQH2026": 1
+    },
+    "fills": [
+      {
+        "contractId": "MNQH2026",
+        "fee": "0.60",
+        "orderId": "97a9c2e3",
+        "price": "21001.25",
+        "qty": 1,
+        "realizedPnl": "-0.00",
+        "side": "buy",
+        "source": "simulation",
+        "time": "1766413802000000000",
+        "fillId": "10:0"
+      }
+    ]
+  },
+  {
+    "account": "5ae04f5e",
+    "case": "degraded_states",
+    "revision": 13,
+    "cursor": 2,
+    "balance": "49998.80",
+    "equity": "49997.80",
+    "fees": "1.20",
+    "net": {
+      "MNQH2026": 2
+    },
+    "fills": [
+      {
+        "contractId": "MNQH2026",
+        "fee": "1.20",
+        "orderId": "ba23262c",
+        "price": "21001.25",
+        "qty": 2,
+        "realizedPnl": "-0.00",
+        "side": "buy",
+        "source": "simulation",
+        "time": "1766413800000000001",
+        "fillId": "3:0"
+      }
+    ]
+  },
+  {
+    "account": "8817ec50",
+    "case": "single_step_market",
+    "revision": 9,
+    "cursor": 2,
+    "balance": "50000",
+    "equity": "50000",
+    "fees": "0",
+    "net": {
+      "MNQH2026": 0
+    },
+    "fills": []
+  },
+  {
+    "account": "934ec2fe",
+    "case": "lifecycle",
+    "revision": 16,
+    "cursor": 2,
+    "balance": "49998.80",
+    "equity": "49997.80",
+    "fees": "1.20",
+    "net": {
+      "MNQH2026": 2
+    },
+    "fills": [
+      {
+        "contractId": "MNQH2026",
+        "fee": "1.20",
+        "orderId": "dce6b7cd",
+        "price": "21001.25",
+        "qty": 2,
+        "realizedPnl": "-0.00",
+        "side": "buy",
+        "source": "simulation",
+        "time": "1766413800000000001",
+        "fillId": "3:0"
+      }
+    ]
+  }
+]

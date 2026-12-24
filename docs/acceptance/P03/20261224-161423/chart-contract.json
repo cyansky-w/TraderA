@@ -1,0 +1,4523 @@
+{
+ "contractVersion": 5,
+ "module": "chart",
+ "deleteWorkspace": true,
+ "actions": {
+  "backfill_chart": {
+   "description": "Extend an open chart's historical window by bars or back to an ISO date (one required). Read the added\nhistory with read_data or export_chart. Returns loaded, reachedStart and limitReached.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/BackfillChart"
+   },
+   "output": {
+    "$ref": "#/$defs/BackfillResult"
+   },
+   "examples": [
+    {
+     "chartId": "chart-1a2b",
+     "bars": 500
+    }
+   ],
+   "errors": [
+    "not_found",
+    "unavailable",
+    "invalid_input"
+   ]
+  },
+  "export_chart": {
+   "description": "Export all closed bars and computed indicator columns of the open chart window to CSV, JSON or Parquet.\nReturns filename, mediaType, rows and file {path, sha256, bytes}. Chart keeps the file for 24 hours.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ExportChart"
+   },
+   "output": {
+    "$ref": "#/$defs/ExportedChart"
+   },
+   "examples": [
+    {
+     "chartId": "chart-1a2b",
+     "format": "parquet"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "unavailable"
+   ]
+  },
+  "manage_panel": {
+   "description": "Manage a mounted Chart panel's multi-chart grid, slot charts, active chart, layout sync switches, chart locks,\nDOM ladder and right rail panel. Omit panelId to target the workspace's open Chart panel. Returns the updated layout.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ManagePanelInput"
+   },
+   "output": {
+    "$ref": "#/$defs/PanelLayoutState"
+   },
+   "examples": [
+    {
+     "arrangement": "2h",
+     "sync": {
+      "symbol": true,
+      "crosshair": true
+     }
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "ui_required",
+    "unavailable"
+   ]
+  },
+  "navigate_chart": {
+   "description": "Navigate an open chart's viewport: goto_time {at} centers on a timestamp (ISO-8601 or epoch ms), goto_range\n{from, to?} zooms a time range, jump_latest anchors to the newest bar, reset_view resets spacing and auto-scale,\nand set_auto_scale {autoScale} toggles price auto-scale. Returns the resulting visible range.",
+   "effects": [
+    "write"
+   ],
+   "target": "chartId",
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/NavigateChartInput"
+   },
+   "output": {
+    "$ref": "#/$defs/NavigateChartResult"
+   },
+   "examples": [
+    {
+     "chartId": "chart-1a2b",
+     "op": "goto_time",
+     "at": "2026-01-15T12:00:00Z"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "ui_required",
+    "unavailable"
+   ]
+  },
+  "read_alert": {
+   "description": "The workspace's alerts. view=list (20 per page, filter by state active, paused, triggered, expired) and\nview=one: target (a chart's series, a symbol and timeframe, or every member of a watchlist on a timeframe),\nconditions, frequency, state and why, Market's state of the series, outdated (an indicator changed since), last\nfired. view=log: triggers newest first (time, bar, symbol, message, value, delivery), optionally of one alertId;\n90 days are kept. Example: {\"view\":\"log\",\"limit\":20}.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ReadAlertInput"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   },
+   "examples": [
+    {
+     "view": "log",
+     "limit": 20
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "too_large"
+   ]
+  },
+  "read_chart": {
+   "description": "Read the workspace's charts: what the user sees. view=list: every chart (chartId, symbol, timeframe, chart\ntype, revision, saved, Market's data status while it is open, how many indicators, drawings and comparisons).\nview=one: one chart's panes, canUndo, canRedo, replay state, indicators (id, name, params, pane, live error and\noutputs), comparisons and drawings shown now (tool, points with ISO-8601 UTC times and prices, text), 50 drawings\nper page (nextCursor). Bars and indicator values come from read_data; change a chart with write_chart at its\nrevision. view=layer with chartId and layerId returns the saved research layer or its JSON FileRef.\nview=workspace reads alert defaults and engine/storage health.\nview=templates lists global templates, or reads one including content by templateId.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ReadChartInput"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   },
+   "examples": [
+    {
+     "view": "list"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "too_large"
+   ]
+  },
+  "read_data": {
+   "description": "Bars and indicator values, as columns: of a chart (chartId: its series and every indicator on it, the values\nit shows), or of a symbol and timeframe with indicators computed without a chart (indicators: [{name,\nparams, source?}], names from read_indicator, including source=\"derived\" with \"<provider>:<key>\" metrics). Rows are closed bars, oldest first, the latest `limit` (default 100, max\n500) of the window Chart computes on (the latest 10,000 bars, the same window charts and alerts use, so the values\nare the chart's; for a series Market has not stored yet, a read with indicators answers once Market has filled\nthat window, which can take a minute or more, and bars alone as soon as the asked rows are in); nextCursor pages\nback through the whole window. Columns: time (bar open, ISO-8601 UTC), open, high, low, close, volume, then\n<indicatorId>.<output> (null where the indicator has no value); `columns` picks some. indicators[].outputs names\neach output column; an indicator that cannot compute says why in its error and the others still come. status is\nMarket's state of the series (connecting, live, delayed, history_only, market_closed, recovering, failed);\nforming is the bar still open. An answer over 18,000 characters fails with too_large and how many rows fit.\nExample: {\"symbol\":\"okx:BTC/USDT\",\"timeframe\":\"1h\",\"indicators\":[{\"name\":\"rsi\",\"params\":{\"period\":14}}],\n\"limit\":50}.",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ReadDataInput"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   },
+   "examples": [
+    {
+     "symbol": "okx:BTC/USDT",
+     "timeframe": "1h",
+     "indicators": [
+      {
+       "name": "rsi",
+       "params": {
+        "period": 14
+       }
+      }
+     ],
+     "limit": 50
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "too_large",
+    "unavailable"
+   ]
+  },
+  "read_indicator": {
+   "description": "The indicator library. view=list: built-in, user, and external derived indicators (name, source, title, shortTitle, category,\noverlay), filter by query, category or source (\"builtin\", \"user\", \"derived\"), 100 per page. view=one: description, visibleRange, inputs, outputs,\nalertConditions, load error/line, and user file uri. Pass includeSource=true (and optional file for multi-file\nfolders) to read sourceCode and list folder files; long files paginate within 20,000 characters via startChar/nextChar (and nextCursor).",
+   "effects": [
+    "read"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ReadIndicatorInput"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   },
+   "examples": [
+    {
+     "view": "one",
+     "name": "rsi"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "too_large"
+   ]
+  },
+  "replay_chart": {
+   "description": "Control bar replay on an open chart. Start at an ISO date/time, step by 1 to 1000 bars, or stop to return\nto live data. Returns active, current bar time (UTC epoch milliseconds) and end of window.",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/ReplayInput"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   },
+   "examples": [
+    {
+     "operation": {
+      "op": "start",
+      "chartId": "chart-1a2b",
+      "at": "2026-11-16"
+     }
+    }
+   ],
+   "errors": [
+    "not_found",
+    "unavailable",
+    "invalid_input",
+    "conflict"
+   ]
+  },
+  "restart_indicators": {
+   "description": "Start Chart's indicator processes anew; the indicators on charts and alerts start again (the health\nstatus item's Restart).",
+   "effects": [
+    "write"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/RestartIndicatorsInput"
+   },
+   "output": {
+    "$ref": "#/$defs/RestartIndicatorsInput"
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "retry_alert_save": {
+   "description": "Retry pending alert saves from the storage status item.",
+   "effects": [
+    "write"
+   ],
+   "callers": [
+    "user"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/Empty"
+   },
+   "examples": [
+    {}
+   ]
+  },
+  "retry_indicator": {
+   "description": "Recompute one indicator instance (instanceId) or all indicators on an open chart.",
+   "effects": [
+    "write"
+   ],
+   "target": "chartId",
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/RetryIndicatorInput"
+   },
+   "output": {
+    "$ref": "#/$defs/RetryIndicatorResult"
+   },
+   "examples": [
+    {
+     "chartId": "chart-1a2b"
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "unavailable"
+   ]
+  },
+  "selection_current": {
+   "description": "Read the workspace selection at the point of use.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Empty"
+   },
+   "output": {
+    "$ref": "#/$defs/Selection"
+   }
+  },
+  "write_alert": {
+   "description": "Create and manage alerts. They watch while the workspace is open, on realtime bars only. op=create {target,\nconditions, frequency, expiresAt, message, name, channels}: target {chartId} (that chart's series), {symbol,\ntimeframe} or {watchlistId, timeframe}; up to 5 conditions that must all hold: {left, op, right} with operands\nprice, indicator (builtin, user, or external source=\"derived\" with name=\"<provider>:<key>\" and output=\"value\"), drawing (a chart's drawing; not on watchlists), value; channel ops take a\nchannel drawing or right and right2; moving ops take left, amount and bars; triggered takes an alertcondition.\nfrequency once (default), once_per_bar, once_per_bar_close, once_per_minute. op=update at its revision merges:\nthe fields given replace, null clears an optional one, the rest stay; op=update_latest switches an outdated alert\nto the latest on-disk indicator versions; op=pause, op=resume (also retries a failed one) at its revision;\nop=delete; op=clear_log clears the workspace alert log (or one firingId).",
+   "effects": [
+    "write",
+    "delete"
+   ],
+   "effectBranches": {
+    "path": "operation.op",
+    "branches": {
+     "create": {
+      "effects": [
+       "write"
+      ]
+     },
+     "update": {
+      "effects": [
+       "write"
+      ],
+      "target": "operation.alertId"
+     },
+     "update_latest": {
+      "effects": [
+       "write"
+      ],
+      "target": "operation.alertId"
+     },
+     "pause": {
+      "effects": [
+       "write"
+      ],
+      "target": "operation.alertId"
+     },
+     "resume": {
+      "effects": [
+       "write"
+      ],
+      "target": "operation.alertId"
+     },
+     "delete": {
+      "effects": [
+       "delete"
+      ],
+      "target": "operation.alertId"
+     },
+     "clear_log": {
+      "effects": [
+       "delete"
+      ]
+     }
+    }
+   },
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/WriteAlertInput"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   },
+   "examples": [
+    {
+     "operation": {
+      "op": "create",
+      "target": {
+       "symbol": "okx:BTC/USDT",
+       "timeframe": "1h"
+      },
+      "conditions": [
+       {
+        "left": {
+         "kind": "price"
+        },
+        "op": "crossing_up",
+        "right": {
+         "kind": "value",
+         "value": 100000
+        }
+       }
+      ]
+     }
+    },
+    {
+     "operation": {
+      "op": "update",
+      "alertId": "<alertId>",
+      "revision": 2,
+      "frequency": "once_per_bar_close"
+     }
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "conflict"
+   ]
+  },
+  "write_chart": {
+   "description": "op=create makes a new chart {symbol, timeframe, chartType?, priceBasis?, adjustment?, indicators [{name, params, source?}]}\n(oscillators and external derived metrics get their own pane; external metrics use source=\"derived\" and name=\"<provider>:<key>\") and returns chartId, revision and openTarget; show it with platform.panels.open_target.\nop=edit applies changes at baseRevision (adding or changing selection, chart_type, indicator, drawing, comparison, layer); edits/removals/undo/redo on sync=\"layout\" drawings automatically mirror to peer charts in the same layout.\nop=remove deletes indicators, drawings, comparisons or layers by id at baseRevision.\nop=delete deletes a chart document and closes its slot in mounted panels.\nop=undo / op=redo steps a chart's undo stack. Create also accepts layers:[ResearchLayer|FileRef], importId or copyOf alone.\nFor panel edits pass commands instead of changes (see editing guide).",
+   "effects": [
+    "write",
+    "delete"
+   ],
+   "effectBranches": {
+    "path": "operation.op",
+    "branches": {
+     "create": {
+      "effects": [
+       "write"
+      ]
+     },
+     "edit": {
+      "effects": [
+       "write"
+      ],
+      "target": "operation.chartId"
+     },
+     "remove": {
+      "effects": [
+       "delete"
+      ],
+      "target": "operation.chartId"
+     },
+     "delete": {
+      "effects": [
+       "delete"
+      ],
+      "target": "operation.chartId"
+     },
+     "undo": {
+      "effects": [
+       "write"
+      ],
+      "target": "operation.chartId"
+     },
+     "redo": {
+      "effects": [
+       "write"
+      ],
+      "target": "operation.chartId"
+     }
+    }
+   },
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/WriteChartInput"
+   },
+   "output": {
+    "$ref": "#/$defs/ChartChangeResult"
+   },
+   "examples": [
+    {
+     "operation": {
+      "op": "create",
+      "symbol": "AAPL",
+      "timeframe": "1d",
+      "indicators": [
+       {
+        "name": "sma",
+        "params": {
+         "period": 200
+        }
+       },
+       {
+        "name": "rsi",
+        "params": {
+         "period": 14
+        }
+       }
+      ]
+     }
+    },
+    {
+     "operation": {
+      "op": "edit",
+      "chartId": "chart-1a2b",
+      "baseRevision": 7,
+      "changes": [
+       {
+        "kind": "indicator",
+        "name": "ema",
+        "params": {
+         "period": 50
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "conflict",
+    "too_large"
+   ]
+  },
+  "write_indicator": {
+   "description": "Save a user indicator and run static AST pre-check + load check + 260-bar synthetic smoke run (guide:\nplatform.ai.guide {module:\"chart\", topic:\"indicators\"}). op=create writes a new file, op=update replaces a file,\nop=delete removes an indicator, op=reload hot-reloads the catalog and open charts. Works even without Developer.\nReturns check with title, overlay, inputs, outputs, allNaOutputs, warnings, smokeRun, and error/line.",
+   "effects": [
+    "write",
+    "code",
+    "delete"
+   ],
+   "effectBranches": {
+    "path": "operation.op",
+    "branches": {
+     "create": {
+      "effects": [
+       "write",
+       "code"
+      ]
+     },
+     "update": {
+      "effects": [
+       "write",
+       "code"
+      ],
+      "target": "operation.name"
+     },
+     "delete": {
+      "effects": [
+       "delete"
+      ],
+      "target": "operation.name"
+     },
+     "reload": {
+      "effects": [
+       "write"
+      ]
+     }
+    }
+   },
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/WriteIndicatorInput"
+   },
+   "output": {
+    "$ref": "#/$defs/IndicatorWritten"
+   },
+   "examples": [
+    {
+     "operation": {
+      "op": "create",
+      "name": "distance.py",
+      "content": "\"\"\"@pyne\"\"\"\nfrom pynecore.lib import close, plot, script, ta\n\n@script.indicator(\"Distance from MA\", overlay=False)\ndef main():\n    plot(close - ta.sma(close, 50), \"Distance\")\n"
+     }
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "conflict"
+   ]
+  },
+  "write_template": {
+   "description": "Save a global template from a chart, apply one at the chart's baseRevision, or delete by templateId.\nkind=indicators saves indicators and panes, chart saves appearance, drawing saves the selected tool's style\nand settings (drawingId required to save or apply). Read ids and content with read_chart view=templates.",
+   "effects": [
+    "write",
+    "delete"
+   ],
+   "effectBranches": {
+    "path": "operation.op",
+    "branches": {
+     "save": {
+      "effects": [
+       "write"
+      ],
+      "target": "operation.templateId"
+     },
+     "apply": {
+      "effects": [
+       "write"
+      ],
+      "target": "operation.chartId"
+     },
+     "delete": {
+      "effects": [
+       "delete"
+      ],
+      "target": "operation.templateId"
+     }
+    }
+   },
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/WriteTemplate"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   },
+   "examples": [
+    {
+     "operation": {
+      "op": "save",
+      "chartId": "chart-1a2b",
+      "name": "Trend",
+      "kind": "indicators"
+     }
+    }
+   ],
+   "errors": [
+    "not_found",
+    "invalid_input",
+    "conflict"
+   ]
+  }
+ },
+ "streams": {
+  "alert_fired": {
+   "description": "One fact per actual alert firing in this workspace. Filter by alert or instrument. Times are epoch nanoseconds.",
+   "cursor": true,
+   "trigger": true,
+   "params": {
+    "$ref": "#/$defs/AlertFilter"
+   },
+   "item": {
+    "$ref": "#/$defs/AlertFired"
+   }
+  },
+  "selection": {
+   "description": "The current chart in this workspace, then changes to its selection.",
+   "cursor": false,
+   "trigger": false,
+   "params": {
+    "$ref": "#/$defs/Empty"
+   },
+   "item": {
+    "$ref": "#/$defs/Selection"
+   }
+  }
+ },
+ "events": {},
+ "extensionPoints": {},
+ "settings": {
+  "alertPopup": {
+   "title": "Show popup",
+   "description": "Whether a new alert starts with a desktop popup; each alert can change it.",
+   "globalOnly": false,
+   "group": "New alerts",
+   "schema": {
+    "type": "boolean"
+   },
+   "default": true
+  },
+  "alertSound": {
+   "title": "Play sound",
+   "description": "Whether a new alert starts with a sound; each alert can change it.",
+   "globalOnly": false,
+   "group": "New alerts",
+   "schema": {
+    "type": "boolean"
+   },
+   "default": true
+  },
+  "alertMobile": {
+   "title": "Push via channels",
+   "description": "Whether a new alert pushes to notification channels when at least one channel is enabled; each alert can change it.",
+   "globalOnly": false,
+   "group": "New alerts",
+   "schema": {
+    "type": "boolean"
+   },
+   "default": true
+  },
+  "alertSoundId": {
+   "title": "Alert sound",
+   "description": "Default sound played when an alert fires; each alert can pick a built-in or custom sound.",
+   "globalOnly": false,
+   "group": "New alerts",
+   "schema": {
+    "enum": [
+     "default",
+     "chime",
+     "bell",
+     "pulse",
+     "ping"
+    ],
+    "type": "string"
+   },
+   "default": "default",
+   "options": {
+    "default": "Default",
+    "chime": "Chime",
+    "bell": "Bell",
+    "pulse": "Pulse",
+    "ping": "Ping"
+   }
+  },
+  "alertSoundDuration": {
+   "title": "Sound duration (seconds)",
+   "description": "How long the alert sound plays (0 plays once; 1–60 loops for that many seconds).",
+   "globalOnly": false,
+   "group": "New alerts",
+   "schema": {
+    "type": "integer",
+    "maximum": 60,
+    "minimum": 0
+   },
+   "default": 0
+  },
+  "alertSoundVolume": {
+   "title": "Sound volume (%)",
+   "description": "Alert sound volume from 0 to 100 without changing the system volume.",
+   "globalOnly": false,
+   "group": "New alerts",
+   "schema": {
+    "type": "integer",
+    "maximum": 100,
+    "minimum": 0
+   },
+   "default": 80
+  },
+  "wheelZoomSensitivity": {
+   "title": "Wheel zoom sensitivity",
+   "description": "How fast the mouse wheel zooms the chart: 1 is the standard speed, lower is slower. Values are kept between 0.1 and 3.0.",
+   "globalOnly": false,
+   "group": "Chart",
+   "schema": {
+    "type": "number",
+    "maximum": 3.0,
+    "minimum": 0.1
+   },
+   "default": 1.0
+  }
+ },
+ "$defs": {
+  "AlertChannels": {
+   "additionalProperties": false,
+   "properties": {
+    "toast": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Toast"
+    },
+    "sound": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sound"
+    },
+    "mobile": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Mobile"
+    },
+    "soundId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Soundid"
+    },
+    "soundDuration": {
+     "anyOf": [
+      {
+       "maximum": 60,
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Soundduration"
+    },
+    "soundVolume": {
+     "anyOf": [
+      {
+       "maximum": 100,
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Soundvolume"
+    }
+   },
+   "title": "AlertChannels",
+   "type": "object"
+  },
+  "AlertClearLog": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "clear_log",
+     "title": "Op",
+     "type": "string"
+    },
+    "firingId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Firingid"
+    }
+   },
+   "required": [
+    "op"
+   ],
+   "title": "AlertClearLog",
+   "type": "object"
+  },
+  "AlertCondition": {
+   "additionalProperties": false,
+   "properties": {
+    "left": {
+     "$ref": "#/$defs/Operand"
+    },
+    "op": {
+     "enum": [
+      "crossing",
+      "crossing_up",
+      "crossing_down",
+      "greater",
+      "less",
+      "entering_channel",
+      "exiting_channel",
+      "inside_channel",
+      "outside_channel",
+      "moving_up",
+      "moving_down",
+      "moving_up_percent",
+      "moving_down_percent",
+      "triggered"
+     ],
+     "title": "Op",
+     "type": "string"
+    },
+    "right": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Operand"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "price {field: close|open|high|low|hl2|hlc3|ohlc4|volume}; indicator {name, params, output} (output is the output id read_data lists); drawing {chartId, drawingId}; value {value}; alertcondition {name, params, condition} (with op triggered)."
+    },
+    "right2": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Operand"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "price {field: close|open|high|low|hl2|hlc3|ohlc4|volume}; indicator {name, params, output} (output is the output id read_data lists); drawing {chartId, drawingId}; value {value}; alertcondition {name, params, condition} (with op triggered)."
+    },
+    "amount": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Amount"
+    },
+    "bars": {
+     "anyOf": [
+      {
+       "maximum": 5000,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bars"
+    }
+   },
+   "required": [
+    "left",
+    "op"
+   ],
+   "title": "AlertCondition",
+   "type": "object"
+  },
+  "AlertConditionUpdate": {
+   "additionalProperties": false,
+   "properties": {
+    "left": {
+     "$ref": "#/$defs/Operand"
+    },
+    "op": {
+     "enum": [
+      "crossing",
+      "crossing_up",
+      "crossing_down",
+      "greater",
+      "less",
+      "entering_channel",
+      "exiting_channel",
+      "inside_channel",
+      "outside_channel",
+      "moving_up",
+      "moving_down",
+      "moving_up_percent",
+      "moving_down_percent",
+      "triggered"
+     ],
+     "title": "Op",
+     "type": "string"
+    },
+    "right": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Operand"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "price {field: close|open|high|low|hl2|hlc3|ohlc4|volume}; indicator {name, params, output} (output is the output id read_data lists); drawing {chartId, drawingId}; value {value}; alertcondition {name, params, condition} (with op triggered)."
+    },
+    "right2": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Operand"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "price {field: close|open|high|low|hl2|hlc3|ohlc4|volume}; indicator {name, params, output} (output is the output id read_data lists); drawing {chartId, drawingId}; value {value}; alertcondition {name, params, condition} (with op triggered)."
+    },
+    "amount": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Amount"
+    },
+    "bars": {
+     "anyOf": [
+      {
+       "maximum": 5000,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bars"
+    }
+   },
+   "required": [
+    "left",
+    "op"
+   ],
+   "title": "AlertConditionUpdate",
+   "type": "object"
+  },
+  "AlertCreate": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "create",
+     "title": "Op",
+     "type": "string"
+    },
+    "target": {
+     "$ref": "#/$defs/AlertTarget"
+    },
+    "conditions": {
+     "items": {
+      "$ref": "#/$defs/AlertCondition"
+     },
+     "maxItems": 5,
+     "minItems": 1,
+     "title": "Conditions",
+     "type": "array"
+    },
+    "frequency": {
+     "anyOf": [
+      {
+       "enum": [
+        "once",
+        "once_per_bar",
+        "once_per_bar_close",
+        "once_per_minute"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Frequency"
+    },
+    "expiresAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "ISO-8601; omit for never",
+     "title": "Expiresat"
+    },
+    "message": {
+     "anyOf": [
+      {
+       "maxLength": 2000,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Message"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "maxLength": 64,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "channels": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/AlertChannels"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "op",
+    "target",
+    "conditions"
+   ],
+   "title": "AlertCreate",
+   "type": "object"
+  },
+  "AlertDelete": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "delete",
+     "title": "Op",
+     "type": "string"
+    },
+    "alertId": {
+     "minLength": 1,
+     "title": "Alertid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "alertId"
+   ],
+   "title": "AlertDelete",
+   "type": "object"
+  },
+  "AlertFilter": {
+   "additionalProperties": false,
+   "properties": {
+    "alertId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Alertid"
+    },
+    "instrumentId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Instrumentid"
+    }
+   },
+   "title": "AlertFilter",
+   "type": "object"
+  },
+  "AlertFired": {
+   "additionalProperties": false,
+   "properties": {
+    "alertId": {
+     "title": "Alertid",
+     "type": "string"
+    },
+    "instrumentId": {
+     "title": "Instrumentid",
+     "type": "string"
+    },
+    "triggeredAt": {
+     "title": "Triggeredat",
+     "type": "string"
+    },
+    "barOpen": {
+     "title": "Baropen",
+     "type": "string"
+    },
+    "condition": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "A readable description of the condition, absent on older log entries",
+     "title": "Condition"
+    },
+    "openTarget": {
+     "$ref": "#/$defs/AlertOpenTarget"
+    }
+   },
+   "required": [
+    "alertId",
+    "instrumentId",
+    "triggeredAt",
+    "barOpen",
+    "condition",
+    "openTarget"
+   ],
+   "title": "AlertFired",
+   "type": "object"
+  },
+  "AlertOpenTarget": {
+   "additionalProperties": false,
+   "properties": {
+    "module": {
+     "const": "chart",
+     "title": "Module",
+     "type": "string"
+    },
+    "panelType": {
+     "const": "main",
+     "title": "Paneltype",
+     "type": "string"
+    },
+    "objectId": {
+     "title": "Objectid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "module",
+    "panelType",
+    "objectId"
+   ],
+   "title": "AlertOpenTarget",
+   "type": "object"
+  },
+  "AlertPause": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "pause",
+     "title": "Op",
+     "type": "string"
+    },
+    "alertId": {
+     "minLength": 1,
+     "title": "Alertid",
+     "type": "string"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "op",
+    "alertId",
+    "revision"
+   ],
+   "title": "AlertPause",
+   "type": "object"
+  },
+  "AlertResume": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "resume",
+     "title": "Op",
+     "type": "string"
+    },
+    "alertId": {
+     "minLength": 1,
+     "title": "Alertid",
+     "type": "string"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "op",
+    "alertId",
+    "revision"
+   ],
+   "title": "AlertResume",
+   "type": "object"
+  },
+  "AlertTarget": {
+   "additionalProperties": false,
+   "properties": {
+    "chartId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Chartid"
+    },
+    "symbol": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbol"
+    },
+    "timeframe": {
+     "anyOf": [
+      {
+       "minLength": 2,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1m 5m 15m 1h 4h 1d 1w 1mo ...",
+     "title": "Timeframe"
+    },
+    "watchlistId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Watchlistid"
+    }
+   },
+   "title": "AlertTarget",
+   "type": "object"
+  },
+  "AlertUpdate": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "update",
+     "title": "Op",
+     "type": "string"
+    },
+    "alertId": {
+     "minLength": 1,
+     "title": "Alertid",
+     "type": "string"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "integer"
+    },
+    "target": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/AlertTarget"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "conditions": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/AlertConditionUpdate"
+       },
+       "maxItems": 5,
+       "minItems": 1,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Conditions"
+    },
+    "frequency": {
+     "anyOf": [
+      {
+       "enum": [
+        "once",
+        "once_per_bar",
+        "once_per_bar_close",
+        "once_per_minute"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Frequency"
+    },
+    "expiresAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "ISO-8601; omit for never",
+     "title": "Expiresat"
+    },
+    "message": {
+     "anyOf": [
+      {
+       "maxLength": 2000,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Message"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "maxLength": 64,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "channels": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/AlertChannels"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "required": [
+    "op",
+    "alertId",
+    "revision"
+   ],
+   "title": "AlertUpdate",
+   "type": "object"
+  },
+  "AlertUpdateLatest": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "update_latest",
+     "title": "Op",
+     "type": "string"
+    },
+    "alertId": {
+     "minLength": 1,
+     "title": "Alertid",
+     "type": "string"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "op",
+    "alertId",
+    "revision"
+   ],
+   "title": "AlertUpdateLatest",
+   "type": "object"
+  },
+  "BackfillChart": {
+   "additionalProperties": false,
+   "properties": {
+    "chartId": {
+     "title": "Chartid",
+     "type": "string"
+    },
+    "to": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "ISO-8601 date or time, instead of bars",
+     "title": "To"
+    },
+    "bars": {
+     "anyOf": [
+      {
+       "maximum": 50000,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Bars"
+    },
+    "direction": {
+     "default": "backward",
+     "enum": [
+      "backward",
+      "forward"
+     ],
+     "title": "Direction",
+     "type": "string"
+    }
+   },
+   "required": [
+    "chartId"
+   ],
+   "title": "BackfillChart",
+   "type": "object"
+  },
+  "BackfillResult": {
+   "additionalProperties": false,
+   "description": "``reachedStart``: Market has nothing older. ``limitReached``: always False on sliding windows.\n``hasMoreAfter``: newer bars exist after this historical window. ``reattached``: forward slide\nsmoothly re-attached to live updates.",
+   "properties": {
+    "loaded": {
+     "title": "Loaded",
+     "type": "integer"
+    },
+    "reachedStart": {
+     "title": "Reachedstart",
+     "type": "boolean"
+    },
+    "limitReached": {
+     "default": false,
+     "title": "Limitreached",
+     "type": "boolean"
+    },
+    "hasMoreAfter": {
+     "default": false,
+     "title": "Hasmoreafter",
+     "type": "boolean"
+    },
+    "reattached": {
+     "default": false,
+     "title": "Reattached",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "loaded",
+    "reachedStart"
+   ],
+   "title": "BackfillResult",
+   "type": "object"
+  },
+  "ChartChange": {
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "enum": [
+      "selection",
+      "chart_type",
+      "indicator",
+      "drawing",
+      "comparison",
+      "layer"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "layer": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ResearchLayer"
+      },
+      {
+       "$ref": "#/$defs/FileRef"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Layer"
+    },
+    "id": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Id"
+    },
+    "symbol": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbol"
+    },
+    "timeframe": {
+     "anyOf": [
+      {
+       "minLength": 2,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1m 5m 15m 1h 4h 1d 1w 1mo ...",
+     "title": "Timeframe"
+    },
+    "priceBasis": {
+     "anyOf": [
+      {
+       "enum": [
+        "last",
+        "mark",
+        "index"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Pricebasis"
+    },
+    "adjustment": {
+     "anyOf": [
+      {
+       "enum": [
+        "raw",
+        "split",
+        "split_dividend"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Adjustment"
+    },
+    "adjustmentAnchor": {
+     "anyOf": [
+      {
+       "enum": [
+        "latest",
+        "earliest"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Adjustmentanchor"
+    },
+    "chartType": {
+     "anyOf": [
+      {
+       "enum": [
+        "candles",
+        "hollow_candles",
+        "bars",
+        "line",
+        "line_markers",
+        "step_line",
+        "area",
+        "hlc_area",
+        "baseline",
+        "columns",
+        "high_low",
+        "heikin_ashi",
+        "footprint",
+        "renko",
+        "kagi",
+        "point_figure",
+        "line_break",
+        "range"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Charttype"
+    },
+    "projection": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Projection"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "source": {
+     "anyOf": [
+      {
+       "enum": [
+        "builtin",
+        "user",
+        "derived"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Source"
+    },
+    "params": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Params"
+    },
+    "paneId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Paneid"
+    },
+    "label": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Label"
+    },
+    "visible": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Visible"
+    },
+    "styles": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Styles"
+    },
+    "tool": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Tool"
+    },
+    "points": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/DrawingPoint"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Points"
+    },
+    "text": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Text"
+    },
+    "style": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Style"
+    },
+    "settings": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Settings"
+    },
+    "visibility": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Visibility"
+    },
+    "locked": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Locked"
+    },
+    "sync": {
+     "anyOf": [
+      {
+       "const": "layout",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sync"
+    },
+    "scale": {
+     "anyOf": [
+      {
+       "enum": [
+        "same_percent",
+        "new_left",
+        "new_right"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Scale"
+    },
+    "color": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Color"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "title": "ChartChange",
+   "type": "object"
+  },
+  "ChartChangeResult": {
+   "additionalProperties": false,
+   "properties": {
+    "layerIds": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "For create with research layers, the stable layer IDs on the committed chart.",
+     "title": "Layerids"
+    },
+    "chartId": {
+     "title": "Chartid",
+     "type": "string"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "integer"
+    },
+    "added": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Added"
+    },
+    "openTarget": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Opentarget"
+    },
+    "deleted": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Deleted"
+    },
+    "canUndo": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Canundo"
+    },
+    "canRedo": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Canredo"
+    }
+   },
+   "required": [
+    "chartId",
+    "revision"
+   ],
+   "title": "ChartChangeResult",
+   "type": "object"
+  },
+  "ChartCreate": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "create",
+     "title": "Op",
+     "type": "string"
+    },
+    "symbol": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbol"
+    },
+    "timeframe": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Timeframe"
+    },
+    "chartType": {
+     "anyOf": [
+      {
+       "enum": [
+        "candles",
+        "hollow_candles",
+        "bars",
+        "line",
+        "line_markers",
+        "step_line",
+        "area",
+        "hlc_area",
+        "baseline",
+        "columns",
+        "high_low",
+        "heikin_ashi",
+        "footprint",
+        "renko",
+        "kagi",
+        "point_figure",
+        "line_break",
+        "range"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Charttype"
+    },
+    "priceBasis": {
+     "anyOf": [
+      {
+       "enum": [
+        "last",
+        "mark",
+        "index"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Pricebasis"
+    },
+    "adjustment": {
+     "anyOf": [
+      {
+       "enum": [
+        "raw",
+        "split",
+        "split_dividend"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Adjustment"
+    },
+    "importId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Importid"
+    },
+    "copyOf": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Copyof"
+    },
+    "indicators": {
+     "items": {
+      "$ref": "#/$defs/CreateIndicator"
+     },
+     "maxItems": 100,
+     "title": "Indicators",
+     "type": "array"
+    },
+    "layers": {
+     "items": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/ResearchLayer"
+       },
+       {
+        "$ref": "#/$defs/FileRef"
+       }
+      ]
+     },
+     "title": "Layers",
+     "type": "array"
+    }
+   },
+   "required": [
+    "op"
+   ],
+   "title": "ChartCreate",
+   "type": "object"
+  },
+  "ChartDelete": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "delete",
+     "title": "Op",
+     "type": "string"
+    },
+    "chartId": {
+     "minLength": 1,
+     "title": "Chartid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "chartId"
+   ],
+   "title": "ChartDelete",
+   "type": "object"
+  },
+  "ChartEdit": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "edit",
+     "title": "Op",
+     "type": "string"
+    },
+    "chartId": {
+     "minLength": 1,
+     "title": "Chartid",
+     "type": "string"
+    },
+    "baseRevision": {
+     "title": "Baserevision",
+     "type": "integer"
+    },
+    "changes": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/ChartChange"
+       },
+       "maxItems": 100,
+       "minItems": 1,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Changes"
+    },
+    "commands": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "maxItems": 500,
+       "minItems": 1,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Commands"
+    }
+   },
+   "required": [
+    "op",
+    "chartId",
+    "baseRevision"
+   ],
+   "title": "ChartEdit",
+   "type": "object"
+  },
+  "ChartRemove": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "remove",
+     "title": "Op",
+     "type": "string"
+    },
+    "chartId": {
+     "minLength": 1,
+     "title": "Chartid",
+     "type": "string"
+    },
+    "baseRevision": {
+     "title": "Baserevision",
+     "type": "integer"
+    },
+    "commands": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "maxItems": 500,
+       "minItems": 1,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Commands"
+    },
+    "indicators": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/IndicatorId"
+       },
+       "maxItems": 500,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Indicators"
+    },
+    "drawings": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/DrawingId"
+       },
+       "maxItems": 500,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Drawings"
+    },
+    "comparisons": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/ComparisonId"
+       },
+       "maxItems": 500,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Comparisons"
+    },
+    "layers": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Research layer ids to remove.",
+     "title": "Layers"
+    }
+   },
+   "required": [
+    "op",
+    "chartId",
+    "baseRevision"
+   ],
+   "title": "ChartRemove",
+   "type": "object"
+  },
+  "ChartSlotId": {
+   "minLength": 1,
+   "title": "ChartSlotId",
+   "type": "string"
+  },
+  "ChartUndoRedo": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "enum": [
+      "undo",
+      "redo"
+     ],
+     "title": "Op",
+     "type": "string"
+    },
+    "chartId": {
+     "minLength": 1,
+     "title": "Chartid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "chartId"
+   ],
+   "title": "ChartUndoRedo",
+   "type": "object"
+  },
+  "ColumnName": {
+   "minLength": 1,
+   "title": "ColumnName",
+   "type": "string"
+  },
+  "ComparisonId": {
+   "minLength": 1,
+   "title": "ComparisonId",
+   "type": "string"
+  },
+  "CreateIndicator": {
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "source": {
+     "default": "builtin",
+     "enum": [
+      "builtin",
+      "user",
+      "derived"
+     ],
+     "title": "Source",
+     "type": "string"
+    },
+    "params": {
+     "additionalProperties": true,
+     "default": {},
+     "title": "Params",
+     "type": "object"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "title": "CreateIndicator",
+   "type": "object"
+  },
+  "DrawingId": {
+   "minLength": 1,
+   "title": "DrawingId",
+   "type": "string"
+  },
+  "DrawingPoint": {
+   "additionalProperties": false,
+   "properties": {
+    "time": {
+     "minLength": 1,
+     "title": "Time",
+     "type": "string"
+    },
+    "price": {
+     "title": "Price",
+     "type": "number"
+    }
+   },
+   "required": [
+    "time",
+    "price"
+   ],
+   "title": "DrawingPoint",
+   "type": "object"
+  },
+  "Empty": {
+   "additionalProperties": false,
+   "properties": {},
+   "title": "Empty",
+   "type": "object"
+  },
+  "ExportChart": {
+   "additionalProperties": false,
+   "properties": {
+    "chartId": {
+     "maxLength": 128,
+     "minLength": 1,
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+     "title": "Chartid",
+     "type": "string"
+    },
+    "format": {
+     "enum": [
+      "csv",
+      "json",
+      "parquet"
+     ],
+     "title": "Format",
+     "type": "string"
+    }
+   },
+   "required": [
+    "chartId",
+    "format"
+   ],
+   "title": "ExportChart",
+   "type": "object"
+  },
+  "ExportedChart": {
+   "additionalProperties": false,
+   "properties": {
+    "filename": {
+     "title": "Filename",
+     "type": "string"
+    },
+    "mediaType": {
+     "title": "Mediatype",
+     "type": "string"
+    },
+    "rows": {
+     "title": "Rows",
+     "type": "integer"
+    },
+    "file": {
+     "$ref": "#/$defs/FileRef"
+    }
+   },
+   "required": [
+    "filename",
+    "mediaType",
+    "rows",
+    "file"
+   ],
+   "title": "ExportedChart",
+   "type": "object"
+  },
+  "FileRef": {
+   "additionalProperties": false,
+   "properties": {
+    "path": {
+     "title": "Path",
+     "type": "string"
+    },
+    "sha256": {
+     "pattern": "^[a-f0-9]{64}$",
+     "title": "Sha256",
+     "type": "string"
+    },
+    "bytes": {
+     "minimum": 0,
+     "title": "Bytes",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "path",
+    "sha256",
+    "bytes"
+   ],
+   "title": "FileRef",
+   "type": "object"
+  },
+  "IndicatorCheck": {
+   "additionalProperties": false,
+   "properties": {
+    "title": {
+     "title": "Title",
+     "type": "string"
+    },
+    "shortTitle": {
+     "title": "Shorttitle",
+     "type": "string"
+    },
+    "overlay": {
+     "title": "Overlay",
+     "type": "boolean"
+    },
+    "inputs": {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Inputs",
+     "type": "array"
+    },
+    "alertConditions": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Alertconditions",
+     "type": "array"
+    },
+    "error": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Why the indicator does not load or fails smoke run; null when clean.",
+     "title": "Error"
+    },
+    "line": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Line of the error in the indicator's code, when known.",
+     "title": "Line"
+    },
+    "warnings": {
+     "description": "Non-fatal PyneCore/TALYX semantic warnings.",
+     "items": {
+      "type": "string"
+     },
+     "title": "Warnings",
+     "type": "array"
+    },
+    "outputs": {
+     "description": "Plot output column ids discovered.",
+     "items": {
+      "type": "string"
+     },
+     "title": "Outputs",
+     "type": "array"
+    },
+    "allNaOutputs": {
+     "description": "Outputs that stayed na on every bar of the smoke run.",
+     "items": {
+      "type": "string"
+     },
+     "title": "Allnaoutputs",
+     "type": "array"
+    },
+    "smokeRun": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Synthetic 80-bar 1h smoke-run summary.",
+     "title": "Smokerun"
+    }
+   },
+   "required": [
+    "title",
+    "shortTitle",
+    "overlay",
+    "inputs",
+    "alertConditions",
+    "error",
+    "line"
+   ],
+   "title": "IndicatorCheck",
+   "type": "object"
+  },
+  "IndicatorDelete": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "delete",
+     "title": "Op",
+     "type": "string"
+    },
+    "name": {
+     "description": "A user indicator's name as read_indicator lists it: chan.py, or chan for a folder (deleted whole).",
+     "maxLength": 256,
+     "minLength": 1,
+     "pattern": "^[^/\\\\:]+$",
+     "title": "Name",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "name"
+   ],
+   "title": "IndicatorDelete",
+   "type": "object"
+  },
+  "IndicatorId": {
+   "minLength": 1,
+   "title": "IndicatorId",
+   "type": "string"
+  },
+  "IndicatorReload": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "reload",
+     "title": "Op",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op"
+   ],
+   "title": "IndicatorReload",
+   "type": "object"
+  },
+  "IndicatorRequest": {
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "minLength": 1,
+     "title": "Name",
+     "type": "string"
+    },
+    "params": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Params"
+    },
+    "id": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Id"
+    },
+    "source": {
+     "anyOf": [
+      {
+       "enum": [
+        "builtin",
+        "user",
+        "derived"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Source"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "title": "IndicatorRequest",
+   "type": "object"
+  },
+  "IndicatorSave": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "enum": [
+      "create",
+      "update"
+     ],
+     "title": "Op",
+     "type": "string"
+    },
+    "name": {
+     "description": "The file in the user's indicators folder: chan.py (an indicator of one file), or chan/main.py and chan/helpers.py\n(an indicator of a folder, named chan).",
+     "pattern": "^[^/\\\\:]+(/[^/\\\\:]+)?\\.py$",
+     "title": "Name",
+     "type": "string"
+    },
+    "content": {
+     "description": "The file's whole text.",
+     "maxLength": 1000000,
+     "minLength": 1,
+     "title": "Content",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "name",
+    "content"
+   ],
+   "title": "IndicatorSave",
+   "type": "object"
+  },
+  "IndicatorWritten": {
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The indicator's name, as read_indicator, read_data and write_chart take it; null after reload.",
+     "title": "Name"
+    },
+    "file": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The file written; null after delete or reload.",
+     "title": "File"
+    },
+    "check": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/IndicatorCheck"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "How Chart loads and smoke-runs the indicator now; null after delete or reload."
+    },
+    "reloaded": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "True after op=reload.",
+     "title": "Reloaded"
+    }
+   },
+   "title": "IndicatorWritten",
+   "type": "object"
+  },
+  "ManagePanelInput": {
+   "additionalProperties": false,
+   "properties": {
+    "panelId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Panelid"
+    },
+    "arrangement": {
+     "anyOf": [
+      {
+       "enum": [
+        "1",
+        "2h",
+        "2v",
+        "3h",
+        "3v",
+        "3l",
+        "3r",
+        "3t",
+        "3b",
+        "4",
+        "4h",
+        "4v",
+        "4l",
+        "4t",
+        "5",
+        "5h",
+        "5l",
+        "6",
+        "6v",
+        "6h",
+        "7",
+        "8",
+        "8v"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Arrangement"
+    },
+    "charts": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/ChartSlotId"
+       },
+       "maxItems": 8,
+       "minItems": 1,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Charts"
+    },
+    "activeChartId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Activechartid"
+    },
+    "sync": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/PanelSyncPatch"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "lockedCharts": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "type": "boolean"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Lockedcharts"
+    },
+    "dom": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Dom"
+    },
+    "rightPanel": {
+     "anyOf": [
+      {
+       "enum": [
+        "watchlist",
+        "alerts",
+        "objects"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Rightpanel"
+    }
+   },
+   "title": "ManagePanelInput",
+   "type": "object"
+  },
+  "NavigateChartInput": {
+   "additionalProperties": false,
+   "properties": {
+    "chartId": {
+     "minLength": 1,
+     "title": "Chartid",
+     "type": "string"
+    },
+    "op": {
+     "enum": [
+      "goto_time",
+      "goto_range",
+      "jump_latest",
+      "reset_view",
+      "set_auto_scale"
+     ],
+     "title": "Op",
+     "type": "string"
+    },
+    "at": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "At"
+    },
+    "from": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "From"
+    },
+    "to": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "To"
+    },
+    "autoScale": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Autoscale"
+    }
+   },
+   "required": [
+    "chartId",
+    "op"
+   ],
+   "title": "NavigateChartInput",
+   "type": "object"
+  },
+  "NavigateChartResult": {
+   "additionalProperties": false,
+   "properties": {
+    "chartId": {
+     "title": "Chartid",
+     "type": "string"
+    },
+    "op": {
+     "title": "Op",
+     "type": "string"
+    },
+    "from": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "From"
+    },
+    "to": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "To"
+    },
+    "autoScale": {
+     "title": "Autoscale",
+     "type": "boolean"
+    },
+    "backfilling": {
+     "default": false,
+     "title": "Backfilling",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "chartId",
+    "op",
+    "autoScale"
+   ],
+   "title": "NavigateChartResult",
+   "type": "object"
+  },
+  "Operand": {
+   "additionalProperties": true,
+   "description": "price {field: close|open|high|low|hl2|hlc3|ohlc4|volume}; indicator {name, params, output} (output is the output id read_data lists); drawing {chartId, drawingId}; value {value}; alertcondition {name, params, condition} (with op triggered).",
+   "properties": {
+    "kind": {
+     "enum": [
+      "price",
+      "indicator",
+      "drawing",
+      "value",
+      "alertcondition"
+     ],
+     "title": "Kind",
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "title": "Operand",
+   "type": "object"
+  },
+  "PanelLayoutState": {
+   "additionalProperties": false,
+   "properties": {
+    "panelId": {
+     "title": "Panelid",
+     "type": "string"
+    },
+    "arrangement": {
+     "title": "Arrangement",
+     "type": "string"
+    },
+    "charts": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Charts",
+     "type": "array"
+    },
+    "activeChartId": {
+     "title": "Activechartid",
+     "type": "string"
+    },
+    "sync": {
+     "additionalProperties": {
+      "type": "boolean"
+     },
+     "title": "Sync",
+     "type": "object"
+    },
+    "lockedCharts": {
+     "additionalProperties": {
+      "type": "boolean"
+     },
+     "title": "Lockedcharts",
+     "type": "object"
+    },
+    "dom": {
+     "title": "Dom",
+     "type": "boolean"
+    },
+    "rightPanel": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Rightpanel"
+    }
+   },
+   "required": [
+    "panelId",
+    "arrangement",
+    "charts",
+    "activeChartId",
+    "sync",
+    "lockedCharts",
+    "dom"
+   ],
+   "title": "PanelLayoutState",
+   "type": "object"
+  },
+  "PanelSyncPatch": {
+   "additionalProperties": false,
+   "properties": {
+    "symbol": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbol"
+    },
+    "interval": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Interval"
+    },
+    "crosshair": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Crosshair"
+    },
+    "time": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Time"
+    },
+    "dateRange": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Daterange"
+    },
+    "drawings": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Drawings"
+    }
+   },
+   "title": "PanelSyncPatch",
+   "type": "object"
+  },
+  "ReadAlertInput": {
+   "additionalProperties": false,
+   "properties": {
+    "view": {
+     "enum": [
+      "list",
+      "one",
+      "log"
+     ],
+     "title": "View",
+     "type": "string"
+    },
+    "alertId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Alertid"
+    },
+    "state": {
+     "anyOf": [
+      {
+       "enum": [
+        "active",
+        "paused",
+        "triggered",
+        "expired"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "State"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "nextCursor of the previous page",
+     "title": "Cursor"
+    },
+    "limit": {
+     "anyOf": [
+      {
+       "maximum": 100,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Limit"
+    }
+   },
+   "required": [
+    "view"
+   ],
+   "title": "ReadAlertInput",
+   "type": "object"
+  },
+  "ReadChartInput": {
+   "additionalProperties": false,
+   "properties": {
+    "view": {
+     "enum": [
+      "list",
+      "one",
+      "workspace",
+      "templates",
+      "layer"
+     ],
+     "title": "View",
+     "type": "string"
+    },
+    "layerId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "view=layer: the saved research snapshot to read from chartId.",
+     "title": "Layerid"
+    },
+    "templateId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Templateid"
+    },
+    "chartId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Chartid"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "nextCursor of the previous page",
+     "title": "Cursor"
+    },
+    "limit": {
+     "anyOf": [
+      {
+       "maximum": 200,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Limit"
+    }
+   },
+   "required": [
+    "view"
+   ],
+   "title": "ReadChartInput",
+   "type": "object"
+  },
+  "ReadDataInput": {
+   "additionalProperties": false,
+   "properties": {
+    "chartId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Chartid"
+    },
+    "symbol": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbol"
+    },
+    "timeframe": {
+     "anyOf": [
+      {
+       "minLength": 2,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1m 5m 15m 1h 4h 1d 1w 1mo ...",
+     "title": "Timeframe"
+    },
+    "indicators": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/IndicatorRequest"
+       },
+       "maxItems": 10,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Indicators"
+    },
+    "columns": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/ColumnName"
+       },
+       "maxItems": 64,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Columns"
+    },
+    "limit": {
+     "anyOf": [
+      {
+       "maximum": 500,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Limit"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "nextCursor of the previous page",
+     "title": "Cursor"
+    }
+   },
+   "title": "ReadDataInput",
+   "type": "object"
+  },
+  "ReadIndicatorInput": {
+   "additionalProperties": false,
+   "properties": {
+    "view": {
+     "enum": [
+      "list",
+      "one"
+     ],
+     "title": "View",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "source": {
+     "anyOf": [
+      {
+       "enum": [
+        "builtin",
+        "user",
+        "derived"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Source"
+    },
+    "query": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Query"
+    },
+    "category": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Category"
+    },
+    "includeSource": {
+     "default": false,
+     "title": "Includesource",
+     "type": "boolean"
+    },
+    "file": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "File"
+    },
+    "startChar": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Starting character offset into sourceCode when view=one with includeSource=true or file",
+     "title": "Startchar"
+    },
+    "maxChars": {
+     "anyOf": [
+      {
+       "maximum": 20000,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Maximum sourceCode characters to return in one page (bounded by the 20,000-character response limit)",
+     "title": "Maxchars"
+    },
+    "cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "nextCursor of the previous page",
+     "title": "Cursor"
+    },
+    "limit": {
+     "anyOf": [
+      {
+       "maximum": 300,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Limit"
+    }
+   },
+   "required": [
+    "view"
+   ],
+   "title": "ReadIndicatorInput",
+   "type": "object"
+  },
+  "ReplayAdvance": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "step",
+     "title": "Op",
+     "type": "string"
+    },
+    "chartId": {
+     "title": "Chartid",
+     "type": "string"
+    },
+    "bars": {
+     "default": 1,
+     "maximum": 1000,
+     "minimum": 1,
+     "title": "Bars",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "op",
+    "chartId"
+   ],
+   "title": "ReplayAdvance",
+   "type": "object"
+  },
+  "ReplayBegin": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "start",
+     "title": "Op",
+     "type": "string"
+    },
+    "chartId": {
+     "title": "Chartid",
+     "type": "string"
+    },
+    "at": {
+     "description": "ISO-8601 date or time in the chart's loaded window",
+     "title": "At",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "chartId",
+    "at"
+   ],
+   "title": "ReplayBegin",
+   "type": "object"
+  },
+  "ReplayEnd": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "stop",
+     "title": "Op",
+     "type": "string"
+    },
+    "chartId": {
+     "title": "Chartid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "chartId"
+   ],
+   "title": "ReplayEnd",
+   "type": "object"
+  },
+  "ReplayInput": {
+   "additionalProperties": false,
+   "properties": {
+    "operation": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ReplayBegin"
+      },
+      {
+       "$ref": "#/$defs/ReplayAdvance"
+      },
+      {
+       "$ref": "#/$defs/ReplayEnd"
+      }
+     ],
+     "title": "Operation"
+    }
+   },
+   "required": [
+    "operation"
+   ],
+   "title": "ReplayInput",
+   "type": "object"
+  },
+  "ResearchLayer": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "description": "Stable caller-supplied snapshot id.",
+     "minLength": 1,
+     "title": "Id",
+     "type": "string"
+    },
+    "label": {
+     "title": "Label",
+     "type": "string"
+    },
+    "instrumentId": {
+     "title": "Instrumentid",
+     "type": "string"
+    },
+    "timeframe": {
+     "title": "Timeframe",
+     "type": "string"
+    },
+    "adjustment": {
+     "enum": [
+      "raw",
+      "split",
+      "split_dividend"
+     ],
+     "title": "Adjustment",
+     "type": "string"
+    },
+    "window": {
+     "$ref": "#/$defs/ResearchWindow"
+    },
+    "panes": {
+     "items": {
+      "$ref": "#/$defs/ResearchPane"
+     },
+     "title": "Panes",
+     "type": "array"
+    },
+    "series": {
+     "items": {
+      "$ref": "#/$defs/ResearchSeries"
+     },
+     "title": "Series",
+     "type": "array"
+    },
+    "markers": {
+     "items": {
+      "$ref": "#/$defs/ResearchMarker"
+     },
+     "title": "Markers",
+     "type": "array"
+    }
+   },
+   "required": [
+    "id",
+    "label",
+    "instrumentId",
+    "timeframe",
+    "adjustment",
+    "window",
+    "panes",
+    "series",
+    "markers"
+   ],
+   "title": "ResearchLayer",
+   "type": "object"
+  },
+  "ResearchMarker": {
+   "additionalProperties": false,
+   "properties": {
+    "time": {
+     "description": "Actual fill time, ISO-8601 UTC.",
+     "title": "Time",
+     "type": "string"
+    },
+    "side": {
+     "enum": [
+      "buy",
+      "sell"
+     ],
+     "title": "Side",
+     "type": "string"
+    },
+    "price": {
+     "title": "Price",
+     "type": "number"
+    },
+    "quantity": {
+     "title": "Quantity",
+     "type": "number"
+    }
+   },
+   "required": [
+    "time",
+    "side",
+    "price",
+    "quantity"
+   ],
+   "title": "ResearchMarker",
+   "type": "object"
+  },
+  "ResearchPane": {
+   "additionalProperties": false,
+   "properties": {
+    "key": {
+     "title": "Key",
+     "type": "string"
+    },
+    "title": {
+     "title": "Title",
+     "type": "string"
+    },
+    "position": {
+     "enum": [
+      "above",
+      "below"
+     ],
+     "title": "Position",
+     "type": "string"
+    }
+   },
+   "required": [
+    "key",
+    "title",
+    "position"
+   ],
+   "title": "ResearchPane",
+   "type": "object"
+  },
+  "ResearchPoint": {
+   "additionalProperties": false,
+   "properties": {
+    "time": {
+     "description": "ISO-8601 UTC. A point belongs to the last bar opened at or before this time.",
+     "title": "Time",
+     "type": "string"
+    },
+    "value": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Value"
+    }
+   },
+   "required": [
+    "time",
+    "value"
+   ],
+   "title": "ResearchPoint",
+   "type": "object"
+  },
+  "ResearchSeries": {
+   "additionalProperties": false,
+   "properties": {
+    "key": {
+     "title": "Key",
+     "type": "string"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "pane": {
+     "description": "price or a declared pane key.",
+     "title": "Pane",
+     "type": "string"
+    },
+    "style": {
+     "enum": [
+      "line",
+      "step",
+      "area"
+     ],
+     "title": "Style",
+     "type": "string"
+    },
+    "role": {
+     "enum": [
+      "main",
+      "benchmark",
+      "compare",
+      "data"
+     ],
+     "title": "Role",
+     "type": "string"
+    },
+    "points": {
+     "items": {
+      "$ref": "#/$defs/ResearchPoint"
+     },
+     "title": "Points",
+     "type": "array"
+    }
+   },
+   "required": [
+    "key",
+    "name",
+    "pane",
+    "style",
+    "role",
+    "points"
+   ],
+   "title": "ResearchSeries",
+   "type": "object"
+  },
+  "ResearchWindow": {
+   "additionalProperties": false,
+   "properties": {
+    "from": {
+     "description": "First bar open in the snapshot, ISO-8601 UTC.",
+     "title": "From",
+     "type": "string"
+    },
+    "to": {
+     "description": "Inclusive end of the snapshot, ISO-8601 UTC.",
+     "title": "To",
+     "type": "string"
+    }
+   },
+   "required": [
+    "from",
+    "to"
+   ],
+   "title": "ResearchWindow",
+   "type": "object"
+  },
+  "RestartIndicatorsInput": {
+   "additionalProperties": false,
+   "properties": {},
+   "title": "RestartIndicatorsInput",
+   "type": "object"
+  },
+  "RetryIndicatorInput": {
+   "additionalProperties": false,
+   "properties": {
+    "chartId": {
+     "minLength": 1,
+     "title": "Chartid",
+     "type": "string"
+    },
+    "instanceId": {
+     "anyOf": [
+      {
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Instanceid"
+    }
+   },
+   "required": [
+    "chartId"
+   ],
+   "title": "RetryIndicatorInput",
+   "type": "object"
+  },
+  "RetryIndicatorResult": {
+   "additionalProperties": false,
+   "properties": {
+    "chartId": {
+     "title": "Chartid",
+     "type": "string"
+    },
+    "instanceId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Instanceid"
+    }
+   },
+   "required": [
+    "chartId"
+   ],
+   "title": "RetryIndicatorResult",
+   "type": "object"
+  },
+  "Selection": {
+   "additionalProperties": false,
+   "properties": {
+    "workspaceId": {
+     "title": "Workspaceid",
+     "type": "string"
+    },
+    "revision": {
+     "title": "Revision",
+     "type": "integer"
+    },
+    "panelId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Panelid"
+    },
+    "mountId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Mountid"
+    },
+    "chartId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Chartid"
+    },
+    "instrumentId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Instrumentid"
+    },
+    "symbol": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Symbol"
+    },
+    "timeframe": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Timeframe"
+    }
+   },
+   "required": [
+    "workspaceId",
+    "revision"
+   ],
+   "title": "Selection",
+   "type": "object"
+  },
+  "TemplateApply": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "apply",
+     "title": "Op",
+     "type": "string"
+    },
+    "chartId": {
+     "title": "Chartid",
+     "type": "string"
+    },
+    "baseRevision": {
+     "title": "Baserevision",
+     "type": "integer"
+    },
+    "templateId": {
+     "title": "Templateid",
+     "type": "string"
+    },
+    "drawingId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Drawingid"
+    }
+   },
+   "required": [
+    "op",
+    "chartId",
+    "baseRevision",
+    "templateId"
+   ],
+   "title": "TemplateApply",
+   "type": "object"
+  },
+  "TemplateDelete": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "delete",
+     "title": "Op",
+     "type": "string"
+    },
+    "templateId": {
+     "title": "Templateid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "op",
+    "templateId"
+   ],
+   "title": "TemplateDelete",
+   "type": "object"
+  },
+  "TemplateSave": {
+   "additionalProperties": false,
+   "properties": {
+    "op": {
+     "const": "save",
+     "title": "Op",
+     "type": "string"
+    },
+    "chartId": {
+     "title": "Chartid",
+     "type": "string"
+    },
+    "templateId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Templateid"
+    },
+    "name": {
+     "maxLength": 64,
+     "minLength": 1,
+     "title": "Name",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "indicators",
+      "chart",
+      "drawing"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "drawingId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Drawingid"
+    }
+   },
+   "required": [
+    "op",
+    "chartId",
+    "name",
+    "kind"
+   ],
+   "title": "TemplateSave",
+   "type": "object"
+  },
+  "WriteAlertInput": {
+   "additionalProperties": false,
+   "properties": {
+    "operation": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/AlertCreate"
+      },
+      {
+       "$ref": "#/$defs/AlertUpdate"
+      },
+      {
+       "$ref": "#/$defs/AlertUpdateLatest"
+      },
+      {
+       "$ref": "#/$defs/AlertPause"
+      },
+      {
+       "$ref": "#/$defs/AlertResume"
+      },
+      {
+       "$ref": "#/$defs/AlertDelete"
+      },
+      {
+       "$ref": "#/$defs/AlertClearLog"
+      }
+     ],
+     "title": "Operation"
+    }
+   },
+   "required": [
+    "operation"
+   ],
+   "title": "WriteAlertInput",
+   "type": "object"
+  },
+  "WriteChartInput": {
+   "additionalProperties": false,
+   "properties": {
+    "operation": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ChartCreate"
+      },
+      {
+       "$ref": "#/$defs/ChartEdit"
+      },
+      {
+       "$ref": "#/$defs/ChartRemove"
+      },
+      {
+       "$ref": "#/$defs/ChartDelete"
+      },
+      {
+       "$ref": "#/$defs/ChartUndoRedo"
+      }
+     ],
+     "title": "Operation"
+    }
+   },
+   "required": [
+    "operation"
+   ],
+   "title": "WriteChartInput",
+   "type": "object"
+  },
+  "WriteIndicatorInput": {
+   "additionalProperties": false,
+   "properties": {
+    "operation": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/IndicatorSave"
+      },
+      {
+       "$ref": "#/$defs/IndicatorDelete"
+      },
+      {
+       "$ref": "#/$defs/IndicatorReload"
+      }
+     ],
+     "title": "Operation"
+    }
+   },
+   "required": [
+    "operation"
+   ],
+   "title": "WriteIndicatorInput",
+   "type": "object"
+  },
+  "WriteTemplate": {
+   "additionalProperties": false,
+   "properties": {
+    "operation": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/TemplateSave"
+      },
+      {
+       "$ref": "#/$defs/TemplateApply"
+      },
+      {
+       "$ref": "#/$defs/TemplateDelete"
+      }
+     ],
+     "title": "Operation"
+    }
+   },
+   "required": [
+    "operation"
+   ],
+   "title": "WriteTemplate",
+   "type": "object"
+  }
+ },
+ "changes": true,
+ "migration": {
+  "formatVersion": 2,
+  "replacePaths": [
+   "data/chart.db",
+   "data/pinned_code",
+   "user/indicators",
+   "user/sounds",
+   "user/module-files/chart/sounds"
+  ],
+  "preservePaths": [
+   "data/feeds",
+   "data/logs",
+   "data/pycache"
+  ],
+  "extraReplacePaths": {
+   "research_layers": [
+    "data/research_layers"
+   ]
+  }
+ }
+}

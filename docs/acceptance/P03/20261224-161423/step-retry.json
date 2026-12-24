@@ -1,0 +1,68 @@
+{
+  "original": {
+    "cursor": 1,
+    "revision": 6,
+    "clock": "1766413801000000000",
+    "upstream": 1,
+    "panels": 2,
+    "windows": 1,
+    "watermarks": {
+      "MNQH2026": 1
+    },
+    "feeds": {
+      "MNQH2026": {
+        "generation": 21,
+        "depth": 0,
+        "peak": 1,
+        "dropped": 0,
+        "delay": "0",
+        "lastProcessed": "1766413800000000000",
+        "oldest": "0"
+      }
+    }
+  },
+  "retry": {
+    "cursor": 1,
+    "revision": 6,
+    "clock": "1766413801000000000",
+    "upstream": 1,
+    "panels": 2,
+    "windows": 1,
+    "watermarks": {
+      "MNQH2026": 1
+    },
+    "feeds": {
+      "MNQH2026": {
+        "generation": 21,
+        "depth": 0,
+        "peak": 1,
+        "dropped": 0,
+        "delay": "0",
+        "lastProcessed": "1766413800000000000",
+        "oldest": "0"
+      }
+    }
+  },
+  "next": {
+    "cursor": 2,
+    "revision": 8,
+    "clock": "1766413859000000000",
+    "upstream": 1,
+    "panels": 2,
+    "windows": 1,
+    "watermarks": {
+      "MNQH2026": 2
+    },
+    "feeds": {
+      "MNQH2026": {
+        "generation": 21,
+        "depth": 0,
+        "peak": 1,
+        "dropped": 0,
+        "delay": "0",
+        "lastProcessed": "1766413801000000000",
+        "oldest": "0"
+      }
+    }
+  }
+}

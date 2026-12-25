@@ -30,3 +30,9 @@ it("keeps open orders visible ahead of another contract's old orders",()=>{
   const books=[{orders:[order("0.001","1")]},{orders:[order("0.000","2")]}] as unknown as Props["view"]["books"];
   expect(walletOrders(books)[0].o.remainingQty).toBe("0.001");
 });
+
+it("chooses direction before a separate, instrument-specific confirmation on both markets",()=>{
+ const html=renderToStaticMarkup(<PerpetualOrder {...props}/>);
+ expect(html).toContain("买入 0.002 BTC");
+ expect(html).toContain("MNQ");
+});

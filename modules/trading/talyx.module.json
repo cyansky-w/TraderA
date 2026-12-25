@@ -15,7 +15,7 @@
   },
   "panels": {
     "main": {
-      "title": "模拟下单",
+      "title": "交易下单",
       "launcher": true
     },
     "account": {
@@ -25,11 +25,10 @@
       "title": "市场与个人成交"
     },
     "perpetual": {
-      "title": "永续模拟下单",
-      "launcher": true
+      "title": "交易下单"
     },
     "wallet": {
-      "title": "永续账户与持仓"
+      "title": "账户与持仓"
     }
   },
   "presets": [
@@ -104,11 +103,11 @@
         },
         {
           "id": "order",
-          "type": "trading.perpetual"
+          "type": "trading.main"
         },
         {
           "id": "account",
-          "type": "trading.wallet"
+          "type": "trading.account"
         }
       ],
       "layout": {
@@ -134,7 +133,7 @@
           }
         ]
       },
-      "description": "Binance USDT 本位永续 · BTC / ETH · 本地模拟"
+      "description": "默认打开 BTCUSDT.P 三图，交易面板跟随选中的品种"
     }
   ]
 }

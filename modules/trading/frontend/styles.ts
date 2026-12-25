@@ -35,8 +35,9 @@ export const styles = `
 .sim .usdm .quote small{align-self:center}
 .sim .usdm .ticket{background:var(--tx-card);border-radius:5px;padding:8px 10px}
 .sim .usdm .tag{font-weight:500;letter-spacing:0.2px}
-.sim .usdm .actions{display:flex;gap:8px}
-.sim .usdm .actions button{flex:1}
+.sim nav.shortcuts{gap:4px;padding:4px 10px}
+.sim nav.shortcuts button{padding:6px;font-size:12px}
+.sim nav.shortcuts button.on{opacity:1}
 .sim .usdm .fit{min-width:0;overflow-wrap:anywhere}
 .sim .usdm details{font-size:12px;color:var(--tx-text-2)}
 .sim .usdm summary{cursor:pointer}

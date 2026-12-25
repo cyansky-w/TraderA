@@ -1,6 +1,6 @@
 import {useState} from "react";
-import {createClient as marketClient} from "../../market/public/ts/types";
-import {canSubmit, client, confirmed, identity, labels, price, time, tone, type Props, type Book} from "./api";
+import {Direction,QuickSymbols} from "./TicketControls";
+import {canSubmit, client, confirmed, submitSelected, identity, labels, price, time, tone, type Props, type Book} from "./api";
 
 const number = (v:unknown, decimals=2) => (Number(v)||0).toLocaleString("en-US",{
   minimumFractionDigits:decimals,maximumFractionDigits:decimals,
@@ -12,12 +12,6 @@ const stamp=(ns:string)=>new Date(Number(ns)/1e6).toISOString().slice(5,19).repl
 export function PerpetualOrder(props:Props){
   const a=props.view;
   const book=a.books.find(b=>b.positionId===a.target);
-  const select=(base:string)=>props.run(async()=>{
-    const match=await marketClient(props.ctx)["instruments.get"]({symbols:["binance:"+base+"/USDT:USDT"]});
-    const id=match.items[0]?.instrument?.instrumentId;
-    if(!id)throw Error("无法加载 Binance 永续合约，请检查行情源");
-    await props.ctx.platform.panels.openTarget({module:"chart",panelType:"main",objectId:"instrument:"+id});
-  });
   return <div className="usdm">
     <section className="stack">
       <div className="row spread"><h3>永续模拟 <span className="tag">Binance · USDT</span></h3>
@@ -31,27 +25,16 @@ export function PerpetualOrder(props:Props){
       <div className="row spread"><small>已用 {number(a.usedMargin)}</small><small>冻结 {number(a.frozenMargin)}</small>
         <small>今日 <span className={tone(a.dailyPnl)}>{number(a.dailyPnl)}</span></small></div>
     </section>
-    <nav aria-label="永续品种">{["BTC","ETH"].map(base=>
-      <button key={base} className={book&&coin(book)===base?"on":""} disabled={props.busy||!!book&&coin(book)===base}
-        onClick={()=>void select(base)}>{base}USDT.P</button>)}</nav>
+    <QuickSymbols {...props} book={book}/>
     {book?<Ticket {...props} key={book.positionId} book={book}/>:<div className="empty">
       在图表选择 Binance 的 BTCUSDT.P 或 ETHUSDT.P 永续合约
     </div>}
-    <section className="row spread">
-      <button onClick={()=>void runWallet(props)}>账户与持仓</button><small>本地撮合 · 不发送真实委托</small>
-    </section>
+    <small className="muted">本地撮合 · 不发送真实委托</small>
   </div>;
 }
 
-async function runWallet({ctx,run}:Props){
-  await run(async()=>{
-    const panels=ctx.platform.panels, current=panels.list("trading.wallet")[0];
-    if(current) panels.activate(current);
-    else await panels.open({type:"trading.wallet"});
-  });
-}
-
 function Ticket({ctx,view:a,book:b,run,busy}:Props & {book:Book}){
+  const [side,setSide]=useState<"buy"|"sell">("buy");
   const [kind,setKind]=useState<"market"|"limit">("market");
   const [qty,setQty]=useState(coin(b)==="BTC"?"0.002":"0.02");
   const [limit,setLimit]=useState("");
@@ -67,13 +50,7 @@ function Ticket({ctx,view:a,book:b,run,busy}:Props & {book:Book}){
     nominal<min?"最低委托 "+min+" USDT":required+nominal*0.0005>Number(a.available)?"可用保证金不足":"";
   const send=async(side:"buy"|"sell")=>{
     if(!fresh||issue||!s)return;
-    const target=ctx.platform.panels.list("chart.main").find(t=>t.panelId===s.panelId&&t.mountId===s.mountId);
-    if(!target)throw Error("请重新选择图表");
-    const local=await ctx.actions.call("chart.selection_state",{},{target}) as {pending:boolean;snapshot:{revision:number}};
-    if(local.pending||local.snapshot?.revision!==s.revision)throw Error("图表选择已变化");
-    const request={...identity(a,b),chartId:s.chartId,panelId:s.panelId,mountId:s.mountId,
-      selectionRevision:s.revision,instrumentId:s.instrumentId,kind,side,qty,leverage,limitPrice:kind==="limit"?limit:null};
-    await confirmed(()=>client(ctx)["orders.submit"](request));
+    await submitSelected(ctx,a,b,{kind,side,qty,leverage,limitPrice:kind==="limit"?limit:null});
   };
   return <section className="stack">
     <div className="row spread"><h3>{b.terms.contractId} <small>永续</small></h3>
@@ -83,6 +60,7 @@ function Ticket({ctx,view:a,book:b,run,busy}:Props & {book:Book}){
       <small>资金费率</small><span>{pct(b.fundingRate)}</span>
       <small>下次结算</small><span>{b.nextFundingTime?stamp(b.nextFundingTime):"—"}</span>
     </div>
+    <Direction side={side} choose={setSide}/>
     <div className="pair">
       <button className={kind==="market"?"chosen":""} onClick={()=>setKind("market")}>市价</button>
       <button className={kind==="limit"?"chosen":""} onClick={()=>{setKind("limit");if(!limit&&Number(b.lastPrice))setLimit(price(b.lastPrice!));}}>限价</button>
@@ -99,14 +77,15 @@ function Ticket({ctx,view:a,book:b,run,busy}:Props & {book:Book}){
       <small>预计手续费</small><span>{number(nominal*(kind==="limit"?0.0002:0.0005),4)} USDT</span>
     </div>
     {!!issue&&<small className="warn">{issue}</small>}
-    <div className="actions">{(["buy","sell"] as const).map(side=>
-      <button key={side} disabled={!fresh||!!issue} className={"confirm "+side}
-        onClick={()=>void run(()=>send(side),"模拟委托已提交")}>{side==="buy"?"买入 / 做多":"卖出 / 做空"}</button>)}</div>
+    <button disabled={!fresh||!!issue} className={"confirm "+side}
+      onClick={()=>void run(()=>send(side),"模拟委托已提交")}>
+      {(side==="buy"?"买入 ":"卖出 ")+qty+" "+coin(b)+" · "+b.terms.contractId}
+    </button>
     <small>单向持仓 · 反向委托先平仓，超出部分反向开仓</small>
     <details><summary>模拟规则与风险</summary>
       每笔最小数量 0.001。持仓或挂单期间锁定杠杆。市价按下一笔聚合成交加一跳滑点，费率 0.05%。
       限价按对手方成交穿价撮合，费率 0.02%。按结算前最近一次标记价格和费率估算资金费。
-      维持保证金按 0.5% 模拟，触发后按标记价强平。关闭全部永续面板会暂停模拟。
+      维持保证金按 0.5% 模拟，触发后按标记价强平。关闭全部交易面板会暂停模拟。
     </details>
   </section>;
 }

@@ -17,6 +17,18 @@ def iso(ns):
     return datetime.fromtimestamp(sec, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") + f".{frac:09d}Z"
 
 
+def selection_market(record):
+    """Classify the selected instrument by its canonical Market identity, never the ticker label."""
+    if record.get("venueId") == "xcme" and record.get("marketType") == "future":
+        return "cme"
+    from .perpetual import contract
+    try:
+        contract(record)
+    except (ValueError, KeyError):
+        return "unsupported"
+    return "usdm"
+
+
 async def get_terms(ctx, iid, at, workspace=None, *, crypto=False):
     if crypto:
         from .perpetual import contract

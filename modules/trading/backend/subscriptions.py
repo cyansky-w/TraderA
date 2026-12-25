@@ -17,7 +17,7 @@ from .matching import check
 from .ingress import Ingress
 from . import perpetual
 from .demo import Demo
-from .market_time import iso, nanos, get_terms, closed_reason
+from .market_time import iso, nanos, get_terms, closed_reason, selection_market
 
 log = logging.getLogger(__name__)
 
@@ -78,6 +78,7 @@ class Service:
         self.charts = {}
         self.selected = {}
         self.targets = {}
+        self.selection_markets = {}
         self.errors = {}
         self.streams = {}
         self.alert = None
@@ -191,7 +192,8 @@ class Service:
                     a = self.current if active else await self.db(self.store.load,params.sessionId)
                     view = describe(a,await self.db(self.store.fills,a.sessionId))
                     target = self.targets.get(ws)
-                    view.update(selection=self.selected.get(ws),target=target,tradingDay=a.day,
+                    view.update(selection=self.selected.get(ws),selectionMarket=self.selection_markets.get(ws),
+                                target=target,tradingDay=a.day,
                                 latencyMs=self.latency.get(target),
                                 termsRevision=self.selected.get(ws,{}).get("revision") if ws in self.targets else None,
                                 reason=self.fault or self.errors.get(ws,"") or self.reasons.get(self.targets.get(ws),""),
@@ -216,11 +218,19 @@ class Service:
                     prior = self.retrying.pop(ws,None)
                     if prior:
                         prior.cancel()
-                    self.selected[ws] = value
-                    self.targets.pop(ws,None)
-                    self.errors[ws] = "正在更新合约"
-                    self.notify()
-                    self.spawn(self.resolve(ws,value))
+                    async with self.lock:
+                        changed = self.selected.get(ws,{}).get("instrumentId") != value.get("instrumentId")
+                        self.selected[ws] = value
+                        self.selection_markets.pop(ws,None)
+                        self.targets.pop(ws,None)
+                        self.errors[ws] = "正在更新合约" if value.get("instrumentId") else "请在图表中选择品种"
+                        # Retain feeds for open orders and positions, even on a different market.
+                        if changed:
+                            await self.reconcile()
+                        else:
+                            self.notify()
+                    if value.get("instrumentId"):
+                        self.spawn(self.resolve(ws,value))
             finally:
                 await feed.close()
         except ContractError:
@@ -232,11 +242,23 @@ class Service:
         try:
             live = self.current.mode == "live_sim"
             check(live or self.current.mode=="demo","当前账户不接收实时行情")
-            check(value.get("instrumentId"),"请选择永续合约图表" if self.crypto else "请选择期货图表")
+            if not value.get("instrumentId"):
+                return
+            result = await self.ctx.call("market.instruments.get",{"symbols":[value["instrumentId"]]},workspace=ws)
+            record = (result.get("items") or [{}])[0].get("instrument") or {}
+            market = selection_market(record)
+            async with self.lock:
+                if self.selected.get(ws)!=value or sid!=self.current.sessionId or ws not in self.windows():
+                    return
+                self.selection_markets[ws] = market
+                if market != ("usdm" if self.crypto else "cme"):
+                    self.targets.pop(ws,None)
+                    self.errors[ws] = "当前账户暂不支持该品种"
+                    await self.reconcile()
+                    return
             if self.crypto:
-                terms = await get_terms(self.ctx,value["instrumentId"],self.clock(),ws,crypto=True)
+                terms = perpetual.contract(record)
             else:
-                await self.ctx.call("market.instruments.get",{"symbols":[value["instrumentId"]]},workspace=ws)
                 terms = await get_terms(self.ctx,value["instrumentId"],self.clock() if live else self.current.clock,ws)
                 check(terms.sourceId == ("tickstream" if live else "futures_fixture"),"无适用的行情源")
             async with self.lock:
@@ -278,6 +300,8 @@ class Service:
                 self.retrying.pop(ws).cancel()
             self.charts.pop(ws).cancel()
             self.selected.pop(ws,None)
+            self.selection_markets.pop(ws,None)
+            self.errors.pop(ws,None)
             self.targets.pop(ws,None)
         for ws in windows-set(self.charts):
             self.charts[ws] = self.spawn(self.follow(ws))

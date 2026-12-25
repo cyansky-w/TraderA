@@ -23,7 +23,9 @@ export interface Fill {
   fillId: string; orderId: string; time: string; price: string; qty: number; side: string;
   contractId: string; fee: string; realizedPnl: string; source: string;
 }
+export type Market = "cme" | "usdm";
 export interface Desk {
+  selectionMarket?:Market|"unsupported"|null;
   payments?:{time:string;rate:string;amount:string;qty:string;mark:string;contractId:string}[];
   currency?:string; usedMargin?:string; available?:string; frozenMargin?:string; maintenance?:string; funding?:string;
   latencyMs?: number | null;
@@ -58,8 +60,20 @@ export async function confirmed<T>(submit:()=>Promise<T>) {
     return submit();
   }
 }
+export async function submitSelected(ctx:ModuleContext,a:Desk,b:Book,
+  order:{kind:"market"|"limit";side:"buy"|"sell";qty:string;limitPrice:string|null;leverage?:number}) {
+  const s=a.selection;
+  const target=ctx.platform.panels.list("chart.main").find(t=>t.panelId===s?.panelId&&t.mountId===s.mountId);
+  if(!s||!target||b.positionId!==a.target||a.termsRevision!==s.revision)throw Error("请重新选择图表");
+  const local=await ctx.actions.call("chart.selection_state",{},{target}) as {pending:boolean;snapshot?:{revision:number}};
+  if(local.pending||local.snapshot?.revision!==s.revision)throw Error("图表已切换，请核对合约后重试");
+  const request={...identity(a,b),chartId:s.chartId,panelId:s.panelId,mountId:s.mountId,
+    selectionRevision:s.revision,instrumentId:s.instrumentId,...order};
+  return confirmed(()=>client(ctx)["orders.submit"](request));
+}
+
 export async function show(ctx:ModuleContext,type:string) {
-  const p = ctx.platform.panels, current = p.list(type)[0];
+  const p = ctx.platform.panels, current = p.list(type)[0] ?? (type==="trading.account" ? p.list("trading.wallet")[0] : undefined);
   if (current) p.activate(current); else await p.open({type});
 }
 export async function control({view,ctx}:Props,command:string,scenario=view.demo?.scenario) {

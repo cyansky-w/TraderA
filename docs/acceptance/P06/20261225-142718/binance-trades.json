@@ -1,0 +1,14 @@
+[
+  {
+    "cycle": 1,
+    "trades": 20,
+    "unique": 20,
+    "ascending": true
+  },
+  {
+    "cycle": 2,
+    "trades": 20,
+    "unique": 20,
+    "ascending": true
+  }
+]

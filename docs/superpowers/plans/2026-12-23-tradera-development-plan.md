@@ -45,4 +45,4 @@
 
 ## 当前下一步
 
-[P03 已通过验收](../../acceptance/P03/20261224-161423/report.md)。[P06 Tick-Stream](2026-12-24-p06-tickstream-market-data.md) 已在独立分支实现，[待外部验证](../../acceptance/P06/20261224-221100/report.md)。历史覆盖和四品种逐笔负载专项已完成离线复验。获得授权后另建批次核对 MNQ、MES 真实历史及开市行情，再决定合回 dev。P04 仍可单独制定计划。
+[P03 已通过验收](../../acceptance/P03/20261224-161423/report.md)。[P06 Tick-Stream](2026-12-24-p06-tickstream-market-data.md) 已在独立分支实现，[待外部验证](../../acceptance/P06/20261224-221100/report.md)。历史覆盖和四品种逐笔负载专项已完成离线复验。[真实历史复验](../../acceptance/P06/20261225-142718/report.md)已完成 MNQ、MES 短日与七天分界对账，需另建批次核实开市行情后再合回 dev。P04 仍可单独制定计划。

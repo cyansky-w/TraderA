@@ -1,0 +1,46 @@
+{
+  "exchange": "Binance spot",
+  "keys": [
+    "btcusdt@kline_1m",
+    "btcusdt@kline_1m",
+    "ethusdt@kline_1m"
+  ],
+  "before": [
+    [
+      "subscribed",
+      "bar",
+      "bar"
+    ],
+    [
+      "subscribed",
+      "bar",
+      "bar"
+    ],
+    [
+      "subscribed",
+      "bar",
+      "bar"
+    ]
+  ],
+  "after": [
+    [
+      "gap",
+      "subscribed",
+      "bar",
+      "bar"
+    ],
+    [
+      "gap",
+      "subscribed",
+      "bar",
+      "bar"
+    ],
+    [
+      "gap",
+      "subscribed",
+      "bar",
+      "bar"
+    ]
+  ],
+  "connectionsOpened": 2
+}

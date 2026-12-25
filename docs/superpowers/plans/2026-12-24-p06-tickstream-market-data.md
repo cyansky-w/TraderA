@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- 独立分支已实施，[待外部验证](../../acceptance/P06/20261224-221100/report.md)。20261224-221100 批次含 39 张离线应用截图、历史与账本对账、两轮严格速率负载和 W 结果。勾选记录已核实的步骤，涉及供应商或尚未逐项取证的组合检查保留待复核。顺序 P03 → P06 → P04 → P05。P06 仅依赖已交付的 P02、P03。外部验证未完成时不得写通过，P04 仍可使用合成数据。
+- 已完成[真实历史复验](../../acceptance/P06/20261225-142718/report.md)和休市握手，开市成交及重连仍待核实。独立分支已实施，[待外部验证](../../acceptance/P06/20261224-221100/report.md)。20261224-221100 批次含 39 张离线应用截图、历史与账本对账、两轮严格速率负载和 W 结果。勾选记录已核实的步骤，涉及供应商或尚未逐项取证的组合检查保留待复核。顺序 P03 → P06 → P04 → P05。P06 仅依赖已交付的 P02、P03。外部验证未完成时不得写通过，P04 仍可使用合成数据。
 - 仅做 MNQ、MES、NQ、ES，真实开市验收至少覆盖 MNQ、MES。仅本地模拟，禁止向券商发单。不做深度、期权、Review 回放、保护单、AI、Pine Script 或通用行情供应商重构。
 - 复用 P02 日历、行情库、三图和研究读取路径。P03 的 demo、live_sim、replay 各自隔离。Market 和 Chart 不依赖 Trading，跨模块只用已声明契约和生成客户端。公开字段只允许追加可选项。不得开放新的密钥读取、AI 写单或脚本下单权限。
 - [认证](https://tick-stream.xyz/docs/authentication) · [实时流](https://tick-stream.xyz/docs/streaming) · [合约](https://tick-stream.xyz/docs/symbols) · [REST](https://tick-stream.xyz/docs/rest) · [历史](https://tick-stream.xyz/docs/historical) · [限制](https://tick-stream.xyz/docs/limits) · [使用条款](https://tick-stream.xyz/terms)。按 2026-12-24 查阅结果设计，实施时核对套餐、字段、允许用途与留存范围。不得复用旧原型的实测结果作为验收。

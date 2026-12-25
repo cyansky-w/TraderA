@@ -579,7 +579,7 @@ npm.cmd --prefix web run build
 
 ### P06　Tick-Stream 实时数据源
 
-**目标**　按 [P06 计划](2026-12-24-p06-tickstream-market-data.md) 优先接入 Tick-Stream 真实历史与实时行情，让三图、行情库和 Trading 本地模拟共用 Market 数据。已在 feature/p06-tickstream 实施，[待外部验证](../../acceptance/P06/20261224-221100/report.md)。本批提供离线截图和回归记录，正式验收还需核实交易所日历、供应商授权历史与开市行情。
+**目标**　按 [P06 计划](2026-12-24-p06-tickstream-market-data.md) 优先接入 Tick-Stream 真实历史与实时行情，让三图、行情库和 Trading 本地模拟共用 Market 数据。已在 feature/p06-tickstream 实施，[待外部验证](../../acceptance/P06/20261224-221100/report.md)。[真实历史复验](../../acceptance/P06/20261225-142718/report.md)已完成授权历史与隔离回放撮合，正式验收还需核实交易所日历与开市行情。
 
 **界面与交互**　Market → 数据 → 数据源 → Tick-Stream，选择后直接填写 API Key、测试连接、保存并启用。支持更换、清除、断开和重连。仅显示配置来源、权限和逐品种状态。断流与换月按第 2.3、2.8 节执行。
 

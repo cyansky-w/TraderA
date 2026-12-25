@@ -1,0 +1,136 @@
+[
+  {
+    "symbol": "MES",
+    "kind": "boundary",
+    "requested": [
+      "2026-12-18T06:25:00Z",
+      "2026-12-18T06:34:00Z"
+    ],
+    "actual": "2026-12-18T06:25 – 2026-12-18T06:34 UTC",
+    "counts": {
+      "history/ticks": 1,
+      "processed": 1580,
+      "ticks": 1
+    },
+    "periods": {
+      "1": {
+        "count": 9,
+        "difference": 0
+      },
+      "5": {
+        "count": 2,
+        "difference": 0
+      },
+      "30": {
+        "count": 2,
+        "difference": 0
+      }
+    },
+    "missing": []
+  },
+  {
+    "symbol": "MNQ",
+    "kind": "boundary",
+    "requested": [
+      "2026-12-18T06:25:00Z",
+      "2026-12-18T06:34:00Z"
+    ],
+    "actual": "无完整分钟",
+    "counts": {
+      "history/ticks": 1,
+      "processed": 3775,
+      "ticks": 1
+    },
+    "periods": {
+      "1": {
+        "count": 0,
+        "difference": 9
+      },
+      "5": {
+        "count": 0,
+        "difference": 2
+      },
+      "30": {
+        "count": 0,
+        "difference": 2
+      }
+    },
+    "missing": [
+      [
+        "2026-12-18T06:25:00Z",
+        "2026-12-18T06:34:00Z",
+        "Tick-Stream invalid_page"
+      ]
+    ]
+  },
+  {
+    "symbol": "MES",
+    "kind": "session",
+    "requested": [
+      "2026-12-23T23:00:00Z",
+      "2026-12-24T18:15:00Z"
+    ],
+    "actual": "2026-12-23T23:00 – 2026-12-23T23:45 UTC",
+    "counts": {
+      "ticks": 2,
+      "truncated": 2,
+      "processed": 19993
+    },
+    "periods": {
+      "1": {
+        "count": 45,
+        "difference": 63
+      },
+      "5": {
+        "count": 9,
+        "difference": 13
+      },
+      "30": {
+        "count": 2,
+        "difference": 3
+      }
+    },
+    "missing": [
+      [
+        "2026-12-23T23:45:00Z",
+        "2026-12-24T18:15:00Z",
+        "Tick-Stream invalid_page"
+      ]
+    ]
+  },
+  {
+    "symbol": "MNQ",
+    "kind": "session",
+    "requested": [
+      "2026-12-23T23:00:00Z",
+      "2026-12-24T18:15:00Z"
+    ],
+    "actual": "无完整分钟",
+    "counts": {
+      "ticks": 1,
+      "truncated": 1,
+      "processed": 9979
+    },
+    "periods": {
+      "1": {
+        "count": 0,
+        "difference": 11
+      },
+      "5": {
+        "count": 0,
+        "difference": 3
+      },
+      "30": {
+        "count": 0,
+        "difference": 1
+      }
+    },
+    "missing": [
+      [
+        "2026-12-23T23:00:00Z",
+        "2026-12-24T18:15:00Z",
+        "Tick-Stream invalid_page"
+      ]
+    ]
+  }
+]

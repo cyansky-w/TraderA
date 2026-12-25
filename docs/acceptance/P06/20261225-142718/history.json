@@ -1,0 +1,118 @@
+[
+  {
+    "symbol": "MES",
+    "kind": "boundary",
+    "requested": [
+      "2026-12-18T06:30:00Z",
+      "2026-12-18T06:39:00Z"
+    ],
+    "actual": "2026-12-18T06:30 – 2026-12-18T06:39 UTC",
+    "counts": {
+      "history/ticks": 1,
+      "processed": 1191,
+      "ticks": 1
+    },
+    "periods": {
+      "1": {
+        "count": 9,
+        "difference": 0
+      },
+      "5": {
+        "count": 2,
+        "difference": 0
+      },
+      "30": {
+        "count": 1,
+        "difference": 0
+      }
+    },
+    "missing": []
+  },
+  {
+    "symbol": "MNQ",
+    "kind": "boundary",
+    "requested": [
+      "2026-12-18T06:30:00Z",
+      "2026-12-18T06:39:00Z"
+    ],
+    "actual": "2026-12-18T06:30 – 2026-12-18T06:39 UTC",
+    "counts": {
+      "history/ticks": 1,
+      "processed": 4129,
+      "ticks": 1
+    },
+    "periods": {
+      "1": {
+        "count": 9,
+        "difference": 0
+      },
+      "5": {
+        "count": 2,
+        "difference": 0
+      },
+      "30": {
+        "count": 1,
+        "difference": 0
+      }
+    },
+    "missing": []
+  },
+  {
+    "symbol": "MES",
+    "kind": "session",
+    "requested": [
+      "2026-12-23T23:00:00Z",
+      "2026-12-24T18:15:00Z"
+    ],
+    "actual": "2026-12-23T23:00 – 2026-12-24T18:15 UTC",
+    "counts": {
+      "ticks": 30,
+      "truncated": 29,
+      "processed": 295283
+    },
+    "periods": {
+      "1": {
+        "count": 1155,
+        "difference": 0
+      },
+      "5": {
+        "count": 231,
+        "difference": 0
+      },
+      "30": {
+        "count": 39,
+        "difference": 0
+      }
+    },
+    "missing": []
+  },
+  {
+    "symbol": "MNQ",
+    "kind": "session",
+    "requested": [
+      "2026-12-23T23:00:00Z",
+      "2026-12-24T18:15:00Z"
+    ],
+    "actual": "2026-12-23T23:00 – 2026-12-24T18:15 UTC",
+    "counts": {
+      "ticks": 105,
+      "truncated": 104,
+      "processed": 1043494
+    },
+    "periods": {
+      "1": {
+        "count": 1155,
+        "difference": 0
+      },
+      "5": {
+        "count": 231,
+        "difference": 0
+      },
+      "30": {
+        "count": 39,
+        "difference": 0
+      }
+    },
+    "missing": []
+  }
+]

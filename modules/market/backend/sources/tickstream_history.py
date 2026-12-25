@@ -80,6 +80,12 @@ async def minutes(source, instrument, start, end):
                 rows = payload["ticks"]
                 if not isinstance(rows, list) or payload.get("count", len(rows)) != len(rows):
                     raise ValueError("count mismatch")
+                # Capture timestamps may regress by microseconds within an ascending
+                # page. Keep equal-time prints in wire order and retry the latest
+                # second of a truncated page, even if its last row was earlier.
+                if payload.get("order") == "desc":
+                    raise ValueError("descending page")
+                rows = sorted(rows, key=lambda row: tick_ns(row, history=True))
                 if payload.get("history_clamped") or payload.get("window") or payload.get("note"):
                     reason = "history_clamped"
                 if payload.get("snapshot_until"):
@@ -102,12 +108,8 @@ async def minutes(source, instrument, start, end):
                             break
                         limit = cap
                         continue
-                prev = -1
                 for item in rows:
                     at = tick_ns(item, history=True)
-                    if at < prev:
-                        raise ValueError("out of order")
-                    prev = at
                     if not max(lo, cursor * SECOND) <= at < hi:
                         continue
                     p, qty = values(item)

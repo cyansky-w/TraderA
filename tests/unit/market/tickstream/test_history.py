@@ -15,6 +15,32 @@ def trade(at, price=100, size=1):
     return dict(ts=at//1000, price=price, size=size, side="buy")
 
 
+def test_capture_jitter_is_stably_sorted_before_page_cut(tmp_path):
+    async def run():
+        m = Market(None, tmp_path)
+        try:
+            src = m.registry.entry("tickstream").source
+            src.clock = lambda: T+5*M
+            src.contracts.update(symbols(), T)
+            target = Target(src.contracts.records["MNQ"], [])
+            edge = T + 10**9
+            src.rest = AsyncMock(side_effect=[
+                dict(ticks=[trade(T+8000,101), trade(T,100), trade(edge,102),
+                            trade(edge-1000,103)], truncated=True),
+                dict(ticks=[trade(edge+5000,105), trade(edge,102), trade(edge+5000,104)])])
+            page = await src.history(src.id,target,"bars","1m","last",T,T+M)
+            assert not page.unavailable
+            assert src.rest.call_args_list[1].args[1]["start"] == edge//10**9
+            assert [page.columns[k][0] for k in ("open","high","low","close","volume")] == [100,105,100,104,6]
+            src.rest = AsyncMock(return_value=dict(order="desc",ticks=[trade(edge),trade(T)],truncated=True))
+            page = await src.history(src.id,target,"bars","1m","last",T,T+M)
+            assert page.unavailable and not len(page.columns["time"])
+            assert src.rest.await_count == 1
+        finally:
+            await m.close()
+    asyncio.run(run())
+
+
 def test_pagination_rebuilds_minute(tmp_path):
     async def run():
         m = Market(None, tmp_path)

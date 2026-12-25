@@ -266,7 +266,7 @@
 | P02 | 离线期货三图与同源量化研究 | P01 | CME 日历、期货合约条款、3l 三图 |
 | P03 | Trading 手动模拟交易、账户、逐笔 | P02 | `market.live_trades`、`chart.selection`、`chart.selection_current`、`trading.session.*`、`trading.orders.*`、`trading.account.*`、`trading.events` |
 | P06 | Tick-Stream 实时行情、历史与断线处理 | P02、P03 | 实现 P03 契约，只允许追加可选字段 |
-| P04 | Review 常规复盘、回放撮合、续练与报告 | P01、P02、P03 | `chart.replay.*`、`review.session.*` |
+| P04 | Review 常规复盘、回放撮合、续练与报告（CME 与 USDT 永续） | P01、P02、P03、永续模拟接口 | `chart.replay.*`、`review.session.*` |
 | P05 | 图形化交易、保护单与计划草稿 | P02、P03、P04 | `chart.overlays.*`、`trading.plan.*`、`trading.risk.*` |
 | P07 | 日志、剧本、统计、日历和交易回顾 | P04 | Review 日志、指标与日历接口 |
 | P08 | 随机训练与 Prop 考核 | P04、P07 | 考核模板与盲测时间映射的使用 |
@@ -499,6 +499,27 @@ npm.cmd --prefix web run build
 
 ---
 
+### crypto　加密货币交易扩展
+
+**验收状态**　[本地模拟通过，在线跨结算待验证](../../acceptance/crypto/20261225-173713/report.md)。属于 Trading 与 Market 扩展，不改变 P06 的 CME 开市验收状态。
+
+**交易范围**　「加密货币交易」预设组合三图、永续模拟下单、永续账户与持仓。通过 Binance 公开行情交易 BTCUSDT.P 和 ETHUSDT.P，按币数下单。独立 USDT 全仓模拟账户采用单向持仓，允许 1–20 倍杠杆。有持仓或活动委托时锁定该合约杠杆。市价和限价由聚合成交撮合，标记价格用于估值和模拟强平。按结算前最近的标记价格和费率估算资金费，流水在平仓后保留。关闭全部永续面板会暂停模拟。
+
+**必拍截图**
+
+- `01-restored.png`　重启后工作区、行情状态与已恢复成交数。
+- `02-btc.png`　BTC 多单、币数、杠杆和已用保证金。
+- `03-eth.png`　切换 ETH 后三图、空单和保证金。
+- `04-log.png`　两品种开平仓成交与费用。
+- `05-pending.png`　限价委托与冻结金额。
+- `06-amend.png`　修改价格及数量后的活动委托。
+- `07-cancel.png`　撤单后释放冻结保证金。
+- `08-funding.png`　资金费入口与本次未跨结算的空状态。
+- `09-wallet.png`　空仓账户和累计损益。
+- `10-short.png`　首轮 BTC 开空与只减仓操作。
+
+---
+
 ### P04　Review 会话、统一时钟与回放撮合
 
 **目标**　交付常规复盘会话：Review 持有统一模拟时钟，Chart 显示截至时钟的 K 线，Trading 按逐笔处理同一时钟之前的成交；支持暂停续练、报告和分支。
@@ -506,6 +527,13 @@ npm.cmd --prefix web run build
 **界面与交互**　会话中心、新建会话表单、复盘交易台布局和回放控制条按第 2.4、2.8 节执行。
 
 **入口与文件**　新增 `modules/review/talyx.module.json`、`backend/entry.py`、`backend/sessions.py`、`backend/clock.py`、`frontend/module.tsx`，测试 `tests/unit/review/test_resume.py`、`test_clock.py`。扩展 Chart 的 `modules/chart/backend/entry.py`、`models.py`、`replay.py`、`app.py` 和 `frontend/chart/Replay.tsx`，提供公开回放时钟、推进到指定时间、回放状态、显示时间映射和会话绘图快照。Trading 复用 P03 的 `trading.session.*`，不新增对 Review 的依赖。
+
+**永续复盘要求**
+
+- 会话中心提供 CME 与 Binance USDT 本位永续选择。永续支持 BTCUSDT.P、ETHUSDT.P、币数、1–20 倍杠杆、USDT 全仓与单向多空。按 UTC 自然日连续交易，周末不套用 CME 日历。
+- 以 `market="usdm"`、`mode="replay"` 打开 `trading.session.open`，账户独立于 CME、`live_sim` 与其他练习。通过 Market 读取历史聚合成交、标记价格、费率和结算时点。标记与成交通过 `trading.session.feed_tick` 在同合约同代使用连续递增的 sequence，按当时已知的事件顺序推进。标记不能撮合普通订单。
+- 缺少必要历史数据时仅看盘，明确提示缺口。不得使用实时行情、事后才公布的最终费率或未来标记价补齐。快照和分支保留币数、杠杆、待结算时点及已结算流水，恢复不能重复扣收。
+- 结束报告须保留平仓后的资金费明细，通过 `trading.account.funding` 读取。已实现净盈亏等于已实现交易毛利减手续费再加带符号的资金费收支。浮动盈亏单列，USD 与 USDT 分账。
 
 **时钟与回放规则**
 
@@ -525,6 +553,7 @@ npm.cmd --prefix web run build
 
 **必测项**
 
+- [ ] BTC 开多与 ETH 开空分别覆盖周末、跨 UTC 日界、正负资金费和结算前后暂停续练。逐步与快进结果一致，分支互不影响，平仓后核对费用和净盈亏。缺少历史标记或费率时仅看盘，CME 和实时模拟账户不变。
 - [ ] 用 F、T 和 R 的固定脚本首次打开复盘工作区，进入会话中心；新建常规会话，选择时段和初始资金。点击开始，自动组装三图（单个 Chart 面板 `3l`）、右侧练习下单与日志、底部回放控制。退出返回会话中心，多场训练共用一个工作区。
 - [ ] 单步、暂停、倍速、跳转，比较逐笔与快进的成交序列。纽约 09:47 暂停，日线和指标只用当时已知数据。无逐笔的时段明确提示仅看盘。回归 `tests/unit/chart/test_replay.py`。
 - [ ] 在部分成交时记录一条笔记，退出并重启。继续后时间、订单 ID、剩余量、持仓、图形和笔记一致，不重复成交。实时模拟与第二场训练账户不变。缺失会话数据时不得切换成实时行情。
@@ -538,6 +567,10 @@ npm.cmd --prefix web run build
 - `04-resumed.png`　重启续练，同一时刻、同一订单和笔记。
 - `05-report.png`　结束报告及交易明细。
 - `06-decision.png`　从报告定位至交易时刻的图表。
+- `07-perpetual.png`　BTC 多单的练习时钟、币数、杠杆和结算前状态。
+- `08-funding.png`　跨结算恢复后的资金费记录和账户。
+- `09-eth-report.png`　ETH 空单平仓报告与净盈亏分解。
+- `10-history-gap.png`　永续历史数据缺口的仅看盘状态。
 
 **本阶段不依赖**　图形化交易、保护单、Tick-Stream 实时数据源、日志统计、随机训练、AI。
 
@@ -546,6 +579,8 @@ npm.cmd --prefix web run build
 ### P05　图形化交易、订单线与保护单
 
 **目标**　在图表上创建和修改交易计划，经用户确认后生成订单；提供保护单、分批平仓和风控预览。Chart 只提供通用覆盖层，Trading 负责交易语义。
+
+**永续适配**　永续订单线、保护单和风险预览按币数步长、USDT 手续费与账户杠杆计算。
 
 **界面与交互**　图形草稿、风险预览、确认提交、订单线拖动改单和保护单状态按第 2.3、2.4 节执行。
 
@@ -620,13 +655,15 @@ npm.cmd --prefix web run build
 - `11-shared.png`　三图和多工作区复用连接、选图切换与下单目标，附关闭面板后的计数变化。
 - `12-backfill.png`　历史补齐前后覆盖变化，委托、模拟成交及持仓对账一致，附临时分钟校正与失败重试画面。
 
-**本阶段不依赖**　Review、图形化交易、日志统计、随机训练、AI。P06 优先实施，P04 的代码前置保持不变。
+**本阶段不依赖**　Review、图形化交易、日志统计、随机训练、AI。P06 优先实施，P04 可使用永续模拟接口与固定历史样例，不依赖 CME 在线验收。
 
 ---
 
 ### P07　交易日志、剧本和统计
 
 **目标**　在 Review 中提供交易回顾、日志、剧本、统计和盈亏日历，基于 `review.session.*` 的公开读取接口工作。
+
+**永续适配**　日志与日历按 UTC 展示永续结算日，分列毛利、交易费、资金费与净盈亏，避免将 USDT 与 CME 的美元金额直接累计。
 
 **界面与交互**　日志、统计、盈亏日历和回顾入口按第 2.4、2.8 节执行。
 

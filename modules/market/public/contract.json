@@ -319,7 +319,7 @@
    ]
   },
   "instruments.search": {
-   "description": "Find instruments by code, former code or name; each result's symbol can be passed to every Market action.\nWith venue and no query: that exchange's instrument list. Use it when you have a company name or are unsure of\na code; a known code (AAPL, 600519.SH, binance:BTC/USDT) goes straight to the read actions.",
+   "description": "Find instruments by code, former code or name; each result's symbol can be passed to every Market action.\nWithout a query, browse the local production directory, or specify one venue for that exchange's list.\nUse it when you have a company name or are unsure of\na code; a known code (AAPL, 600519.SH, binance:BTC/USDT) goes straight to the read actions.",
    "effects": [
     "read"
    ],
@@ -10804,6 +10804,23 @@
      ],
      "default": null,
      "title": "Query"
+    },
+    "recentIds": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/InstrumentId"
+       },
+       "maxItems": 10,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Preferred instrument IDs in order when browsing the local directory without a query or venue.",
+     "title": "Recentids"
     },
     "venue": {
      "anyOf": [

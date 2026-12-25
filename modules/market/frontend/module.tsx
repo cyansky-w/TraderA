@@ -8,12 +8,24 @@ import { marketStyles } from "./styles";
 import { SourcesSettings } from "./SourcesSettings";
 
 export async function activate(ctx: ModuleContext): Promise<void> {
+  const recentByWorkspace = new Map<string, string[]>();
   ctx.views.provide("search_box", (element, view) => {
     const root = createRoot(element);
     let props = view.props as SearchViewProps;
+    const workspace = view.workspace.identity.get()?.workspaceId;
+    const remember = (id?: string) => {
+      if (!workspace || !id || props.constraint || (props.environment && props.environment !== "production")) return;
+      const previous = recentByWorkspace.get(workspace) ?? [];
+      recentByWorkspace.set(workspace, [id, ...previous.filter(item => item !== id)].slice(0, 10));
+    };
+    remember(props.currentInstrumentId);
+    const recentIds = workspace ? recentByWorkspace.get(workspace) : undefined;
     const render = () => root.render(<ModuleContextProvider.Provider value={view}><TxRoot overlay={view.overlayRoot}><style>{marketStyles}</style>
-      <SearchBox ctx={view} props={props}
-        onSelected={(instrument, series) => view.emit("selected", { instrument, series } as unknown as Json)}
+      <SearchBox ctx={view} props={props} recentIds={recentIds}
+        onSelected={(instrument, series) => {
+          remember(instrument.instrumentId);
+          view.emit("selected", { instrument, series } as unknown as Json);
+        }}
         onCallerAction={(action, instrument) => view.emit("caller_action", { actionId: action.id, instrument } as unknown as Json)}
         onClosed={() => view.emit("closed", {})} /></TxRoot></ModuleContextProvider.Provider>);
     render();

@@ -35,6 +35,8 @@ class ScanImport(Page):
 
 class Search(Page):
     query: Annotated[str, Field(min_length=1, max_length=128)] | None = None
+    recentIds: Annotated[list[m.InstrumentId], Field(max_length=10)] | None = None
+    """Preferred instrument IDs in order when browsing the local directory without a query or venue."""
     venue: m.Venue | list[m.Venue] | None = None
     market: m.MarketCode | list[m.MarketCode] | None = None
     assetClass: m.AssetClass | list[m.AssetClass] | None = None

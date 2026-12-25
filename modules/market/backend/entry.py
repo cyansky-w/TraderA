@@ -457,7 +457,8 @@ def routes(ctx: Context):
 @module.action("instruments.search", effects=["read"], examples=[{'query': 'Palantir'}, {'query': 'BTC', 'venue': 'binance', 'marketType': 'swap'}, {'venue': 'okx', 'marketType': 'spot'}])
 async def instruments_search(input: inputs.Search, call: Call) -> outputs.Search:
     """Find instruments by code, former code or name; each result's symbol can be passed to every Market action.
-    With venue and no query: that exchange's instrument list. Use it when you have a company name or are unsure of
+    Without a query, browse the local production directory, or specify one venue for that exchange's list.
+    Use it when you have a company name or are unsure of
     a code; a known code (AAPL, 600519.SH, binance:BTC/USDT) goes straight to the read actions."""
     return await market.public.search(_value(input))
 

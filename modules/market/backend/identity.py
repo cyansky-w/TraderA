@@ -986,6 +986,30 @@ class IdentityStore:
 
     # ── search ──────────────────────────────────────────────────────────────
 
+    def browse(self, *, priorities: dict[str, int], markets, asset_classes, market_types,
+               include_inactive: bool, limit: int, offset: int) -> list[dict]:
+        """Page the known directory after filtering, with a deterministic order for duplicate symbols."""
+        clauses = ["merged_into is null"]
+        params = [orjson.dumps(priorities).decode()]
+        if not include_inactive:
+            clauses += ["active=1", "(kind='listing' or json_extract(record,'$.retiredAt') is null)"]
+        if markets:
+            clauses.append("kind='listing'")
+        if asset_classes and "fx" in asset_classes:
+            asset_classes = [*asset_classes, "precious_metal"]
+        for column, values in (("market collate nocase", markets), ("asset_class", asset_classes),
+                               ("json_extract(record,'$.marketType')", market_types)):
+            if values:
+                clauses.append(f"{column} in (select value from json_each(?))")
+                params.append(orjson.dumps(values).decode())
+        rows = self.db().execute(
+            f"""with priority as materialized (select key as iid, value as rank from json_each(?))
+                select record from instruments left join priority on iid=id
+                where {' and '.join(clauses)}
+                order by coalesce(rank, 100), code collate nocase, market, id limit ? offset ?""",
+            (*params, limit, offset))
+        return [presented(orjson.loads(row[0])) for row in rows]
+
     def search(self, query: str, *, markets=None, venues=None, asset_classes=None, market_types=None,
                include_inactive=False, limit=50, offset=0, discovered=()) -> list[dict]:
         """Code (current and former) > contracts on that base > code prefix > name word prefix > name substring.

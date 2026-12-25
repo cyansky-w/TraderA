@@ -135,6 +135,28 @@ class Instruments:
 
     # ── search and resolve ──────────────────────────────────────────────────
 
+    def browse(self, value: dict) -> dict:
+        """Browse already loaded instruments without starting network discovery."""
+        limit = value["limit"]
+        offset = _uncursor(value.get("cursor")).get("offset", 0)
+        priorities = {key.instrument_id: 10 for key in self.market.store.keys()}
+        fixture = self.market.registry.entries.get("futures_fixture")
+        if fixture and self.market.registry.usable(fixture):
+            for record in fixture.source.records.values():
+                priorities.setdefault(record["instrumentId"], 12 if record.get("expiry") else 11)
+        for rank, iid in enumerate(dict.fromkeys(value.get("recentIds") or [])):
+            priorities[iid] = rank
+        records = self.identity.browse(
+            priorities=priorities, markets=value.get("markets"), asset_classes=value.get("assetClasses"),
+            market_types=value.get("marketTypes"), include_inactive=value.get("includeInactive", False),
+            limit=limit + 1, offset=offset)
+        return {
+            "results": [self.search_result({"instrument": r, "matched": "contract" if r["identityVersion"] == 1
+                                            else "code", "formerCode": None}) for r in records[:limit]],
+            "venues": [],
+            "nextCursor": _cursor({"offset": offset + limit}) if len(records) > limit else None,
+        }
+
     async def search(self, value: dict, *, exact_code: bool = False) -> dict:
         query = value["query"].strip()
         limit = value.get("limit", 50)

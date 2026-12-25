@@ -16,6 +16,7 @@ EXCHANGES = {  # listings by MIC
 }
 MARKETS = {"COIN": "Crypto", "FX": "Forex", "US": "US", "CN": "China", "HK": "HKEX", "TW": "Taiwan"}
 VENUE_NAMES = {
+    "xcme": "XCME",
     "binance": "Binance",
     "bitfinex": "Bitfinex",
     "bitget": "Bitget",
@@ -81,6 +82,8 @@ MONTHS = "FGHJKMNQUVXZ"  # futures month codes, January to December
 def display_symbol(record: dict) -> str:
     """Spot BTCUSDT, perpetual BTCUSDT.P, dated future BTCUSDTZ2026, option BTCUSD261225C100000;
     listings (stocks, funds, indices) keep their code."""
+    if record.get("venueId") == "xcme" and record["marketType"] == "future":
+        return record["symbol"]
     if record["identityVersion"] == 2 or not record.get("base") or not record.get("quote"):
         return record["symbol"]
     pair = f"{record['base']}{record['quote']}"

@@ -11,7 +11,8 @@ type CatalogState = SearchOutput["venues"][number];
 type CallerAction = NonNullable<SearchViewProps["callerActions"]>[number];
 
 const getAssets = () => [
-  { value: "", label: t("All") }, { value: "crypto", label: t("Crypto") }, { value: "equity", label: t("Stocks") },
+  { value: "", label: t("All") }, { value: "future", label: t("Futures") },
+  { value: "crypto", label: t("Crypto") }, { value: "equity", label: t("Stocks") },
   { value: "fund", label: t("Funds") }, { value: "index", label: t("Indices") }, { value: "fx", label: t("Forex") },
 ];
 const getProducts = (): Record<string, string> => ({ spot: t("Spot"), swap: t("Perpetual"), future: t("Futures"), option: t("Options") });
@@ -56,8 +57,31 @@ function CatalogFeedback({ states, onRetry }: { states: CatalogState[]; onRetry:
   </>;
 }
 
-export function SearchBox({ ctx, props, onSelected, onCallerAction, onClosed, autoFocus = true }: {
+const noRecent: string[] = [];
+const acceptsProduct = (asset: string) => !asset || asset === "crypto";
+const canBrowse = (props: SearchViewProps) => !props.constraint && (!props.environment || props.environment === "production")
+  && (props.venues?.length ?? 0) <= 1;
+
+export function searchRequest(props: SearchViewProps, text: string, asset: string, product: string,
+  recentIds: string[], cursor: string | null): ContractTypes["instruments.search"]["input"] | null {
+  const query = text.trim();
+  if (!query && !canBrowse(props)) return null;
+  const marketType = asset === "future" ? "future" : acceptsProduct(asset) ? product : "";
+  const classes = asset === "crypto" ? ["crypto", "tokenized_equity"] : [asset];
+  return {
+    ...(query ? { query, limit: 50 } : { limit: 12, ...(!props.venues?.length && { recentIds }) }), cursor,
+    ...(props.markets?.length ? { market: props.markets } : {}),
+    ...(props.venues?.length ? { venue: props.venues } : {}),
+    ...(props.environment ? { environment: props.environment } : {}),
+    ...(props.constraint ? { constraint: props.constraint } : {}),
+    ...(asset && asset !== "future" ? { assetClass: classes } : {}),
+    ...(marketType ? { marketType } : {}),
+  } as ContractTypes["instruments.search"]["input"];
+}
+
+export function SearchBox({ ctx, props, recentIds = noRecent, onSelected, onCallerAction, onClosed, autoFocus = true }: {
   ctx: ModuleContext; props: SearchViewProps; autoFocus?: boolean;
+  recentIds?: string[];
   onSelected: (instrument: Instrument, series: SeriesId | null) => void;
   onCallerAction?: (action: CallerAction, instrument: Instrument) => void;
   onClosed?: () => void;
@@ -65,45 +89,46 @@ export function SearchBox({ ctx, props, onSelected, onCallerAction, onClosed, au
   const [query, setQuery] = useState(props.query ?? "");
   const [asset, setAsset] = useState(""), [product, setProduct] = useState("");
   const [results, setResults] = useState<Result[]>([]), [states, setStates] = useState<CatalogState[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null), [loading, setLoading] = useState(false);
+  const [cursor, setCursor] = useState<string | null>(null), [loading, setLoading] = useState(canBrowse(props));
   const [error, setError] = useState<string | null>(null), [retry, setRetry] = useState(0);
   const [active, setActive] = useState<string | null>(null);
   const latest = useRef(0), listId = useId(), list = useRef<HTMLDivElement>(null);
   const search = useRef(createClient(ctx)["instruments.search"]);
   useEffect(() => setQuery(props.query ?? ""), [props.query]);
-  const request = (after: string | null): ContractTypes["instruments.search"]["input"] => ({
-    query: query.trim(), limit: 50, cursor: after,
-    ...(props.markets?.length ? { market: props.markets } : {}),
-    ...(props.venues?.length ? { venue: props.venues } : {}),
-    ...(props.environment ? { environment: props.environment } : {}),
-    ...(props.constraint ? { constraint: props.constraint } : {}),
-    // The Crypto tab includes the crypto venues' stock tokens and contracts.
-    ...(asset ? { assetClass: asset === "crypto" ? ["crypto", "tokenized_equity"] : [asset] } : {}),
-    ...(product ? { marketType: product } : {}),
-  } as ContractTypes["instruments.search"]["input"]);
+  const request = (after: string | null) => searchRequest(props, query, asset, product, recentIds, after);
   useEffect(() => {
     const id = ++latest.current;
-    setActive(null); setError(null);
-    if (!query.trim()) { setResults([]); setStates([]); setCursor(null); setLoading(false); return; }
+    const input = request(null);
+    setActive(null); setError(null); setResults([]); setStates([]); setCursor(null);
+    if (!input) { setLoading(false); return; }
     setLoading(true);
     const timer = setTimeout(async () => {
       try {
-        const page = await search.current(request(null));
+        const page = await search.current(input);
         if (latest.current !== id) return;
         setResults(page.results); setStates(page.venues); setCursor(page.nextCursor);
       } catch (failure) {
         if (latest.current === id) setError(failure instanceof Error ? failure.message : String(failure));
       } finally { if (latest.current === id) setLoading(false); }
-    }, 120);
-    return () => clearTimeout(timer);
-  }, [query, asset, product, retry, props.markets, props.venues, props.environment, props.constraint]);
+    }, input.query ? 120 : 0);
+    return () => { clearTimeout(timer); latest.current++; };
+  }, [query, asset, product, retry, props.markets, props.venues, props.environment, props.constraint, recentIds]);
   const more = async () => {
+    const input = request(cursor);
+    if (!cursor || loading || !input) return;
     const id = latest.current;
+    setLoading(true); setError(null);
     try {
-      const page = await search.current(request(cursor));
+      const page = await search.current(input);
       if (latest.current !== id) return;
-      setResults(value => [...value, ...page.results]); setCursor(page.nextCursor);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
+      setResults(value => {
+        const seen = new Set(value.map(item => item.instrumentId));
+        return [...value, ...page.results.filter(item => !seen.has(item.instrumentId))];
+      });
+      setCursor(page.nextCursor);
+    } catch (failure) {
+      if (latest.current === id) setError(failure instanceof Error ? failure.message : String(failure));
+    } finally { if (latest.current === id) setLoading(false); }
   };
   useEffect(() => { if (active) list.current?.querySelector(`[id="${listId}-${active}"]`)?.scrollIntoView({ block: "nearest" }); }, [active, listId]);
   const allowed = props.constraint ? new Set(props.constraint.products) : null;
@@ -123,8 +148,8 @@ export function SearchBox({ ctx, props, onSelected, onCallerAction, onClosed, au
           if (chosen) { event.preventDefault(); onSelected(chosen.instrument, null); }
         } else if (event.key === "Escape") onClosed?.();
       }} />
-    {!props.constraint && <TxTabs value={asset} options={getAssets()} onChange={setAsset} />}
-    {(asset === "" || asset === "crypto") && <div className="market-search-filters">
+    {!props.constraint && <TxTabs value={asset} options={getAssets()} onChange={value => { setAsset(value); setProduct(""); }} />}
+    {acceptsProduct(asset) && <div className="market-search-filters">
       <TxSelect value={product} aria-label={t("Product type")} onChange={event => setProduct(event.target.value)}>
         <option value="">{t("All products")}</option>
         {Object.entries(getProducts()).filter(([id]) => !allowed || allowed.has(id as "spot")).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
@@ -133,7 +158,9 @@ export function SearchBox({ ctx, props, onSelected, onCallerAction, onClosed, au
     <CatalogFeedback states={states} onRetry={() => setRetry(value => value + 1)} />
     {loading && !results.length && <div className="tx-search-loading"><TxSkeleton width="70%" /></div>}
     {error && <div role="alert" className="tx-error">{error} <TxButton size="sm" variant="quiet" onClick={() => setRetry(value => value + 1)}>{t("Retry")}</TxButton></div>}
-    {!query.trim() && <TxEmpty title={t("Search for a symbol")} text={t("Type a code or a name, such as BTCUSDT, AAPL or 00700.")} />}
+    {!query.trim() && !loading && !error && !results.length && <TxEmpty
+      title={canBrowse(props) ? t("No instruments") : t("Search for a symbol")}
+      text={t("Type a code or a name, such as BTCUSDT, AAPL or 00700.")} />}
     {!loading && !error && query.trim() && !results.length && !states.some(item => item.state !== "ready") && <TxEmpty title={t("No matches")} text={t("Nothing matches \"{query}\".", { query: query.trim() })} />}
     {!!results.length && <div ref={list} id={listId} role="listbox" aria-label={t("Instruments")} className="market-search-results">
       {results.map(result => {
@@ -148,7 +175,10 @@ export function SearchBox({ ctx, props, onSelected, onCallerAction, onClosed, au
                 {result.formerCode && <small>{(result.formerCode.until ? t(" · former code {code}, until {until}", { code: result.formerCode.code, until: dateOf(result.formerCode.until) }) : t(" · former code {code}", { code: result.formerCode.code }))}</small>}
               </span>
               <span className="market-search-kind"><TxTag tone="muted">{kindLabel(instrument)}</TxTag>{instrument.retiredAt || instrument.delistedAt ? <TxTag tone="muted">{instrument.identityVersion === 2 ? t("Delisted") : t("Retired")}</TxTag> : null}</span>
-              <span className="market-search-venue">{result.local && <><small>{t("Local data")}</small>{" "}</>}{instrument.venueName}</span>
+              <span className="market-search-venue">
+                {!query.trim() && recentIds.includes(id) && id !== props.currentInstrumentId && <small>{t("Recent")}</small>}
+                {result.local && <small>{t("Local data")}</small>}{instrument.venueName}
+              </span>
             </TxButton>
             {props.callerActions?.map(action => {
               const on = action.activeInstrumentIds?.includes(id);
@@ -163,7 +193,7 @@ export function SearchBox({ ctx, props, onSelected, onCallerAction, onClosed, au
           </div>)}
         </div>;
       })}
-      {cursor !== null && <TxButton size="sm" variant="quiet" onClick={() => void more()}>{t("More matches")}</TxButton>}
+      {cursor !== null && <TxButton size="sm" variant="quiet" loading={loading} onClick={() => void more()}>{t("More matches")}</TxButton>}
     </div>}
   </div>;
 }

@@ -237,7 +237,11 @@ class PublicIdentity:
 
     async def search_page(self, value):
         if not value.get("query"):
-            venues = value.get("venues", [])
+            venues = value.get("venues") or []
+            if value.get("constraint"):
+                raise MarketError("invalid_input", t("Supply query or one venue"))
+            if not venues and value.get("environment", "production") == "production":
+                return await in_worker(self.instruments.browse, value)
             if len(venues) != 1:
                 raise MarketError("invalid_input", t("Supply query or one venue"))
             page = await self.instruments.catalog(

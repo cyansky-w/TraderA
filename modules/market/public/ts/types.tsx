@@ -787,6 +787,10 @@ limit?: number
  */
 cursor?: (string | null)
 query?: (string | null)
+/**
+ * Preferred instrument IDs in order when browsing the local directory without a query or venue.
+ */
+recentIds?: ([]|[InstrumentId]|[InstrumentId, InstrumentId]|[InstrumentId, InstrumentId, InstrumentId]|[InstrumentId, InstrumentId, InstrumentId, InstrumentId]|[InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId]|[InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId]|[InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId]|[InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId]|[InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId]|[InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId, InstrumentId] | null)
 venue?: (Venue | Venue[] | null)
 market?: (MarketCode | MarketCode[] | null)
 assetClass?: (AssetClass | AssetClass[] | null)

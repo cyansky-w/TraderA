@@ -119,15 +119,18 @@ async def setup_market(market, base, load, manual):
                     started = True
                     config = json.loads((base/"go.json").read_text())
                     rate,count = config["rate"],config["count"]
+                    # Aim just above the minimum so scheduler jitter on the
+                    # final event never turns an underspeed run into a pass.
+                    pace = rate * 1.005
                     start = time.perf_counter()
                     for i in range(count):
-                        due = start+i/rate
+                        due = start+i/pace
                         if due>time.perf_counter():
                             await asyncio.sleep(due-time.perf_counter())
                         socket.tick(ROOTS[i%4],src.clock(),price=100,side="sell",size=2)
                         if i%16==0:
                             await asyncio.sleep(0)
-                    write(base/"sent.json",dict(count=count,elapsed=time.perf_counter()-start,
+                    write(base/"sent.json",dict(count=count,pace=pace,elapsed=time.perf_counter()-start,
                                                 ended=time.time_ns()))
                 if not started and time.monotonic()-last>.5:
                     last = time.monotonic()
@@ -293,7 +296,8 @@ async def measure(s,base):
     def pct(q):
         return round(delays[int((len(delays)-1)*q)],3) if delays else None
     actual=sent["count"]/sent["elapsed"]
-    write(base/"done.json",dict(passed=bool(passed and actual>=.99*cfg["rate"] and not s.fault),
+    write(base/"done.json",dict(passed=bool(passed and actual>=cfg["rate"] and not s.fault),
+          senderPace=sent["pace"],sendSeconds=sent["elapsed"],
           actualRate=round(actual,2),sent=sent["count"],committed=len(delays),perSymbol=summary,
           amendCancelFourMs=cancel_ms,cancelMs=cancellation,dropped=dropped,uncommitted=sent["count"]-len(delays),
           pauses=reasons,fault=s.fault,balance=str(total),fills=len(fills),

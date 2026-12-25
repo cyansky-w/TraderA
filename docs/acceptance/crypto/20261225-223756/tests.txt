@@ -1,0 +1,42 @@
+........................................................................ [ 14%]
+........................................................................ [ 29%]
+........................................................................ [ 44%]
+........................................................................ [ 59%]
+........................................................................ [ 74%]
+........................................................................ [ 89%]
+..................................................                       [100%]
+============================== warnings summary ===============================
+tests/unit/market/test_board_cleaning.py::test_precious_cross_year_pagination_and_swissquote_context
+tests/unit/market/test_board_cleaning.py::test_precious_cross_year_pagination_and_swissquote_context
+  .venv\Lib\site-packages\exchange_calendars\exchange_calendar_xhkg.py:363: DeprecationWarning: The 'generic' unit for NumPy timedelta is deprecated, and will raise an error in the future. This includes implicit conversion of bare integers (e.g. `+ 1`). Please use a specific unit instead.
+    easter_monday = EasterMonday.dates(years[0], years[-1] + 1)
+
+tests/unit/market/test_proxy.py::test_market_per_source_network_routing_defaults_overrides_and_transports
+  sdk\talyx_sdk\network.py:669: DeprecationWarning: BasicAuth is deprecated and will be removed in aiohttp 4.0; use aiohttp.encode_basic_auth() with headers={'Authorization': ...} instead
+    req.proxy_auth = aiohttp.BasicAuth(route.username or "", route.password or "")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+482 passed, 3 warnings in 172.52s (0:02:52)
+ ✓ ../modules/market/frontend/panel/targets.test.ts  (3 tests) 14ms
+ ✓ ../modules/trading/frontend/AccountPanel.test.tsx  (1 test) 2ms
+ ✓ ../modules/market/frontend/panel/ContractDetails.test.tsx  (1 test) 5ms
+ ✓ ../modules/trading/frontend/OrderPanel.test.tsx  (3 tests) 3ms
+ ✓ ../modules/trading/frontend/DemoControls.test.tsx  (1 test) 4ms
+ ✓ ../modules/trading/frontend/FillsPanel.test.tsx  (2 tests) 5ms
+ ✓ ../modules/market/frontend/panel/data.test.ts  (8 tests) 13ms
+ ✓ ../modules/trading/frontend/Perpetual.test.tsx  (5 tests) 15ms
+ ✓ ../modules/market/frontend/panel/sources.test.ts  (1 test) 3ms
+ ✓ ../modules/market/frontend/board/sourceHealth.test.ts  (7 tests) 8ms
+ ✓ ../modules/market/frontend/panel/ExportDialog.test.ts  (2 tests) 3ms
+ ✓ ../modules/market/frontend/board/events.test.ts  (7 tests) 11ms
+ ✓ ../modules/market/frontend/board/screener.test.ts  (9 tests) 8ms
+ ✓ ../modules/market/frontend/board/DataSourcesTab.test.tsx  (10 tests) 6ms
+ ✓ ../modules/market/frontend/board/watchlists.test.ts  (13 tests) 12ms
+ ✓ ../modules/trading/frontend/TradingDesk.test.tsx  (4 tests) 24ms
+ ✓ ../modules/market/frontend/board/Detail.test.ts  (4 tests) 11ms
+ ✓ ../modules/market/frontend/board/boardUtils.test.ts  (13 tests) 15ms
+ ✓ ../modules/chart/frontend/chart/presetLayout.test.ts  (2 tests) 3ms
+ ✓ ../modules/chart/frontend/chart/watch.test.ts  (6 tests) 7ms
+ Test Files  20 passed (20)
+      Tests  102 passed (102)
+   Duration  4.44s (transform 3.53s, setup 1ms, collect 28.07s, tests 172ms, environment 4ms, prepare 4.81s)

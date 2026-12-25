@@ -1,0 +1,421 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "name": "retry",
+      "passed": true,
+      "ledgerBefore": {
+        "revision": 5,
+        "balance": "49999.4",
+        "qty": 1,
+        "watermark": [
+          4,
+          8
+        ],
+        "fills": 1,
+        "orders": [
+          [
+            "2d9c0d2e450e44ec92a2b52163be2950",
+            "partial",
+            1
+          ]
+        ]
+      },
+      "request": [
+        1797865200000000000,
+        1797865380000000000
+      ],
+      "retries": [
+        {
+          "seconds": 0,
+          "requested": [
+            1797865200000000000,
+            1797865380000000000
+          ],
+          "reopened": {
+            "spans": [
+              [
+                1797865200000000000,
+                1797865260000000000,
+                "have"
+              ],
+              [
+                1797865320000000000,
+                1797865380000000000,
+                "have"
+              ]
+            ],
+            "waiting": [
+              [
+                1797865260000000000,
+                1797865320000000000,
+                1798124430000000000,
+                "Tick-Stream recording_gap"
+              ]
+            ],
+            "missing": [
+              [
+                1797865260000000000,
+                1797865320000000000
+              ]
+            ]
+          }
+        },
+        {
+          "seconds": 6,
+          "requested": [
+            1797865260000000000,
+            1797865320000000000
+          ],
+          "reopened": {
+            "spans": [
+              [
+                1797865200000000000,
+                1797865260000000000,
+                "have"
+              ],
+              [
+                1797865320000000000,
+                1797865380000000000,
+                "have"
+              ]
+            ],
+            "waiting": [
+              [
+                1797865260000000000,
+                1797865320000000000,
+                1798124436000000000,
+                "Tick-Stream recording_gap"
+              ]
+            ],
+            "missing": [
+              [
+                1797865260000000000,
+                1797865320000000000
+              ]
+            ]
+          }
+        },
+        {
+          "seconds": 22,
+          "requested": [
+            1797865260000000000,
+            1797865320000000000
+          ],
+          "reopened": {
+            "spans": [
+              [
+                1797865200000000000,
+                1797865260000000000,
+                "have"
+              ],
+              [
+                1797865320000000000,
+                1797865380000000000,
+                "have"
+              ]
+            ],
+            "waiting": [
+              [
+                1797865260000000000,
+                1797865320000000000,
+                1798124452000000000,
+                "Tick-Stream recording_gap"
+              ]
+            ],
+            "missing": [
+              [
+                1797865260000000000,
+                1797865320000000000
+              ]
+            ]
+          }
+        }
+      ],
+      "repaired": {
+        "spans": [
+          [
+            1797865200000000000,
+            1797865380000000000,
+            "have"
+          ]
+        ],
+        "waiting": [],
+        "missing": []
+      },
+      "ledgerAfter": {
+        "revision": 5,
+        "balance": "49999.4",
+        "qty": 1,
+        "watermark": [
+          4,
+          8
+        ],
+        "fills": 1,
+        "orders": [
+          [
+            "2d9c0d2e450e44ec92a2b52163be2950",
+            "partial",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "fragmented",
+      "passed": true,
+      "ledgerBefore": {
+        "revision": 5,
+        "balance": "49999.4",
+        "qty": 1,
+        "watermark": [
+          4,
+          8
+        ],
+        "fills": 1,
+        "orders": [
+          [
+            "dfbc905537464d55bfdc0d1f7e7f7c17",
+            "partial",
+            1
+          ]
+        ]
+      },
+      "request": [
+        1797807600000000000,
+        1797872400000000000
+      ],
+      "gaps": 540,
+      "have": 540,
+      "ledgerAfter": {
+        "revision": 5,
+        "balance": "49999.4",
+        "qty": 1,
+        "watermark": [
+          4,
+          8
+        ],
+        "fills": 1,
+        "orders": [
+          [
+            "dfbc905537464d55bfdc0d1f7e7f7c17",
+            "partial",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "correction",
+      "passed": true,
+      "ledgerBefore": {
+        "revision": 5,
+        "balance": "49999.4",
+        "qty": 1,
+        "watermark": [
+          4,
+          8
+        ],
+        "fills": 1,
+        "orders": [
+          [
+            "306dc865d3904eb193cb7871d65bcae5",
+            "partial",
+            1
+          ]
+        ]
+      },
+      "request": [
+        1797865200000000000,
+        1797867000000000000
+      ],
+      "periods": {
+        "1m": {
+          "differences": {
+            "open": 30,
+            "high": 30,
+            "low": 30,
+            "close": 30,
+            "volume": 30
+          },
+          "beforeVolume": 30,
+          "afterVolume": 60,
+          "count": 30
+        },
+        "5m": {
+          "differences": {
+            "open": 6,
+            "high": 6,
+            "low": 6,
+            "close": 6,
+            "volume": 6
+          },
+          "beforeVolume": 30,
+          "afterVolume": 60,
+          "count": 6
+        },
+        "30m": {
+          "differences": {
+            "open": 1,
+            "high": 1,
+            "low": 1,
+            "close": 1,
+            "volume": 1
+          },
+          "beforeVolume": 30,
+          "afterVolume": 60,
+          "count": 1
+        }
+      },
+      "failedCorrection": {
+        "spans": [],
+        "waiting": [
+          [
+            1797865200000000000,
+            1797867000000000000,
+            1798124430000000000,
+            "Tick-Stream recording_gap"
+          ]
+        ],
+        "missing": [
+          [
+            1797865200000000000,
+            1797867000000000000
+          ]
+        ]
+      },
+      "corrected": {
+        "spans": [
+          [
+            1797865200000000000,
+            1797867000000000000,
+            "have"
+          ]
+        ],
+        "waiting": [],
+        "missing": []
+      },
+      "ledgerAfter": {
+        "revision": 5,
+        "balance": "49999.4",
+        "qty": 1,
+        "watermark": [
+          4,
+          8
+        ],
+        "fills": 1,
+        "orders": [
+          [
+            "306dc865d3904eb193cb7871d65bcae5",
+            "partial",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "boundary",
+      "passed": true,
+      "ledgerBefore": {
+        "revision": 5,
+        "balance": "49999.4",
+        "qty": 1,
+        "watermark": [
+          4,
+          8
+        ],
+        "fills": 1,
+        "orders": [
+          [
+            "863792f1f2c64a32a92b9bf334ba981e",
+            "partial",
+            1
+          ]
+        ]
+      },
+      "request": [
+        1797865200000000000,
+        1797865260000000000
+      ],
+      "paths": [
+        "history/ticks",
+        "ticks"
+      ],
+      "second_limit": [
+        1797865260000000000,
+        1797865320000000000,
+        1798470060000000000
+      ],
+      "history_clamped": [
+        1797865260000000000,
+        1797865320000000000,
+        1798470060000000000
+      ],
+      "ledgerAfter": {
+        "revision": 5,
+        "balance": "49999.4",
+        "qty": 1,
+        "watermark": [
+          4,
+          8
+        ],
+        "fills": 1,
+        "orders": [
+          [
+            "863792f1f2c64a32a92b9bf334ba981e",
+            "partial",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "shared",
+      "passed": true,
+      "ledgerBefore": {
+        "revision": 5,
+        "balance": "49999.4",
+        "qty": 1,
+        "watermark": [
+          4,
+          8
+        ],
+        "fills": 1,
+        "orders": [
+          [
+            "b7162075cfe54e6d9a9fbe0c1d0351b0",
+            "partial",
+            1
+          ]
+        ]
+      },
+      "connections": 1,
+      "refs": {
+        "MNQ": 4,
+        "MES": 1
+      },
+      "subscriptions": {
+        "MNQ": 1,
+        "MES": 1
+      },
+      "closed": true,
+      "ledgerAfter": {
+        "revision": 5,
+        "balance": "49999.4",
+        "qty": 1,
+        "watermark": [
+          4,
+          8
+        ],
+        "fills": 1,
+        "orders": [
+          [
+            "b7162075cfe54e6d9a9fbe0c1d0351b0",
+            "partial",
+            1
+          ]
+        ]
+      }
+    }
+  ]
+}

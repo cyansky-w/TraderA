@@ -1,0 +1,49 @@
+scripts/contracts/generate.py --check exit 0
+diff --git a/modules/market/public/contract.json b/modules/market/public/contract.json
+index 5322082..5db357e 100644
+--- a/modules/market/public/contract.json
++++ b/modules/market/public/contract.json
+@@ -6688,6 +6688,30 @@
+      "title": "Sequence",
+      "type": "integer"
+     },
++    "reviewFrom": {
++     "anyOf": [
++      {
++       "type": "string"
++      },
++      {
++       "type": "null"
++      }
++     ],
++     "default": null,
++     "title": "Reviewfrom"
++    },
++    "reviewUntil": {
++     "anyOf": [
++      {
++       "type": "string"
++      },
++      {
++       "type": "null"
++      }
++     ],
++     "default": null,
++     "title": "Reviewuntil"
++    },
+     "type": {
+      "const": "status",
+      "title": "Type",
+diff --git a/modules/market/public/ts/types.tsx b/modules/market/public/ts/types.tsx
+index d17e573..5f2996a 100644
+--- a/modules/market/public/ts/types.tsx
++++ b/modules/market/public/ts/types.tsx
+@@ -729,6 +729,8 @@ contractInstrumentId: string
+ contractId: string
+ generation: number
+ sequence: number
++reviewFrom?: (string | null)
++reviewUntil?: (string | null)
+ type: "status"
+ state: ("connected" | "disconnected" | "gap" | "overflow" | "stale" | "contract_changed")
+ at: string

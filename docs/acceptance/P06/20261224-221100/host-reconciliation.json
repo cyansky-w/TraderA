@@ -1,0 +1,166 @@
+{
+  "passed": true,
+  "source": "synthetic",
+  "stats": {
+    "prepared": {
+      "history": {
+        "symbol": "MNQZ2026",
+        "requested": "2026-12-10T15:00 – 2026-12-10T15:30 UTC",
+        "actual": "2026-12-10T15:00 – 2026-12-10T15:30 UTC",
+        "minutes": 30,
+        "gaps": 0,
+        "reasons": []
+      },
+      "provisional": 30,
+      "rows": 30,
+      "volume": 30,
+      "missing": [
+        [
+          1796914800000000000,
+          1796916600000000000
+        ]
+      ]
+    },
+    "failed": {
+      "history": {
+        "symbol": "MNQZ2026",
+        "requested": "2026-12-10T15:00 – 2026-12-10T15:30 UTC",
+        "actual": "无完整分钟",
+        "minutes": 0,
+        "gaps": 1,
+        "reasons": [
+          "recording_gap"
+        ]
+      },
+      "provisional": 30,
+      "rows": 30,
+      "volume": 30,
+      "missing": [
+        [
+          1796914800000000000,
+          1796916600000000000
+        ]
+      ]
+    },
+    "repaired": {
+      "history": {
+        "symbol": "MNQZ2026",
+        "requested": "2026-12-10T15:00 – 2026-12-10T15:30 UTC",
+        "actual": "2026-12-10T15:00 – 2026-12-10T15:30 UTC",
+        "minutes": 30,
+        "gaps": 0,
+        "reasons": []
+      },
+      "provisional": 0,
+      "rows": 30,
+      "volume": 60,
+      "missing": []
+    }
+  },
+  "ledger": {
+    "settle-before": {
+      "orders": [
+        [
+          "826cd6eba5484bd58c4590167c2f8fe8",
+          "filled",
+          0
+        ]
+      ],
+      "fills": 1,
+      "positions": [
+        [
+          1,
+          "101.25"
+        ]
+      ],
+      "watermarks": [
+        [
+          2,
+          11
+        ]
+      ],
+      "fees": [
+        "0.60"
+      ],
+      "balance": "49999.40"
+    },
+    "failed-after": {
+      "orders": [
+        [
+          "826cd6eba5484bd58c4590167c2f8fe8",
+          "filled",
+          0
+        ]
+      ],
+      "fills": 1,
+      "positions": [
+        [
+          1,
+          "101.25"
+        ]
+      ],
+      "watermarks": [
+        [
+          2,
+          11
+        ]
+      ],
+      "fees": [
+        "0.60"
+      ],
+      "balance": "49999.40"
+    },
+    "repair-before": {
+      "orders": [
+        [
+          "826cd6eba5484bd58c4590167c2f8fe8",
+          "filled",
+          0
+        ]
+      ],
+      "fills": 1,
+      "positions": [
+        [
+          1,
+          "101.25"
+        ]
+      ],
+      "watermarks": [
+        [
+          2,
+          11
+        ]
+      ],
+      "fees": [
+        "0.60"
+      ],
+      "balance": "49999.40"
+    },
+    "repaired-after": {
+      "orders": [
+        [
+          "826cd6eba5484bd58c4590167c2f8fe8",
+          "filled",
+          0
+        ]
+      ],
+      "fills": 1,
+      "positions": [
+        [
+          1,
+          "101.25"
+        ]
+      ],
+      "watermarks": [
+        [
+          2,
+          11
+        ]
+      ],
+      "fees": [
+        "0.60"
+      ],
+      "balance": "49999.40"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+
+> talyx-web@0.2.1 test
+> node scripts/test.mjs ../modules/market/frontend/board/DataSourcesTab.test.tsx ../modules/trading/frontend ../modules/chart/frontend/selection.test.ts ../modules/chart/frontend/chart/presetLayout.test.ts ../modules/chart/frontend/engine/sync.test.ts src/shell/workspacePresets.test.ts src/shell/workspacePersistence.test.ts src/shell/workspaceWindowController.test.ts
+
+
+ RUN  v1.6.1 <worktree>/web
+
+ ✓ ../modules/trading/frontend/OrderPanel.test.tsx  (3 tests) 2ms
+ ✓ ../modules/trading/frontend/AccountPanel.test.tsx  (1 test) 1ms
+ ✓ ../modules/trading/frontend/DemoControls.test.tsx  (1 test) 3ms
+ ✓ ../modules/trading/frontend/FillsPanel.test.tsx  (1 test) 4ms
+ ✓ src/shell/workspacePersistence.test.ts  (3 tests) 23ms
+ ✓ ../modules/chart/frontend/selection.test.ts  (2 tests) 2ms
+ ✓ ../modules/chart/frontend/chart/presetLayout.test.ts  (2 tests) 4ms
+ ✓ ../modules/market/frontend/board/DataSourcesTab.test.tsx  (10 tests) 5ms
+ ✓ src/shell/workspacePresets.test.ts  (13 tests) 20ms
+ ✓ src/shell/workspaceWindowController.test.ts  (11 tests) 696ms
+ ✓ ../modules/chart/frontend/engine/sync.test.ts  (14 tests) 71ms
+
+ Test Files  11 passed (11)
+      Tests  61 passed (61)
+   Start at  02:15:16
+   Duration  2.32s (transform 1.54s, setup 1ms, collect 10.43s, tests 831ms, environment 2ms, prepare 988ms)

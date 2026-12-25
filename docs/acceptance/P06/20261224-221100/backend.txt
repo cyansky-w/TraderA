@@ -1,0 +1,19 @@
+........................................................................ [ 16%]
+........................................................................ [ 32%]
+........................................................................ [ 48%]
+........................................................................ [ 64%]
+........................................................................ [ 80%]
+........................................................................ [ 96%]
+................                                                         [100%]
+============================== warnings summary ===============================
+tests/unit/market/test_board_cleaning.py::test_precious_cross_year_pagination_and_swissquote_context
+tests/unit/market/test_board_cleaning.py::test_precious_cross_year_pagination_and_swissquote_context
+  <worktree>\.venv\Lib\site-packages\exchange_calendars\exchange_calendar_xhkg.py:363: DeprecationWarning: The 'generic' unit for NumPy timedelta is deprecated, and will raise an error in the future. This includes implicit conversion of bare integers (e.g. `+ 1`). Please use a specific unit instead.
+    easter_monday = EasterMonday.dates(years[0], years[-1] + 1)
+
+tests/unit/market/test_proxy.py::test_market_per_source_network_routing_defaults_overrides_and_transports
+  <worktree>\sdk\talyx_sdk\network.py:669: DeprecationWarning: BasicAuth is deprecated and will be removed in aiohttp 4.0; use aiohttp.encode_basic_auth() with headers={'Authorization': ...} instead
+    req.proxy_auth = aiohttp.BasicAuth(route.username or "", route.password or "")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+448 passed, 3 warnings in 162.18s (0:02:42)

@@ -1,0 +1,5 @@
+retry True
+fragmented True
+correction True
+boundary True
+shared True

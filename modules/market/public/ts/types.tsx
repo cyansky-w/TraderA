@@ -2375,7 +2375,10 @@ contractInstrumentId: string
 contractId: string
 generation: number
 sequence: number
-type: "trade"
+type: ("trade" | "mark")
+markPrice?: (Decimal | null)
+fundingRate?: (Decimal | null)
+nextFundingTime?: (string | null)
 exchangeTime: string
 receivedAt: string
 sourceKind: ("fixture" | "live")

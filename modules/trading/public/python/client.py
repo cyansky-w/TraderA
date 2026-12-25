@@ -18,6 +18,10 @@ class TradingClient:
         """account fills for an isolated simulation. Returns the result."""
         return await self.ctx.call("trading.account.fills", input, workspace=workspace)
 
+    async def account_funding(self, input: dict, *, workspace: str | None = None) -> Any:
+        """Chronological simulated funding cash flows including closed positions, up to the session clock. Returns the result."""
+        return await self.ctx.call("trading.account.funding", input, workspace=workspace)
+
     async def account_positions(self, input: dict, *, workspace: str | None = None) -> Any:
         """account positions for an isolated simulation. Returns the result."""
         return await self.ctx.call("trading.account.positions", input, workspace=workspace)

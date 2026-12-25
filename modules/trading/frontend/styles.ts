@@ -29,5 +29,16 @@ export const styles = `
 .sim .empty{text-align:center;padding:24px;color:var(--tx-text-3)}
 .sim .metrics{display:flex;gap:28px;flex-wrap:wrap}.sim .metrics b{display:block;font-size:16px}
 .sim .flash{position:sticky;top:0;z-index:3;padding:6px 12px;background:var(--tx-raised);border-bottom:1px solid var(--tx-line-2);overflow-wrap:anywhere}
+.sim .usdm select{width:100%;margin-top:4px}
+.sim .usdm .quote{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 8px}
+.sim .usdm .quote span:nth-child(even){text-align:right}
+.sim .usdm .quote small{align-self:center}
+.sim .usdm .ticket{background:var(--tx-card);border-radius:5px;padding:8px 10px}
+.sim .usdm .tag{font-weight:500;letter-spacing:0.2px}
+.sim .usdm .actions{display:flex;gap:8px}
+.sim .usdm .actions button{flex:1}
+.sim .usdm .fit{min-width:0;overflow-wrap:anywhere}
+.sim .usdm details{font-size:12px;color:var(--tx-text-2)}
+.sim .usdm summary{cursor:pointer}
 .sim .tape{border-left:2px solid var(--tx-line-3);padding-left:9px}
 `;

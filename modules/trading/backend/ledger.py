@@ -85,7 +85,7 @@ class LedgerStore:
         self.db.close()
 
     def load(self, sid):
-        if sid == "live_sim" and self._live_cache is not None:
+        if self._live_cache is not None and sid == self._live_cache.sessionId:
             return self._live_cache
         row = self.db.execute("SELECT data,rev FROM accounts WHERE sid=?", (sid,)).fetchone()
         if not row:
@@ -162,7 +162,7 @@ class LedgerStore:
             b, previous = changes.state, old.books[key]
             if (tick.generation,tick.sequence) <= (previous.generation,previous.sequence):
                 return old
-            if (account.day==old.day and b.orders==previous.orders and b.generation==previous.generation
+            if (not b.terms.perpetual and account.day==old.day and b.orders==previous.orders and b.generation==previous.generation
                     and tick.contractId==b.terms.contractId and (b.generation,b.sequence)==(tick.generation,tick.sequence)):
                 # Only the mark and checkpoint moved. Persist this delta atomically.
                 # The next full account write folds every live delta into its snapshot.
@@ -218,13 +218,17 @@ class LedgerStore:
                         o.qty != o.filledQty + o.remainingQty + o.cancelledQty or
                         encode(saved) != encode(asdict(o))):
                     raise ValueError("委托余量或成交不一致")
+            maker = {o.orderId for o in b.orders if o.kind=="limit"}
             qty, avg, fees = 0, D(0), D(0)
             for f in fills:
                 if f["contractId"] != b.terms.contractId:
                     continue
                 q = f["qty"] * (1 if f["side"] == "buy" else -1)
                 price = D(f["price"])
-                fees += b.terms.feePerSide * abs(q)
+                fee = b.terms.fee(price,abs(q),f["orderId"] in maker)
+                if D(f["fee"]) != fee:
+                    raise ValueError("成交手续费不一致")
+                fees += fee
                 if qty*q < 0:
                     total += (price-avg)*min(abs(q),abs(qty))*(1 if qty>0 else -1)*b.terms.multiplier
                     if abs(q) >= abs(qty):
@@ -234,7 +238,15 @@ class LedgerStore:
                 qty += q
             if (qty,avg,fees) != (b.netQty,b.average,b.fees):
                 raise ValueError("持仓或费用对账失败")
-            total -= fees
+            funding = D(0)
+            for line in b.fundingHistory:
+                amount = -D(line["qty"]) * D(line["mark"]) * D(line["rate"])
+                if amount != D(line["amount"]):
+                    raise ValueError("资金费明细对账失败")
+                funding += amount
+            if funding != b.funding:
+                raise ValueError("资金费对账失败")
+            total += funding - fees
         if quantities or orders:
             raise ValueError("存在未关联委托或成交")
         if total != a.balance:

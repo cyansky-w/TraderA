@@ -2,6 +2,7 @@
 from collections.abc import AsyncIterator
 from dataclasses import asdict
 from pathlib import Path
+from decimal import Decimal
 from typing import Literal, Any
 from pydantic import Field
 from talyx_sdk import ContractError
@@ -15,10 +16,12 @@ from .routes import router
 
 module = Module("trading")
 service: Service
+crypto_service: Service
 Answer = dict[str, Any]
 
 
 class Open(Model):
+    market: Literal["cme","usdm"] = "cme"
     mode: Literal["demo","live_sim","replay"]
     sessionId: str | None = None
     clock: str | None = None
@@ -47,13 +50,16 @@ class ReplayTick(Model):
     generation: int = Field(ge=1)
     sequence: int = Field(ge=1)
     price: str = Field(pattern=r"^[0-9]+(?:\.[0-9]+)?$")
-    size: str = Field(pattern=r"^[1-9][0-9]{0,5}$")
+    size: str = Field(pattern=r"^[0-9]{1,6}(?:\.[0-9]{1,8})?$")
     aggressorSide: Literal["buy","sell","unknown"]
     tradeId: str | None = None
     receivedAt: str | None = None
     instrument: str | None = None
     sourceKind: str | None = None
-    type: Literal["trade"] = "trade"
+    type: Literal["trade","mark"] = "trade"
+    markPrice: str | None = Field(default=None,pattern=r"^[0-9]{1,12}(?:\.[0-9]{1,18})?$")
+    fundingRate: str | None = Field(default=None,pattern=r"^-?[0-9](?:\.[0-9]{1,18})?$")
+    nextFundingTime: str | None = Field(default=None,pattern=r"^[0-9]{1,19}$")
 
 
 class Feed(Account):
@@ -67,9 +73,10 @@ class Command(Account):
 
 
 class Submit(Command):
+    leverage: int | None = Field(default=None,ge=1,le=20,strict=True)
     side: Literal["buy","sell"]
     kind: Literal["market","limit"]
-    qty: str = Field(pattern=r"^[1-9][0-9]{0,5}$")
+    qty: str = Field(pattern=r"^[0-9]{1,6}(?:\.[0-9]{1,8})?$")
     limitPrice: str | None = None
     reduceOnly: bool = False
     expectedVersion: int | None = None
@@ -87,7 +94,7 @@ class Cancel(Command):
 
 
 class Amend(Cancel):
-    remainingQty: str = Field(pattern=r"^[1-9][0-9]{0,5}$")
+    remainingQty: str = Field(pattern=r"^[0-9]{1,6}(?:\.[0-9]{1,8})?$")
     limitPrice: str | None = None
 
 
@@ -106,9 +113,16 @@ class EventParams(Account):
 
 @module.on_start
 async def start(ctx: Context):
-    global service
-    service = Service(ctx,Path((await ctx.platform.storage())["dataDir"]))
+    global service, crypto_service
+    root = Path((await ctx.platform.storage())["dataDir"])
+    service = Service(ctx,root)
+    crypto_service = Service(ctx,root/"usdm",crypto=True)
     await service.start()
+    await crypto_service.start()
+
+
+def account_service(token):
+    return crypto_service if token and token.startswith("crypto_") else service
 
 
 @module.private_routes
@@ -121,13 +135,17 @@ async def events(params: EventParams, call: Call) -> AsyncIterator[Answer]:
     """Committed account snapshots with this workspace's selected contract."""
     if call.caller.origin != "user":
         raise ContractError("permission_denied","Account panels only")
-    async for view in service.events(call.workspace_id,call.call_id,params):
+    async for view in account_service(params.sessionId).events(call.workspace_id,call.call_id,params):
         yield view
 
 
 async def perform(name, body, call):
     ws = call.workspace_id
     check(ws,"需要工作区")
+    if isinstance(body, Open):
+        service = crypto_service if body.market=="usdm" else account_service(body.sessionId)
+    else:
+        service = account_service(body.snapshotId if isinstance(body,Restore) else body.sessionId)
     s = service.sessions
     db = service.db
     if isinstance(body,Command):
@@ -155,7 +173,19 @@ async def perform(name, body, call):
         if name=="session.feed_tick":
             check(a.mode=="replay","禁止向活动账户注入历史")
             tick = body.tick.model_dump(exclude_none=True)
-            terms = await get_terms(service.ctx,tick["contractInstrumentId"],tick["exchangeTime"],ws)
+            terms = await get_terms(service.ctx,tick["contractInstrumentId"],tick["exchangeTime"],ws,
+                                    crypto=service.crypto)
+            from .perpetual import lots
+            if tick.get("markPrice") is not None:
+                check(service.crypto and Decimal(tick["markPrice"])>0, "标记价格必须为正")
+            if "fundingRate" in tick or "nextFundingTime" in tick:
+                check(service.crypto and "fundingRate" in tick and "nextFundingTime" in tick and
+                      abs(Decimal(tick["fundingRate"])) <= 1, "请提供有效资金费率与结算时刻")
+            if tick["type"] == "mark":
+                check(service.crypto and tick.get("markPrice") and Decimal(tick["size"]) == 0, "标记事件无成交量")
+            else:
+                lots(terms,tick["size"])
+                check(Decimal(tick["price"])>0 and not Decimal(tick["price"]) % terms.tickSize,"价格步长错误")
             check(terms.contractId == tick["contractId"] and terms.contractInstrumentId==tick["contractInstrumentId"],
                   "合约不匹配")
             check(int(tick["exchangeTime"])>=int(a.clock),"late tick")
@@ -169,7 +199,9 @@ async def perform(name, body, call):
         if name=="orders.list":
             return dict(orders=[dict(o,contractId=b["terms"]["contractId"]) for b in view["books"] for o in b["orders"]])
         if name=="account.positions":
-            return dict(positions=[b for b in view["books"] if b["netQty"]])
+            return dict(positions=[b for b in view["books"] if Decimal(b["netQty"])])
+        if name=="account.funding":
+            return dict(payments=view["payments"])
         if name=="account.fills":
             return dict(fills=view["fills"])
         return summary(a)
@@ -252,6 +284,12 @@ async def account_summary(input: Account, call: Call) -> Answer:
 async def account_positions(input: Account, call: Call) -> Answer:
     """account positions for an isolated simulation."""
     return await execute("account.positions",input,call)
+
+
+@module.action("account.funding",effects=["read"],callers=["user","module"])
+async def account_funding(input: Account, call: Call) -> Answer:
+    """Chronological simulated funding cash flows including closed positions, up to the session clock."""
+    return await execute("account.funding",input,call)
 
 
 @module.action("account.fills",effects=["read"],callers=["user","module"])

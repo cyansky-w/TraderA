@@ -23,6 +23,13 @@
     },
     "fills": {
       "title": "市场与个人成交"
+    },
+    "perpetual": {
+      "title": "永续模拟下单",
+      "launcher": true
+    },
+    "wallet": {
+      "title": "永续账户与持仓"
     }
   },
   "presets": [
@@ -76,6 +83,58 @@
           }
         ]
       }
+    },
+    {
+      "id": "crypto-perpetual",
+      "title": "加密货币交易",
+      "panels": [
+        {
+          "id": "chart",
+          "type": "chart.main",
+          "state": {
+            "version": 1,
+            "preset": "three-chart",
+            "symbol": "binance:BTC/USDT:USDT",
+            "timeframes": [
+              "1m",
+              "30m",
+              "5m"
+            ]
+          }
+        },
+        {
+          "id": "order",
+          "type": "trading.perpetual"
+        },
+        {
+          "id": "account",
+          "type": "trading.wallet"
+        }
+      ],
+      "layout": {
+        "orientation": "vertical",
+        "children": [
+          {
+            "orientation": "horizontal",
+            "weight": 0.72,
+            "children": [
+              {
+                "panel": "chart",
+                "weight": 0.74
+              },
+              {
+                "panel": "order",
+                "weight": 0.26
+              }
+            ]
+          },
+          {
+            "panel": "account",
+            "weight": 0.28
+          }
+        ]
+      },
+      "description": "Binance USDT 本位永续 · BTC / ETH · 本地模拟"
     }
   ]
 }

@@ -4,10 +4,11 @@ import { client,type Desk,type Props } from "./api";
 import { AccountPanel,leave } from "./AccountPanel";
 import { OrderPanel } from "./OrderPanel";
 import { FillsPanel } from "./FillsPanel";
+import { PerpetualOrder, Wallet } from "./Perpetual";
 import { styles } from "./styles";
 
 export async function activate(ctx:ModuleContext) {
-  for(const [name,Panel] of Object.entries({main:OrderPanel,account:AccountPanel,fills:FillsPanel})) {
+  for(const [name,Panel] of Object.entries({main:OrderPanel,account:AccountPanel,fills:FillsPanel,perpetual:PerpetualOrder,wallet:Wallet})) {
     ctx.panels.provide(name,(element,panel)=>{
       element.style.height="100%";
       const root=createRoot(element);
@@ -42,7 +43,7 @@ export async function activate(ctx:ModuleContext) {
       function start(){void connect().catch(e=>lost(e.message||String(e)));}
       const connect=async()=>{
         const open=client(panel)["session.open"];
-        const account=await open({mode:"demo"}).catch(e=>{
+        const account=name==="perpetual"||name==="wallet" ? await open({mode:"live_sim",market:"usdm"}) : await open({mode:"demo"}).catch(e=>{
           if(!String(e?.message||e).includes("演示账户不可用")) throw e;
           return open({mode:"live_sim"});
         });

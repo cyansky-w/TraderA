@@ -58,12 +58,25 @@ class LiveTradesHub:
         return entry.source
 
     async def open(self, params):
+        from contextlib import aclosing
+        if bool(params.get("instrumentId")) == bool(params.get("symbol")):
+            raise ContractError("invalid_input", "Select one instrument")
+        record = await self.market.public.record(params.get("instrumentId") or params["symbol"])
+        if record.get("venueId") == "binance":
+            from .sources.usdm_trades import listen
+            entry = self.market.registry.entries.get("binance")
+            base = record.get("base")
+            if (not entry or not self.market.registry.usable(entry) or base not in ("BTC","ETH")
+                    or record.get("marketType") != "swap" or record.get("contractOrientation") != "linear"
+                    or record.get("symbol") != f"{base}/USDT:USDT" or record.get("active") is False
+                    or params.get("contractId") not in (None,base+"USDT")):
+                raise ContractError("unavailable","Binance USD-M contract unavailable")
+            async with aclosing(listen(self.market,entry,record["instrumentId"],base+"USDT",self._next())) as rows:
+                async for row in rows:
+                    yield row
+            return
         entry = self.market.registry.entries.get("tickstream")
         if entry and self.market.registry.usable(entry) and not entry.source.demo:
-            from contextlib import aclosing
-            if bool(params.get("instrumentId")) == bool(params.get("symbol")):
-                raise ContractError("invalid_input", "Select one instrument")
-            record = await self.market.public.record(params.get("instrumentId") or params["symbol"])
             if record.get("venueId") != "xcme":
                 raise ContractError("unavailable", "Select a CME future")
             async with aclosing(entry.source.shared().listen(record,params.get("contractId"))) as events:
@@ -71,9 +84,6 @@ class LiveTradesHub:
                     yield event
             return
         source = self.source()
-        if bool(params.get("instrumentId")) == bool(params.get("symbol")):
-            raise ContractError("invalid_input", "Select one instrument")
-        record = await self.market.public.record(params.get("instrumentId") or params["symbol"])
         name = record["symbol"]
         if name not in source.records or source.records[name]["instrumentId"] != record["instrumentId"]:
             raise ContractError("unavailable", "No incremental source for instrument")

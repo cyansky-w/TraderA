@@ -17,6 +17,18 @@ class Terms:
     validUntil: str = ""
     sourceId: str = ""
 
+    @property
+    def perpetual(self):
+        return self.sourceId == "binance_usdm"
+
+    def quantity(self, lots):
+        return format(lots * self.multiplier, "f") if self.perpetual else lots
+
+    def fee(self, price, lots, maker=False):
+        if self.perpetual:
+            return price * lots * self.multiplier * (D("0.0002") if maker else D("0.0005"))
+        return self.feePerSide * lots
+
 
 @dataclass(frozen=True)
 class Order:
@@ -75,6 +87,13 @@ class State:
     version: int = 0
     lastTrade: dict | None = None
     review: dict | None = None
+    leverage: int = 5
+    funding: D = D(0)
+    fundingRate: D | None = None
+    nextFundingTime: str = ""
+    fundingHistory: tuple[dict, ...] = ()
+    lastPrice: D = D(0)
+    lastFundingTime: str = ""
 
     @property
     def unrealizedPnl(self):

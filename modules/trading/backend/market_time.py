@@ -17,7 +17,11 @@ def iso(ns):
     return datetime.fromtimestamp(sec, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") + f".{frac:09d}Z"
 
 
-async def get_terms(ctx, iid, at, workspace=None):
+async def get_terms(ctx, iid, at, workspace=None, *, crypto=False):
+    if crypto:
+        from .perpetual import contract
+        result = await ctx.call("market.instruments.get",{"symbols":[iid]},workspace=workspace)
+        return contract(result["items"][0].get("instrument") or {})
     page = await ctx.call("market.instruments.terms", {"symbols":[iid],"futuresAt":iso(at)},workspace=workspace)
     item = page["items"][0].get("futures")
     check(item, "请选择 CME 期货合约")

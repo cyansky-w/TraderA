@@ -13,6 +13,7 @@ export interface Order {
   remainingQty: number; filledQty: number; qty: number; status: string; reduceOnly: boolean; received: string;
 }
 export interface Book {
+  leverage?:number; lastPrice?:string; fundingRate?:string|null; nextFundingTime?:string;
   review?: {start:string;end:string;fills:string[];qty:number;mark:string;realized:string;unrealized:string};
   positionId: string; terms: {contractId: string; continuousSymbol: string; tickSize: string; multiplier: string; feePerSide: string};
   mark: string; average: string; netQty: number; status: string; unrealizedPnl: string; realizedPnl: string; received: string;
@@ -23,6 +24,8 @@ export interface Fill {
   contractId: string; fee: string; realizedPnl: string; source: string;
 }
 export interface Desk {
+  payments?:{time:string;rate:string;amount:string;qty:string;mark:string;contractId:string}[];
+  currency?:string; usedMargin?:string; available?:string; frozenMargin?:string; maintenance?:string; funding?:string;
   latencyMs?: number | null;
   tradingDay?: string;
   sessionId: string; clock: string; revision: number; mode: string; books: Book[]; fills: Fill[];

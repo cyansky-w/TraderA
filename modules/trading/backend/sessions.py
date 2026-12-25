@@ -8,6 +8,7 @@ from uuid import uuid4
 from .ledger import LedgerStore, Account, ACCOUNT, encode, transaction
 from .matching import MatchingEngine, check
 from .models import State, Tick
+from . import perpetual
 
 
 @dataclass(frozen=True)
@@ -18,7 +19,8 @@ class Snapshot:
 
 
 class Sessions:
-    def __init__(self, path):
+    def __init__(self, path, *, crypto=False):
+        self.prefix = "crypto_" if crypto else ""
         self.store = LedgerStore(path)
         self.engine = MatchingEngine()
         self.pending = defaultdict(dict)
@@ -29,17 +31,18 @@ class Sessions:
     def open(self, mode, sessionId=None, clock=None, owner=""):
         check(mode in ("demo","replay","live_sim"), "未知账户")
         if mode == "live_sim":
-            sessionId = "live_sim"
+            sessionId = self.prefix + "live_sim"
         if sessionId and self.store.db.execute("SELECT 1 FROM accounts WHERE sid=?", (sessionId,)).fetchone():
             a = self.store.load(sessionId)
             check(a.mode == mode and a.owner == owner, "会话不匹配")
             return a
-        check(not sessionId or sessionId == "live_sim", "会话不存在")
-        return self.store.save(Account(sessionId or uuid4().hex, mode, str(int(clock or 0)), owner))
+        check(not sessionId or mode == "live_sim" and sessionId == self.prefix + "live_sim", "会话不存在")
+        return self.store.save(Account(sessionId or self.prefix + uuid4().hex, mode, str(int(clock or 0)), owner))
 
     def ensure(self, sid, terms):
         a = self.store.load(sid)
         key = terms.contractInstrumentId
+        check(all(b.terms.perpetual == terms.perpetual for b in a.books.values()), "账户资产类型不匹配")
         if key in a.books:
             check(a.books[key].terms == terms, "合约条款已变化")
             return a
@@ -65,12 +68,17 @@ class Sessions:
         if cursor is not None:
             a = replace(a, cursor=cursor)
         at = int(row["exchangeTime"] if a.mode == "replay" else row["receivedAt"])
-        tick = Tick(row["sequence"], D(row["price"]), int(row["size"]), row["aggressorSide"],
+        tick = Tick(row["sequence"], D(row["price"]),
+                    0 if row.get("type") == "mark" else perpetual.lots(b.terms,row["size"]), row["aggressorSide"],
                     at, row["generation"], row["contractId"], row.get("tradeId") or "")
         if a.mode == "replay" and (b.generation < tick.generation or b.status == "waiting"):
             check(b.status!="isolated","旧合约已隔离")
             b = replace(b,generation=tick.generation,sequence=tick.sequence-1,status="connected")
-        change = self.engine.process_tick(b,tick)
+        if b.terms.perpetual:
+            change = perpetual.process(self.engine,a,b,tick,row)
+        else:
+            check(row.get("type") != "mark", "期货账户不接受标记事件")
+            change = self.engine.process_tick(b,tick)
         if change.state == b:
             return a
         if change.state.status == "gap":
@@ -89,33 +97,48 @@ class Sessions:
         when = int(at if at is not None else a.clock)
         price = D(data["limitPrice"]) if data.get("limitPrice") is not None else None
         if method == "submit":
+            if b.terms.perpetual:
+                leverage = data.get("leverage",b.leverage)
+                check(type(leverage) is int and 1 <= leverage <= 20, "杠杆范围为 1–20 倍")
+                check(leverage == b.leverage or not (b.netQty or any(o.remainingQty for o in b.orders)),
+                      "请先平仓并撤销挂单再更改杠杆")
+                b = replace(b,leverage=leverage)
+            else:
+                check("leverage" not in data, "CME 模拟不接受杠杆设置")
             if data.get("positionId") and not data.get("reduceOnly"):
                 check(data["positionId"] == key and data.get("expectedVersion") == b.version
-                      and int(data["qty"]) == abs(b.netQty)*2 and
+                      and perpetual.lots(b.terms,data["qty"]) == abs(b.netQty)*2 and
                       (data["side"] == "sell") == (b.netQty > 0), "反手仓位已变化")
             check(not a.paused or data.get("reduceOnly"), "账户暂停")
             if data.get("reduceOnly"):
                 check(data.get("positionId") == key and data.get("expectedVersion") == b.version, "仓位已变化")
-            change = self.engine.submit_order(b,data["side"],int(data["qty"]),data["kind"],price,
+            change = self.engine.submit_order(b,data["side"],perpetual.lots(b.terms,data["qty"]),data["kind"],price,
                                               data.get("reduceOnly",False),when,data.get("instrumentId",""),
                                               watermark=watermark)
         elif method == "amend":
-            change = self.engine.amend_order(b,data["orderId"],int(data["remainingQty"]),price,
+            change = self.engine.amend_order(b,data["orderId"],perpetual.lots(b.terms,data["remainingQty"]),price,
                                              data["expectedVersion"],when,watermark)
         elif method == "cancel":
             change = self.engine.cancel_order(b,data["orderId"],data["expectedVersion"])
         elif method == "settle":
             check(data["expectedVersion"] == b.version and data["positionId"] == key, "仓位已变化")
-            change = self.engine.settle_isolated_position(b,D(data["settlePrice"]),int(data["qty"]),when)
+            change = self.engine.settle_isolated_position(b,D(data["settlePrice"]),perpetual.lots(b.terms,data["qty"]),when)
         else:
             raise ValueError("未知操作")
         orders = change.state.orders
         o = next((o for o in orders if o.orderId == data.get("orderId")), orders[-1])
-        result = json.loads(encode(o.public()))
+        result = json.loads(encode(perpetual.quantities(b.terms,o.public())))
         if method == "settle":
             fill = change.fills[0]
             result["fill"] = json.loads(encode(dict(asdict(fill),time=str(fill.time))))
         updated = replace(a,books={**a.books,key:change.state})
+        if b.terms.perpetual:
+            increased = method == "submit"
+            if method == "amend":
+                previous = next(old for old in b.orders if old.orderId == o.orderId)
+                increased = o.remainingQty > previous.remainingQty or o.limitPrice != previous.limitPrice
+            if increased:
+                perpetual.check_margin(updated,change.state,o)
         self.store.apply_command_atomic(sid,rid,payload,(updated,change.fills,result))
         return result
 
@@ -149,7 +172,8 @@ class Sessions:
             a = self.tick(sid,r,r.get("day",""))
             check(a.books[k[0]].status != "gap", "gap")
             del queue[k]
-        return self.store.save(replace(a,clock=str(at)))
+        books = {k:perpetual.settle(b,int(at)) if b.terms.perpetual else b for k,b in a.books.items()}
+        return self.store.save(replace(a,clock=str(at),books=books))
 
     def snapshot(self, sid, name, owner=None):
         a = self.store.load(sid)
@@ -157,7 +181,7 @@ class Sessions:
         if owner is not None:
             check(not a.owner or a.owner==owner, "会话不匹配")
             a = replace(a,owner=owner)
-        token = uuid4().hex
+        token = self.prefix + uuid4().hex
         with transaction(self.store.db):
             self.store.db.execute("INSERT INTO snapshots VALUES (?,?,?,?,?)",
                                   (token,sid,a.revision,name,ACCOUNT.dump_json(a)))
@@ -166,7 +190,7 @@ class Sessions:
     def _duplicate(self, a, at, owner=None):
         check(a.mode != "live_sim", "实时模拟不可复制")
         check(owner is None or not a.owner or a.owner==owner, "会话不匹配")
-        new = uuid4().hex
+        new = self.prefix + uuid4().hex
         with transaction(self.store.db):
             for table, fields in (("requests","id,rev,payload,result"),("fills","rev,idx,data"),
                                   ("events","rev,at,data")):

@@ -35,7 +35,7 @@ def _fill(s, order, qty, price, at, source):
     new_qty = s.netQty + delta
     closed = min(abs(s.netQty), qty) if s.netQty * delta < 0 else 0
     pnl = (price - s.average) * closed * (1 if s.netQty > 0 else -1) * s.terms.multiplier
-    fee = s.terms.feePerSide * qty
+    fee = s.terms.fee(price, qty, order.kind == "limit")
     if not new_qty:
         avg = D(0)
     elif not closed:
@@ -106,16 +106,19 @@ class MatchingEngine:
                                  generation=generation if generation is not None else s.generation,
                                  sequence=sequence if sequence is not None else s.sequence))
 
-    def process_tick(self, s, tick):
+    def process_tick(self, s, tick, *, mark=None, funded=None):
         check(s.terms.contractId == tick.contractId, "合约不匹配")
         if s.status not in ("waiting", "active", "connected") or tick.generation != s.generation or tick.sequence <= s.sequence:
             return ChangeSet(s)
         if tick.sequence != s.sequence + 1:
             return self.apply_status(s, "gap")
-        _quantity(tick.size)
+        if s.terms.perpetual:
+            check(tick.size > 0, "无效成交数量")
+        else:
+            _quantity(tick.size)
         _price(s, tick.price)
-        s = replace(s, status="active", sequence=tick.sequence, received=tick.received, mark=tick.price,
-                    lastTrade=dict(tradeId=tick.tradeId, size=str(tick.size), side=tick.side))
+        s = replace(s, status="active", sequence=tick.sequence, received=tick.received, mark=mark if mark is not None else tick.price,
+                    lastTrade=dict(tradeId=tick.tradeId, size=str(s.terms.quantity(tick.size)), side=tick.side))
         if not hasattr(self,"_finished"):
             self._finished = {}
         if self._finished.get(tick.contractId) is s.orders:
@@ -140,7 +143,11 @@ class MatchingEngine:
                 continue
             price = o.limitPrice if o.kind == "limit" else tick.price + (1 if buy else -1) * s.terms.tickSize
             qty = min(left, o.remainingQty, abs(s.netQty) if o.reduceOnly else left)
-            s, fill = _fill(s, o, qty, price, tick.received, "simulation")
+            candidate, fill = _fill(s, o, qty, price, tick.received, "simulation")
+            if funded is not None and not funded(s, candidate, o):
+                orders.append(_cancel(o))
+                continue
+            s = candidate
             fills.append(fill)
             left -= qty
             remain = o.remainingQty - qty

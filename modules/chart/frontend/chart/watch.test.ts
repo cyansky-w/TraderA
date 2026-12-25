@@ -29,6 +29,14 @@ describe("watch initialization", () => {
     client.read_series.mockResolvedValue({columns: {time: ["1"]}});
   });
 
+  it("resolves the explicit Binance perpetual even with no local history or an installed CME fixture", async () => {
+    client.read_source.mockResolvedValue({sources:[{enabled:true,source:{sourceId:"futures_fixture"}}]});
+    client.read_coverage.mockResolvedValue({rows:[],columns:[]});
+    const {watchInstrument} = await import("./watchInstrument");
+    const symbol = "binance:BTC/USDT:USDT";
+    expect(await watchInstrument(ctx,symbol)).toMatchObject({instrumentId:symbol});
+  });
+
   it("rejects daily-only and missing aggregated history before opening charts", async () => {
     client.read_series.mockImplementation(({series}) => ({columns: {time: series.timeframe === "1m" ? ["1"] : []}}));
     await expect(initialLayout(ctx)).rejects.toBeDefined();

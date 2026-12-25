@@ -664,7 +664,10 @@ TradeState = Literal["connected", "disconnected", "gap", "overflow", "stale", "c
 
 
 class LiveTradeMessage(TradeKey):
-    type: Literal["trade"]
+    type: Literal["trade","mark"]
+    markPrice: Decimal | None = None
+    fundingRate: Decimal | None = None
+    nextFundingTime: str | None = None
     exchangeTime: str
     receivedAt: str
     sourceKind: Literal["fixture", "live"]

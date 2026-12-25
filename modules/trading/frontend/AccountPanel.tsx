@@ -7,6 +7,10 @@ export function leave(a:Desk|undefined, reason:string) {
   if(reason!=="close" || (a && a.panels>1)) return allow;
   if(!a) return {decision:"confirm" as const,message:"账户状态未确认，关闭最后面板将暂停撮合。"};
   const n=a.books.reduce((n,b)=>n+b.orders.filter(o=>o.remainingQty).length,0);
+  if(a.currency==="USDT"){
+    const positions=a.books.filter(b=>Number(b.netQty)!==0).length;
+    return n||positions?{decision:"confirm" as const,message:`永续挂单 ${n} 笔 · 持仓 ${positions} 个品种。关闭后暂停模拟撮合与资金费更新。`}:allow;
+  }
   const q=a.books.reduce((n,b)=>n+Math.abs(b.netQty),0);
   return n||q?{decision:"confirm" as const,message:`挂单 ${n} 笔 · 持仓 ${q} 手。关闭后暂停撮合并保留账本。`}:allow;
 }

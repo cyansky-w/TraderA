@@ -20,6 +20,24 @@
     "additionalProperties": true
    }
   },
+  "account.funding": {
+   "description": "Chronological simulated funding cash flows including closed positions, up to the session clock.",
+   "effects": [
+    "read"
+   ],
+   "callers": [
+    "user",
+    "module"
+   ],
+   "task": false,
+   "input": {
+    "$ref": "#/$defs/Account"
+   },
+   "output": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  },
   "account.positions": {
    "description": "account positions for an isolated simulation.",
    "effects": [
@@ -316,7 +334,7 @@
      "type": "integer"
     },
     "remainingQty": {
-     "pattern": "^[1-9][0-9]{0,5}$",
+     "pattern": "^[0-9]{1,6}(?:\\.[0-9]{1,8})?$",
      "title": "Remainingqty",
      "type": "string"
     },
@@ -478,6 +496,15 @@
   "Open": {
    "additionalProperties": false,
    "properties": {
+    "market": {
+     "default": "cme",
+     "enum": [
+      "cme",
+      "usdm"
+     ],
+     "title": "Market",
+     "type": "string"
+    },
     "mode": {
      "enum": [
       "demo",
@@ -550,7 +577,7 @@
      "type": "string"
     },
     "size": {
-     "pattern": "^[1-9][0-9]{0,5}$",
+     "pattern": "^[0-9]{1,6}(?:\\.[0-9]{1,8})?$",
      "title": "Size",
      "type": "string"
     },
@@ -612,10 +639,52 @@
      "title": "Sourcekind"
     },
     "type": {
-     "const": "trade",
      "default": "trade",
+     "enum": [
+      "trade",
+      "mark"
+     ],
      "title": "Type",
      "type": "string"
+    },
+    "markPrice": {
+     "anyOf": [
+      {
+       "pattern": "^[0-9]{1,12}(?:\\.[0-9]{1,18})?$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Markprice"
+    },
+    "fundingRate": {
+     "anyOf": [
+      {
+       "pattern": "^-?[0-9](?:\\.[0-9]{1,18})?$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Fundingrate"
+    },
+    "nextFundingTime": {
+     "anyOf": [
+      {
+       "pattern": "^[0-9]{1,19}$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nextfundingtime"
     }
    },
    "required": [
@@ -718,6 +787,20 @@
      "title": "Contractid",
      "type": "string"
     },
+    "leverage": {
+     "anyOf": [
+      {
+       "maximum": 20,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Leverage"
+    },
     "side": {
      "enum": [
       "buy",
@@ -735,7 +818,7 @@
      "type": "string"
     },
     "qty": {
-     "pattern": "^[1-9][0-9]{0,5}$",
+     "pattern": "^[0-9]{1,6}(?:\\.[0-9]{1,8})?$",
      "title": "Qty",
      "type": "string"
     },

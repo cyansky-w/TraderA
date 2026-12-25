@@ -9,6 +9,12 @@ output: {
 [k: string]: unknown
 }
 }
+"account.funding": {
+input: Account
+output: {
+[k: string]: unknown
+}
+}
 "account.positions": {
 input: Account
 output: {
@@ -130,6 +136,7 @@ sessionId: string
 requestId: string
 contractInstrumentId: string
 contractId: string
+leverage?: (number | null)
 side: ("buy" | "sell")
 kind: ("market" | "limit")
 qty: string
@@ -164,9 +171,13 @@ tradeId?: (string | null)
 receivedAt?: (string | null)
 instrument?: (string | null)
 sourceKind?: (string | null)
-type?: "trade"
+type?: ("trade" | "mark")
+markPrice?: (string | null)
+fundingRate?: (string | null)
+nextFundingTime?: (string | null)
 }
 export interface Open {
+market?: ("cme" | "usdm")
 mode: ("demo" | "live_sim" | "replay")
 sessionId?: (string | null)
 clock?: (string | null)
@@ -186,7 +197,7 @@ mode?: ("active" | "readonly")
 }
 
 export const MODULE = "trading";
-export const ACTIONS = ["account.fills", "account.positions", "account.settle_isolated", "account.summary", "orders.amend", "orders.cancel", "orders.list", "orders.submit", "session.advance_to", "session.branch", "session.feed_tick", "session.open", "session.restore", "session.snapshot"] as const;
+export const ACTIONS = ["account.fills", "account.funding", "account.positions", "account.settle_isolated", "account.summary", "orders.amend", "orders.cancel", "orders.list", "orders.submit", "session.advance_to", "session.branch", "session.feed_tick", "session.open", "session.restore", "session.snapshot"] as const;
 /** Actions that answer with a task id at once; read the result with platform.tasks. */
 export const TASKS = [] as const;
 export type Actions = { [K in (typeof ACTIONS)[number]]: ContractTypes[K] };

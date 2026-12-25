@@ -41,6 +41,9 @@
   "trading.account.positions": {
     "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
   },
+  "trading.account.funding": {
+    "userOnly": "Reads simulated funding payments from the user's private account or replay."
+  },
   "trading.account.fills": {
     "userOnly": "Operates on a private simulated trading account or exercise selected by the user."
   },

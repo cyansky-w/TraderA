@@ -6600,9 +6600,46 @@
      "type": "integer"
     },
     "type": {
-     "const": "trade",
+     "enum": [
+      "trade",
+      "mark"
+     ],
      "title": "Type",
      "type": "string"
+    },
+    "markPrice": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Decimal"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "fundingRate": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Decimal"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "nextFundingTime": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nextfundingtime"
     },
     "exchangeTime": {
      "title": "Exchangetime",

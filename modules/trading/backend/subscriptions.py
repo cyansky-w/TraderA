@@ -15,6 +15,7 @@ from .ledger import encode
 from .sessions import Sessions
 from .matching import check
 from .ingress import Ingress
+from . import perpetual
 from .demo import Demo
 from .market_time import iso, nanos, get_terms, closed_reason
 
@@ -33,7 +34,13 @@ def reason_text(reason):
 
 
 def summary(a):
-    return dict(sessionId=a.sessionId, mode=a.mode, revision=a.revision, clock=a.clock,
+    metrics = {}
+    if a.sessionId.startswith("crypto_") or any(b.terms.perpetual for b in a.books.values()):
+        used, frozen, maintenance = perpetual.margin(a)
+        metrics = dict(currency="USDT",usedMargin=str(used),frozenMargin=str(frozen),
+                       available=str(a.equity-used-frozen),maintenance=str(maintenance),
+                       funding=str(sum(b.funding for b in a.books.values())))
+    return dict(**metrics,sessionId=a.sessionId, mode=a.mode, revision=a.revision, clock=a.clock,
                 balance=str(a.balance), equity=str(a.equity), dailyPnl=str(a.equity-a.dayStart),
                 realizedPnl=str(sum(b.realizedPnl for b in a.books.values())),
                 unrealizedPnl=str(a.equity-a.balance), fees=str(sum(b.fees for b in a.books.values())),
@@ -42,19 +49,26 @@ def summary(a):
 
 def describe(a, fills):
     books = []
+    contracts = {}
     for key,b in a.books.items():
-        orders = [o.public() for o in b.orders]
-        books.append(dict(asdict(b), positionId=key, unrealizedPnl=b.unrealizedPnl,
+        contracts[b.terms.contractId] = b.terms
+        orders = [perpetual.quantities(b.terms,o.public()) for o in b.orders]
+        books.append(dict(perpetual.quantities(b.terms,asdict(b)), positionId=key, unrealizedPnl=b.unrealizedPnl,
                           received=str(b.received), orders=orders))
-    fills = [dict(f, time=str(f["time"])) for f in fills]
-    return json.loads(encode(dict(summary(a),books=books,fills=fills)))
+    fills = [dict(perpetual.quantities(contracts[f["contractId"]],f) if f.get("contractId") in contracts else f,
+                  time=str(f["time"])) for f in fills]
+    payments = [dict(line,contractId=b.terms.contractId,contractInstrumentId=key)
+                for key,b in a.books.items() for line in b.fundingHistory]
+    payments.sort(key=lambda line:int(line["time"]))
+    return json.loads(encode(dict(summary(a),books=books,fills=fills,payments=payments)))
 
 
 class Service:
-    def __init__(self, ctx, path):
+    def __init__(self, ctx, path, *, crypto=False):
+        self.crypto = crypto
         self.ctx = ctx
         path.mkdir(exist_ok=True,parents=True)
-        self.sessions = Sessions(path/"simulation.sqlite3")
+        self.sessions = Sessions(path/"simulation.sqlite3",crypto=crypto)
         self.store = self.sessions.store
         self.demo = Demo(path)
         self.worker = ThreadPoolExecutor(1)
@@ -129,7 +143,8 @@ class Service:
     def update_activity(self, windows, orders, qty):
         desc = None
         if len(windows)==1 and (orders or qty):
-            desc = (next(iter(windows)), f"模拟交易 · 挂单 {orders} 笔 · 持仓 {qty} 手 · 关闭后暂停撮合并保留账本")
+            desc = (next(iter(windows)), f"永续模拟 · 挂单 {orders} 笔 · 持仓 {qty} 个品种 · 关闭后暂停" if self.crypto else
+                    f"模拟交易 · 挂单 {orders} 笔 · 持仓 {qty} 手 · 关闭后暂停撮合并保留账本")
         if desc == (self.alert[0] if self.alert else None):
             return
         old = self.alert
@@ -140,7 +155,7 @@ class Service:
     def notify(self):
         a = self.current
         self.update_activity(self.windows(),sum(o.remainingQty>0 for b in a.books.values() for o in b.orders),
-                             sum(abs(b.netQty) for b in a.books.values()))
+                             sum(bool(b.netQty) if self.crypto else abs(b.netQty) for b in a.books.values()))
         for _,q,_ in self.refs.values():
             if not q.full():
                 q.put_nowait(True)
@@ -217,10 +232,13 @@ class Service:
         try:
             live = self.current.mode == "live_sim"
             check(live or self.current.mode=="demo","当前账户不接收实时行情")
-            check(value.get("instrumentId"),"请选择期货图表")
-            await self.ctx.call("market.instruments.get",{"symbols":[value["instrumentId"]]},workspace=ws)
-            terms = await get_terms(self.ctx,value["instrumentId"],self.clock() if live else self.current.clock,ws)
-            check(terms.sourceId == ("tickstream" if live else "futures_fixture"),"无适用的行情源")
+            check(value.get("instrumentId"),"请选择永续合约图表" if self.crypto else "请选择期货图表")
+            if self.crypto:
+                terms = await get_terms(self.ctx,value["instrumentId"],self.clock(),ws,crypto=True)
+            else:
+                await self.ctx.call("market.instruments.get",{"symbols":[value["instrumentId"]]},workspace=ws)
+                terms = await get_terms(self.ctx,value["instrumentId"],self.clock() if live else self.current.clock,ws)
+                check(terms.sourceId == ("tickstream" if live else "futures_fixture"),"无适用的行情源")
             async with self.lock:
                 if self.selected.get(ws)!=value or sid!=self.current.sessionId or ws not in self.windows():
                     return
@@ -292,6 +310,11 @@ class Service:
                     live = self.current.mode == "live_sim"
                     if key not in self.streams or self.streams[key][2] is not ingress:
                         return
+                    if live and self.crypto and row["type"]=="mark" and ingress.status=="active" and (
+                            self.clock()-self.current.books[key].received > 10_000_000_000 and not ingress.depth):
+                        ingress.reject("stale")
+                        wake.set()
+                        continue
                     if live and (row["contractInstrumentId"] != key or
                                  row["contractId"] != self.current.books[key].terms.contractId or
                                  row["generation"] < max(ingress.generation,self.current.books[key].generation)
@@ -440,6 +463,8 @@ class Service:
                     self.notify()
 
     async def day_for(self,at):
+        if self.crypto:
+            return iso(at)[:10]
         if hasattr(self,"last_day") and self.last_day[0]<=int(at)<self.last_day[1]:
             return self.last_day[2]
         date = iso(at)[:10]
@@ -473,7 +498,8 @@ class Service:
                     for k in ("panelId","mountId","chartId","instrumentId")) and current["revision"]==data.get("selectionRevision")
                     and key==self.targets.get(ws),"图表选择已变化，请重新确认")
                 now = self.clock() if a.mode=="live_sim" else a.clock
-                terms = await get_terms(self.ctx,current["instrumentId"],now,ws)
+                terms = await get_terms(self.ctx,current["instrumentId"],now,ws,
+                                        **({"crypto":True} if self.crypto else {}))
                 await self.day_for(now)
         async with self.lock:
             old = await self.db(self.store.receipt,sid,rid,dict(method=method,data=data))
@@ -493,7 +519,7 @@ class Service:
                 risk = method=="submit" and not data.get("reduceOnly")
                 if method=="amend":
                     order = next((o for o in b.orders if o.orderId==data["orderId"]),None)
-                    risk = order and (int(data["remainingQty"])>order.remainingQty or
+                    risk = order and (perpetual.lots(b.terms,data["remainingQty"])>order.remainingQty or
                             (data.get("limitPrice") is not None and order.limitPrice!=Decimal(data["limitPrice"])))
                 if risk:
                     check(not self.fault and ingress and ingress.status=="active" and b.status=="active"

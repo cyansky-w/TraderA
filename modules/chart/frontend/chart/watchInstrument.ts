@@ -5,6 +5,13 @@ import { t } from "../i18n";
 
 export async function watchInstrument(ctx: ModuleContext, defaultSymbol: string, picked?: string) {
   const market = createClient(ctx);
+  // An explicit perpetual preset may start with a cold cache. Chart loads its live series.
+  if (!picked && /^binance:(BTC|ETH)\/USDT:USDT$/.test(defaultSymbol)) {
+    const {items} = await market["instruments.get"]({symbols:[defaultSymbol]});
+    const instrumentId = items[0]?.instrument?.instrumentId;
+    if (!instrumentId) throw failure("unavailable", t("Choose a symbol with minute bars."));
+    return {instrumentId, focus:undefined};
+  }
   let sample = false;
   if (!picked) {
     let cursor: string | null = null;

@@ -1,0 +1,17 @@
+# Paired blind replay. Use ["ES", "MES"] for S&P, with a separate output folder.
+symbols = ["NQ", "MNQ"]
+start_ny = "09:30"
+minutes = 240
+
+# Inclusive CME trading dates. Research convention: switch on Monday of
+# quarterly expiry week. These are explicit choices, not volume-based rolls.
+[contracts]
+H24 = [2024-01-01, 2024-03-17]
+M24 = [2024-03-18, 2024-06-16]
+U24 = [2024-06-17, 2024-09-15]
+Z24 = [2024-09-16, 2024-12-15]
+H25 = [2024-12-16, 2025-03-16]
+M25 = [2025-03-17, 2025-06-15]
+U25 = [2025-06-16, 2025-09-14]
+Z25 = [2025-09-15, 2025-12-14]
+H26 = [2025-12-15, 2026-01-31]

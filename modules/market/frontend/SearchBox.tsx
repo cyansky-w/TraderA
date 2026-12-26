@@ -66,7 +66,8 @@ export function searchRequest(props: SearchViewProps, text: string, asset: strin
   recentIds: string[], cursor: string | null): ContractTypes["instruments.search"]["input"] | null {
   const query = text.trim();
   if (!query && !canBrowse(props)) return null;
-  const marketType = asset === "future" ? "future" : acceptsProduct(asset) ? product : "";
+  const marketType = asset === "future" ? "future" : asset === "index" ? "spot"
+    : acceptsProduct(asset) ? product : "";
   const classes = asset === "crypto" ? ["crypto", "tokenized_equity"] : [asset];
   return {
     ...(query ? { query, limit: 50 } : { limit: 12, ...(!props.venues?.length && { recentIds }) }), cursor,

@@ -13,6 +13,14 @@ it("offers Futures as a category and browses without an empty query", () => {
   });
 });
 
+it.each([["", null], ["", "page2"], ["MNQ", null], ["NDX", null]])(
+  "limits Indices to cash indices for query %s and cursor %s", (query, cursor) => {
+    expect(searchRequest({}, query, "index", "", ["recent-future"], cursor)).toMatchObject({
+      assetClass: ["index"], marketType: "spot", cursor,
+    });
+  },
+);
+
 it("preserves scope and never browses unrestricted results for trading or demo searches", () => {
   expect(searchRequest({ environment: "demo" }, "", "", "", [], null)).toBeNull();
   expect(searchRequest({ constraint: { venueId: "okx", products: ["swap"], environment: "production",
